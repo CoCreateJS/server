@@ -39342,6 +39342,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
 /* harmony import */ var node_tls__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(7893);
 /* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5663);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(6674);
 /* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3538);
 /* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(9683);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(7958);
@@ -39382,7 +39383,7 @@ const certificatesConfig = {
 
 let server = null;
 let client = null;
-const KEY_PATH = node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(process.cwd(), ".certificates") + node_path__WEBPACK_IMPORTED_MODULE_3__["default"].sep;
+const KEY_PATH = node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(node_os__WEBPACK_IMPORTED_MODULE_8__["default"].homedir(), ".cocreate", "certificates") + node_path__WEBPACK_IMPORTED_MODULE_3__["default"].sep;
 
 function logPrefix() {
     const workerId = server?.workerId || process.env.WORKER_ID;

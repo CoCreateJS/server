@@ -18,66 +18,45 @@
 
 import server from '@cocreate/cluster';
 import config from '@cocreate/config';
-import { ObjectId } from '@cocreate/utils';
+import { uuid as newUuid } from '@cocreate/utils';
 import db from '@cocreate/db';
-import crud from '@cocreate/crud';
 import kms from '@cocreate/kms';
 import authenticate from '@cocreate/authenticate';
 import authorize from '@cocreate/authorize';
 import api from '@cocreate/api';
 import workflow from '@cocreate/workflow';
 import Evaluate from '@cocreate/evaluate';
+import Log from '@cocreate/log';
 
 try {
-    const { server_id, host, organization_id } = await config.prompt({
-        organization_id: '',
+    const { server_id, host, uuid } = await config.prompt({
+        uuid: '',
         host: '',
         server_id: ''
     });
 
-    server.id = server_id || ObjectId().toString();
+    server.id = server_id || newUuid();
     server.host = host || null;
-    server.organization_id = organization_id || null;
-
-    server.db = await db.init(server, {
-        forward: async request => {
-            const response = await server.send({
-                method: 'db.forward',
-                request,
-                primary: true,
-                broadcast: false
-            });
-            if (!response || response.success === false || response.error) {
-                throw new Error(response?.error || 'Primary database request failed.');
-            }
-            return response.result;
-        }
-    });
-    if (server.isPrimary) {
-        server.on('db.forward', async payload => {
-            try {
-                return { uuid: payload.uuid, result: await server.db.send(payload.request) };
-            } catch (error) {
-                return { uuid: payload.uuid, success: false, error: error.message || String(error) };
-            }
-        });
-    }
-    server.crud = await crud.init(server);
+    server.organization_id = uuid || null;
+    server.uuid = uuid || null;
+    server.log = await Log.init(server);
+    server.evaluate = Evaluate;
+    server.db = await db.init(server);
     server.kms = await kms.init(server);
 
     server.authenticate = authenticate.init(server);
-    server.authorize = authorize;
+    server.authorize = authorize.init(server);
     server.api = await api.init(server);
-    server.evaluate = Evaluate;
     server.workflow = await workflow.init(server);
 
     if (server.isPrimary) {
         const autoscaler = await import('@cocreate/autoscaler');
         server.autoscaler = await autoscaler.init(server);
-        await import('@cocreate/cron');
     }
 
     if (server.isWorker) {
+        const { default: cron } = await import('@cocreate/cron');
+        server.cron = cron.init(server);
         server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
         server.usage = await (await import('@cocreate/usage')).default.init(server);
         server.tls = await (await import('@cocreate/tls')).default.init(server);
