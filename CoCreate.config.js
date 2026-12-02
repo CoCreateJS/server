@@ -1,10 +1,10 @@
 export default {
-    organization_id: "",
+    organizationId: "",
     key: "",
     host: "",
     workers: 2, // Number of worker processes
     manager: {
-        organization_id: "", // Static CoCreate manager organization ID
+        organizationId: "", // Static CoCreate manager organization ID
         host: "CoCreateJS.com", // Manager API host; manager.js sends requests to https://<host>/
         enabled: true,
         // apiKey is supplied through the startup/runtime config, never baked into the bundle.

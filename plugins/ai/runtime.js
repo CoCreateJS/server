@@ -8428,7 +8428,7 @@ function mergeConfigs(docs = [], scope = {}) {
 }
 async function query(options = {}, crud) {
   const { cluster, server, worker, type, enabled = true } = options;
-  const organization_id = options.organization_id || get("organization_id");
+  const organizationId = options.organizationId || get("organizationId");
   const queryFilter = { enabled };
   if (type) queryFilter.type = Array.isArray(type) ? { $in: type } : type;
   const scopeConditions = [];
@@ -8447,7 +8447,7 @@ async function query(options = {}, crud) {
   const crudRequest = {
     method: "db.object.read",
     array: "configs",
-    organization_id,
+    organizationId,
     filter: {
       query: queryFilter,
       // Later config records overwrite earlier ones during the merge.
@@ -8780,7 +8780,7 @@ async function resolveAIConfig(server, options = {}) {
   if (localConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(localConfig, aiConfig);
   const databaseConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .A.query({
     type: "ai",
-    organization_id: server.organization_id
+    organizationId: server.organizationId
   }, server.crud);
   (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(databaseConfig, aiConfig);
   (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(options, aiConfig);
@@ -8833,12 +8833,12 @@ function resolveSource(source, filesByPath) {
     found: true
   };
 }
-async function loadDefaultInstructions({ crud, organization_id, logger = console }) {
+async function loadDefaultInstructions({ crud, organizationId, logger = console }) {
   const defaultInstructions = /* @__PURE__ */ new Map();
   const instructionsData = await crud.send({
     method: "db.object.read",
     array: "ai-instructions",
-    organization_id,
+    organizationId,
     filter: { query: { enabled: true }, limit: 100 }
   });
   const objects = (instructionsData.object ?? []).filter((object) => object.default && object.name).map(normalizeInstruction);
@@ -8851,7 +8851,7 @@ async function loadDefaultInstructions({ crud, organization_id, logger = console
       filesData = await crud.send({
         method: "db.object.read",
         array: "files",
-        organization_id,
+        organizationId,
         filter: {
           query: {
             pathname: { $in: sourcePaths }
@@ -8983,8 +8983,8 @@ let aiLogPrefix = "[@cocreate/ai] [PRIMARY]";
 function logAiLifecycle(event, data = {}, details = {}) {
   const ai = data.ai ?? {};
   console.info(`${aiLogPrefix} ${event}`, {
-    organization_id: data.organization_id,
-    user_id: data.user_id,
+    organizationId: data.organizationId,
+    userId: data.userId,
     client_id: data.clientId,
     socket_id: data.socketId,
     conversation_id: details.conversation_id ?? ai.conversation_id,
@@ -9141,11 +9141,11 @@ async function init(server, options = {}, resolvedConfig) {
   const crud = server.crud;
   const wsManager = server.wsManager;
   let defaultInstructions = /* @__PURE__ */ new Map();
-  async function readInstructions(query, organization_id, host) {
+  async function readInstructions(query, organizationId, host) {
     const response = await crud.send({
       method: "db.object.read",
       array: "ai-instructions",
-      organization_id,
+      organizationId,
       host,
       filter: { query, limit: 1 }
     });
@@ -9154,7 +9154,7 @@ async function init(server, options = {}, resolvedConfig) {
   try {
     defaultInstructions = await (0,_context_js__WEBPACK_IMPORTED_MODULE_19__/* .loadDefaultInstructions */ .n)({
       crud,
-      organization_id: server.organization_id
+      organizationId: server.organizationId
     });
     console.info(
       `${aiLogPrefix} Loaded ${defaultInstructions.size} default instruction(s): ` + [...defaultInstructions.keys()].join(", ")
@@ -9162,12 +9162,12 @@ async function init(server, options = {}, resolvedConfig) {
   } catch (error) {
     console.warn(`${aiLogPrefix} Default AI instructions could not be loaded.`, error.message);
   }
-  function getBaseSystemMessage(organization_id) {
-    const local = allowLocalFileSystem && (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isPlatformOrganization */ .dk)(server, organization_id);
+  function getBaseSystemMessage(organizationId) {
+    const local = allowLocalFileSystem && (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isPlatformOrganization */ .dk)(server, organizationId);
     const instructions = defaultInstructions.get("default");
     return [
       instructions?.instructions ?? instructions?.content,
-      `Runtime context: storageTarget=${(0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .projectStorageTarget */ .Us)(server, organization_id, void 0, defaultStorageTarget)}, localFsEnabled=${local}${local ? `, repository=${(0,_workspace_js__WEBPACK_IMPORTED_MODULE_20__/* .getRepositoryWorkspace */ .IT)(server) ?? "unavailable"}` : ""}, publicPath=${publicPath}.`
+      `Runtime context: storageTarget=${(0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .projectStorageTarget */ .Us)(server, organizationId, void 0, defaultStorageTarget)}, localFsEnabled=${local}${local ? `, repository=${(0,_workspace_js__WEBPACK_IMPORTED_MODULE_20__/* .getRepositoryWorkspace */ .IT)(server) ?? "unavailable"}` : ""}, publicPath=${publicPath}.`
     ].filter(Boolean).join("\n\n");
   }
   function configureTool(tool) {
@@ -9206,19 +9206,19 @@ async function init(server, options = {}, resolvedConfig) {
     await Promise.allSettled([...clients.values()].map(async (promise) => (await promise).stop()));
     clients.clear();
   } });
-  const getMessageKey = ({ organization_id, clientId, ai }) => `${organization_id}:${clientId}:${ai?.user_message_id}`;
-  const getQueueKey = ({ organization_id, conversation_id }) => `${organization_id}:${conversation_id}`;
+  const getMessageKey = ({ organizationId, clientId, ai }) => `${organizationId}:${clientId}:${ai?.user_message_id}`;
+  const getQueueKey = ({ organizationId, conversation_id }) => `${organizationId}:${conversation_id}`;
   function getConversationQueue(data) {
     const conversation_id = data.ai?.conversation_id;
     if (!conversation_id) return null;
-    const user_id = data.user_id;
-    const key = getQueueKey({ organization_id: data.organization_id, conversation_id });
+    const userId = data.userId;
+    const key = getQueueKey({ organizationId: data.organizationId, conversation_id });
     if (!conversationQueues.has(key)) {
       conversationQueues.set(key, {
         key,
-        organization_id: data.organization_id,
+        organizationId: data.organizationId,
         clientId: data.clientId,
-        user_id,
+        userId,
         conversation_id,
         items: [],
         messages: /* @__PURE__ */ new Map(),
@@ -9228,36 +9228,36 @@ async function init(server, options = {}, resolvedConfig) {
       });
     }
     const queue = conversationQueues.get(key);
-    return queue.user_id === user_id ? queue : null;
+    return queue.userId === userId ? queue : null;
   }
-  async function withOrganizationLock(organization_id, operation) {
-    const previous = organizationLocks.get(organization_id) ?? Promise.resolve();
+  async function withOrganizationLock(organizationId, operation) {
+    const previous = organizationLocks.get(organizationId) ?? Promise.resolve();
     let release;
     const current = new Promise((resolve2) => {
       release = resolve2;
     });
-    organizationLocks.set(organization_id, current);
+    organizationLocks.set(organizationId, current);
     await previous.catch(() => {
     });
     try {
       return await operation();
     } finally {
       release();
-      if (organizationLocks.get(organization_id) === current) {
-        organizationLocks.delete(organization_id);
+      if (organizationLocks.get(organizationId) === current) {
+        organizationLocks.delete(organizationId);
       }
     }
   }
-  async function cleanupOrganization(organization_id, event = {}) {
-    if (!organization_id) return;
-    const generation = (organizationGenerations.get(organization_id) ?? 0) + 1;
-    organizationGenerations.set(organization_id, generation);
-    return withOrganizationLock(organization_id, async () => {
-      const queueEntries = [...conversationQueues.entries()].filter(([, queue]) => queue.organization_id === organization_id);
+  async function cleanupOrganization(organizationId, event = {}) {
+    if (!organizationId) return;
+    const generation = (organizationGenerations.get(organizationId) ?? 0) + 1;
+    organizationGenerations.set(organizationId, generation);
+    return withOrganizationLock(organizationId, async () => {
+      const queueEntries = [...conversationQueues.entries()].filter(([, queue]) => queue.organizationId === organizationId);
       const activeQueueItems = queueEntries.map(([, queue]) => queue.active).filter((item) => item?.data);
-      const sessionEntries = [...activeSessions.entries()].filter(([, session]) => session.organization_id === organization_id);
+      const sessionEntries = [...activeSessions.entries()].filter(([, session]) => session.organizationId === organizationId);
       for (const key of cancelledMessages) {
-        if (key.startsWith(`${organization_id}:`)) cancelledMessages.delete(key);
+        if (key.startsWith(`${organizationId}:`)) cancelledMessages.delete(key);
       }
       for (const [key] of sessionEntries) cancelledMessages.add(key);
       for (const item of activeQueueItems) cancelledMessages.add(getMessageKey(item.data));
@@ -9271,10 +9271,10 @@ async function init(server, options = {}, resolvedConfig) {
       for (const [key, session] of sessionEntries) {
         if (activeSessions.get(key) === session) activeSessions.delete(key);
       }
-      const credentialEntries = [...pendingCredentialRequests.entries()].filter(([, data]) => data.organization_id === organization_id);
+      const credentialEntries = [...pendingCredentialRequests.entries()].filter(([, data]) => data.organizationId === organizationId);
       for (const [key] of credentialEntries) pendingCredentialRequests.delete(key);
-      const clientPrefix = `copilot:${organization_id}:`;
-      const customProviderKey = `custom-provider-runtime:${organization_id}`;
+      const clientPrefix = `copilot:${organizationId}:`;
+      const customProviderKey = `custom-provider-runtime:${organizationId}`;
       const clientEntries = [...clients.entries()].filter(([key]) => key.startsWith(clientPrefix) || key === customProviderKey);
       for (const [key, clientPromise] of clientEntries) {
         if (clients.get(key) === clientPromise) clients.delete(key);
@@ -9290,7 +9290,7 @@ async function init(server, options = {}, resolvedConfig) {
         })
       ]);
       const cleanupErrors = cleanupResults.filter((result) => result.status === "rejected").map((result) => result.reason?.message ?? String(result.reason));
-      logAiLifecycle("organization_evicted", { organization_id }, {
+      logAiLifecycle("organization_evicted", { organizationId }, {
         reason: event.reason ?? "evicted",
         stopped_clients: clientEntries.length,
         aborted_sessions: sessionEntries.length,
@@ -9302,21 +9302,21 @@ async function init(server, options = {}, resolvedConfig) {
         console.warn(`${aiLogPrefix} Organization cleanup completed with errors:`, cleanupErrors);
       }
     }).finally(() => {
-      if (!activeOrganizationRequests.has(organization_id) && organizationGenerations.get(organization_id) === generation) {
-        organizationGenerations.delete(organization_id);
+      if (!activeOrganizationRequests.has(organizationId) && organizationGenerations.get(organizationId) === generation) {
+        organizationGenerations.delete(organizationId);
       }
     });
   }
-  const onOrganizationDisconnected = (organization_id, event = {}) => {
-    void cleanupOrganization(organization_id, event).catch((error) => {
-      console.error(`${aiLogPrefix} Failed to clean up evicted organization ${organization_id}:`, error);
+  const onOrganizationDisconnected = (organizationId, event = {}) => {
+    void cleanupOrganization(organizationId, event).catch((error) => {
+      console.error(`${aiLogPrefix} Failed to clean up evicted organization ${organizationId}:`, error);
     });
   };
   process.on("orgDisconnected", onOrganizationDisconnected);
   const sendQueueStatus = (data, ai) => sendToClient({
     method: "ai.chat",
-    organization_id: data.organization_id,
-    user_id: data.user_id,
+    organizationId: data.organizationId,
+    userId: data.userId,
     clientId: data.clientId,
     socketId: data.socketId,
     uuid: data.uuid,
@@ -9335,10 +9335,10 @@ async function init(server, options = {}, resolvedConfig) {
         queue.active = item;
         try {
           await upsertUserMessageState({
-            organization_id: item.data.organization_id,
+            organizationId: item.data.organizationId,
             database: item.data.database,
             host: item.data.host,
-            user_id: item.data.user_id,
+            userId: item.data.userId,
             clientId: item.data.clientId,
             object_id: item.message_id,
             status: "processing",
@@ -9385,10 +9385,10 @@ async function init(server, options = {}, resolvedConfig) {
             user_message_id: item.message_id
           });
           await upsertUserMessageState({
-            organization_id: item.data.organization_id,
+            organizationId: item.data.organizationId,
             database: item.data.database,
             host: item.data.host,
-            user_id: item.data.user_id,
+            userId: item.data.userId,
             clientId: item.data.clientId,
             object_id: item.message_id,
             status: "error",
@@ -9439,22 +9439,22 @@ async function init(server, options = {}, resolvedConfig) {
     queue.draining = false;
     if (queue.items.length && !queue.paused) void drainConversationQueue(queue);
   }
-  async function getClient({ provider, organization_id, evictionGeneration }) {
-    return withOrganizationLock(organization_id, async () => {
+  async function getClient({ provider, organizationId, evictionGeneration }) {
+    return withOrganizationLock(organizationId, async () => {
       if (lifecycle.stopping) throw new Error("AI is shutting down; new runtimes are unavailable.");
-      const currentGeneration = organizationGenerations.get(organization_id) ?? 0;
+      const currentGeneration = organizationGenerations.get(organizationId) ?? 0;
       if (evictionGeneration !== currentGeneration) {
         throw new Error("Organization was evicted before its AI runtime could start.");
       }
       const isCopilot = provider.type === "copilot";
       const credentialId = (0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.createHash)("sha256").update(provider.key).digest("hex");
-      const clientKey = isCopilot ? `copilot:${organization_id}:${provider.profile._id}:${credentialId}` : `custom-provider-runtime:${organization_id}`;
+      const clientKey = isCopilot ? `copilot:${organizationId}:${provider.profile._id}:${credentialId}` : `custom-provider-runtime:${organizationId}`;
       if (clients.has(clientKey)) return clients.get(clientKey);
-      const useProjectWorkspace = allowLocalFileSystem && (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isPlatformOrganization */ .dk)(server, organization_id);
-      const directories = await (0,_workspace_js__WEBPACK_IMPORTED_MODULE_20__/* .createRuntimeDirectories */ .sU)(server, organization_id, { useRepository: useProjectWorkspace });
+      const useProjectWorkspace = allowLocalFileSystem && (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isPlatformOrganization */ .dk)(server, organizationId);
+      const directories = await (0,_workspace_js__WEBPACK_IMPORTED_MODULE_20__/* .createRuntimeDirectories */ .sU)(server, organizationId, { useRepository: useProjectWorkspace });
       const { workingDirectory, baseDirectory } = directories;
       try {
-        if ((organizationGenerations.get(organization_id) ?? 0) !== evictionGeneration) {
+        if ((organizationGenerations.get(organizationId) ?? 0) !== evictionGeneration) {
           throw new Error("Organization was evicted before its AI runtime could start.");
         }
         if (lifecycle.stopping) throw new Error("AI is shutting down; new runtimes are unavailable.");
@@ -9492,13 +9492,13 @@ async function init(server, options = {}, resolvedConfig) {
       }
     });
   }
-  const sendToClient = ({ organization_id, clientId, user_id, socketId, ...payload }) => {
+  const sendToClient = ({ organizationId, clientId, userId, socketId, ...payload }) => {
     return server.send({
       ...payload,
-      organization_id,
+      organizationId,
       clientId,
       socketId,
-      user_id,
+      userId,
       broadcast: false,
       log: false
     });
@@ -9547,11 +9547,11 @@ async function init(server, options = {}, resolvedConfig) {
     ...allowPlatformCommands ? [commandTool] : []
   ].map(configureTool).filter(Boolean);
   async function persistMessage({
-    organization_id,
+    organizationId,
     database,
     host,
     conversation_id,
-    user_id,
+    userId,
     clientId,
     role,
     content,
@@ -9565,8 +9565,8 @@ async function init(server, options = {}, resolvedConfig) {
     sourceData
   }) {
     const logData = sourceData ?? {
-      organization_id,
-      user_id,
+      organizationId,
+      userId,
       clientId,
       ai: { conversation_id }
     };
@@ -9583,10 +9583,10 @@ async function init(server, options = {}, resolvedConfig) {
       result = await crud.send({
         method: upsert ? "db.object.update" : "db.object.create",
         array: "ai-messages",
-        organization_id,
+        organizationId,
         database,
         host,
-        user_id,
+        userId,
         clientId,
         ...upsert && {
           upsert: true
@@ -9594,7 +9594,7 @@ async function init(server, options = {}, resolvedConfig) {
         object: [{
           ...object_id && { _id: object_id },
           conversation_id,
-          user_id,
+          userId,
           role,
           content,
           ...status && { status },
@@ -9635,10 +9635,10 @@ async function init(server, options = {}, resolvedConfig) {
     return result;
   }
   async function upsertUserMessageState({
-    organization_id,
+    organizationId,
     database,
     host,
-    user_id,
+    userId,
     clientId,
     object_id,
     status,
@@ -9650,7 +9650,7 @@ async function init(server, options = {}, resolvedConfig) {
     const message = {
       _id: object_id,
       ...ai.conversation_id && { conversation_id: ai.conversation_id },
-      ...user_id && { user_id },
+      ...userId && { userId },
       role: "user",
       ...typeof ai.prompt === "string" && { content: ai.prompt },
       status,
@@ -9662,10 +9662,10 @@ async function init(server, options = {}, resolvedConfig) {
     const result = await crud.send({
       method: "db.object.update",
       array: "ai-messages",
-      organization_id,
+      organizationId,
       database,
       host,
-      user_id,
+      userId,
       clientId,
       upsert: true,
       object: message
@@ -9680,12 +9680,12 @@ async function init(server, options = {}, resolvedConfig) {
     });
     return result;
   }
-  async function loadConversationHistory({ organization_id, database, host, conversation_id }) {
+  async function loadConversationHistory({ organizationId, database, host, conversation_id }) {
     if (!conversation_id) return [];
     const response = await crud.send({
       method: "db.object.read",
       array: "ai-messages",
-      organization_id,
+      organizationId,
       database,
       host,
       filter: {
@@ -9745,36 +9745,36 @@ ${prompt}`;
   }
   async function runAiSession(data) {
     if (lifecycle.stopping) throw new Error("AI is shutting down; new requests are unavailable.");
-    const organization_id = data.organization_id;
-    const evictionGeneration = organizationGenerations.get(organization_id) ?? 0;
+    const organizationId = data.organizationId;
+    const evictionGeneration = organizationGenerations.get(organizationId) ?? 0;
     activeOrganizationRequests.set(
-      organization_id,
-      (activeOrganizationRequests.get(organization_id) ?? 0) + 1
+      organizationId,
+      (activeOrganizationRequests.get(organizationId) ?? 0) + 1
     );
     try {
       return await runAiSessionWithGeneration(data, evictionGeneration);
     } finally {
-      const activeCount = activeOrganizationRequests.get(organization_id) ?? 0;
+      const activeCount = activeOrganizationRequests.get(organizationId) ?? 0;
       if (activeCount <= 1) {
-        activeOrganizationRequests.delete(organization_id);
-        if (!organizationLocks.has(organization_id)) {
-          organizationGenerations.delete(organization_id);
+        activeOrganizationRequests.delete(organizationId);
+        if (!organizationLocks.has(organizationId)) {
+          organizationGenerations.delete(organizationId);
         }
       } else {
-        activeOrganizationRequests.set(organization_id, activeCount - 1);
+        activeOrganizationRequests.set(organizationId, activeCount - 1);
       }
     }
   }
   async function runAiSessionWithGeneration(data, evictionGeneration) {
     const sessionStartedAt = Date.now();
     const {
-      organization_id,
+      organizationId,
       database,
       host,
-      user_id: requestUserId,
+      userId: requestUserId,
       clientId
     } = data;
-    const user_id = requestUserId;
+    const userId = requestUserId;
     const {
       prompt,
       signal,
@@ -9816,8 +9816,8 @@ ${prompt}`;
       return responseQueue;
     };
     const selectedProviderId = provider ?? modelProvider ?? defaultProvider;
-    if (typeof organization_id !== "string" || !organization_id.trim()) throw new Error("An authenticated organization_id is required");
-    if (!user_id) throw new Error("Authenticated user_id is required");
+    if (typeof organizationId !== "string" || !organizationId.trim()) throw new Error("An authenticated organizationId is required");
+    if (!userId) throw new Error("Authenticated userId is required");
     const providerConfig = configuredProviders?.[selectedProviderId];
     if (!providerConfig) {
       throw new Error(
@@ -9832,7 +9832,7 @@ ${prompt}`;
     const providerResponse = await crud.send({
       method: "db.object.read",
       array: "apis",
-      organization_id,
+      organizationId,
       host,
       filter: {
         query: {
@@ -9843,12 +9843,12 @@ ${prompt}`;
       }
     });
     let apiProfile = providerResponse.object?.[0];
-    let usesPlatformCredentials = platformCredentialFallback && organization_id === server.organization_id && hasAllCredentials(apiProfile);
-    if (platformCredentialFallback && organization_id !== server.organization_id && !hasAllCredentials(apiProfile)) {
+    let usesPlatformCredentials = platformCredentialFallback && organizationId === server.organizationId && hasAllCredentials(apiProfile);
+    if (platformCredentialFallback && organizationId !== server.organizationId && !hasAllCredentials(apiProfile)) {
       const platformProviderResponse = await crud.send({
         method: "db.object.read",
         array: "apis",
-        organization_id: server.organization_id,
+        organizationId: server.organizationId,
         filter: {
           query: {
             name: providerConfig.api,
@@ -9890,13 +9890,13 @@ ${prompt}`;
       const conversationResponse = await crud.send({
         method: "db.object.create",
         array: "ai-conversations",
-        organization_id,
+        organizationId,
         database,
         host,
-        user_id,
+        userId,
         clientId,
         object: [{
-          user_id,
+          userId,
           provider: selectedProviderId,
           model: selectedModel,
           title: prompt.slice(0, 80)
@@ -9907,14 +9907,14 @@ ${prompt}`;
       await crud.send({
         method: "db.object.update",
         array: "ai-conversations",
-        organization_id,
+        organizationId,
         database,
         host,
-        user_id,
+        userId,
         clientId,
         object: {
           _id: activeConversationId,
-          user_id,
+          userId,
           provider: selectedProviderId,
           model: selectedModel
         }
@@ -9927,15 +9927,15 @@ ${prompt}`;
     });
     if (missingCredentialKeys.length) {
       pendingCredentialRequests.set(getMessageKey({
-        organization_id,
+        organizationId,
         clientId,
         ai: { user_message_id }
       }), data);
       await upsertUserMessageState({
-        organization_id,
+        organizationId,
         database,
         host,
-        user_id,
+        userId,
         clientId,
         object_id: user_message_id,
         status: "needs_credentials",
@@ -9943,8 +9943,8 @@ ${prompt}`;
       });
       await queueResponse({
         method: "ai.chat",
-        organization_id,
-        user_id,
+        organizationId,
+        userId,
         clientId,
         ai: {
           status: "credentials",
@@ -9974,7 +9974,7 @@ ${prompt}`;
     }
     const clientHistory = normalizeConversationHistory(context.messages);
     const conversationHistory = clientHistory.length ? clientHistory : await loadConversationHistory({
-      organization_id,
+      organizationId,
       database,
       host,
       conversation_id: conversation_id ? activeConversationId : void 0
@@ -9988,11 +9988,11 @@ Continue the pending task naturally. Do not claim the user sent this event or qu
 ${historyPrompt}` : historyPrompt;
     const { messages: _messages, ...metadataContext } = context;
     const persistedUser = await persistMessage({
-      organization_id,
+      organizationId,
       database,
       host,
       conversation_id: activeConversationId,
-      user_id,
+      userId,
       clientId,
       role: "user",
       content: prompt,
@@ -10009,7 +10009,7 @@ ${historyPrompt}` : historyPrompt;
     if (data._aiDirectQueue === true) {
       await reserveDirectQueueItem(data, activeUserMessageId);
     }
-    const serverCrudTool = configureTool((0,_tools_crud_js__WEBPACK_IMPORTED_MODULE_6__/* .createCrudTool */ .N)({ crud, organization_id, host }));
+    const serverCrudTool = configureTool((0,_tools_crud_js__WEBPACK_IMPORTED_MODULE_6__/* .createCrudTool */ .N)({ crud, organizationId, host }));
     const displayReferences = [];
     const readReferences = [];
     const crudReadReferences = [];
@@ -10065,7 +10065,7 @@ ${historyPrompt}` : historyPrompt;
       const response = await crud.send({
         method: "db.object.read",
         array: "apps",
-        organization_id,
+        organizationId,
         host,
         filter: {
           query: reference.app_id || resolved?._id ? { _id: reference.app_id || resolved._id } : { array },
@@ -10102,7 +10102,7 @@ ${historyPrompt}` : historyPrompt;
             ...storage !== void 0 && { storage },
             ...targetDatabase !== void 0 && { database: targetDatabase }
           }),
-          organization_id,
+          organizationId,
           host,
           filter: {
             query: { _id: object },
@@ -10132,15 +10132,15 @@ ${historyPrompt}` : historyPrompt;
         return { reference };
       }
     });
-    const sendTool = configureTool((0,_tools_send_js__WEBPACK_IMPORTED_MODULE_9__/* .createSendTool */ .v)({ server, organization_id }));
+    const sendTool = configureTool((0,_tools_send_js__WEBPACK_IMPORTED_MODULE_9__/* .createSendTool */ .v)({ server, organizationId }));
     const apiTool = configureTool((0,_tools_api_js__WEBPACK_IMPORTED_MODULE_8__/* .createApiTool */ .b)({
       server,
-      organization_id,
+      organizationId,
       host
     }));
     const historyTool = configureTool((0,_tools_history_js__WEBPACK_IMPORTED_MODULE_15__/* .createHistoryTool */ .D)({
       crud,
-      organization_id,
+      organizationId,
       host,
       conversation_id: activeConversationId
     }));
@@ -10160,7 +10160,7 @@ ${historyPrompt}` : historyPrompt;
         const response = await crud.send({
           method: "db.object.read",
           array: "apis",
-          organization_id,
+          organizationId,
           host,
           filter: {
             query: { name: api2 },
@@ -10175,8 +10175,8 @@ ${historyPrompt}` : historyPrompt;
         }
         await queueResponse({
           method: "ai.chat",
-          organization_id,
-          user_id,
+          organizationId,
+          userId,
           clientId,
           ai: {
             status: "credentials",
@@ -10205,7 +10205,7 @@ ${historyPrompt}` : historyPrompt;
       handler: async ({ name }) => {
         const instructions = defaultInstructions.get(name) ?? await readInstructions(
           { name, enabled: true },
-          organization_id,
+          organizationId,
           host
         );
         if (!instructions) {
@@ -10222,11 +10222,11 @@ ${historyPrompt}` : historyPrompt;
     });
     const toolContext = {
       ...context,
-      organization_id,
+      organizationId,
       host,
-      user_id,
+      userId,
       clientId,
-      storageTarget: (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .projectStorageTarget */ .Us)(server, organization_id, storageTarget, defaultStorageTarget),
+      storageTarget: (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .projectStorageTarget */ .Us)(server, organizationId, storageTarget, defaultStorageTarget),
       confirmLocalWrite: confirmLocalWrite === true
     };
     const getToolStatus = (tool, payload) => {
@@ -10285,16 +10285,16 @@ ${historyPrompt}` : historyPrompt;
       historyTool,
       credentialTool,
       instructionsTool,
-      ...sharedToolTemplates.filter((tool) => (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isToolAvailable */ .gk)(server, organization_id, tool.name)).map((tool) => bindTool(tool, toolContext))
-    ].filter((tool) => tool && (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isToolAvailable */ .gk)(server, organization_id, tool.name)).map((tool) => ({
+      ...sharedToolTemplates.filter((tool) => (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isToolAvailable */ .gk)(server, organizationId, tool.name)).map((tool) => bindTool(tool, toolContext))
+    ].filter((tool) => tool && (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isToolAvailable */ .gk)(server, organizationId, tool.name)).map((tool) => ({
       ...tool,
       handler: (payload = {}) => lifecycle.track(async () => {
         const showProgress = tool.name !== "request_api_credential";
         if (showProgress) {
           await queueResponse({
             method: "ai.chat",
-            organization_id,
-            user_id,
+            organizationId,
+            userId,
             clientId,
             ai: {
               status: "progress",
@@ -10351,8 +10351,8 @@ ${historyPrompt}` : historyPrompt;
         } catch (error) {
           await queueResponse({
             method: "ai.chat",
-            organization_id,
-            user_id,
+            organizationId,
+            userId,
             clientId,
             ai: {
               status: "progress",
@@ -10367,7 +10367,7 @@ ${historyPrompt}` : historyPrompt;
     }));
     const copilotClient = await getClient({
       provider: selectedProvider,
-      organization_id,
+      organizationId,
       evictionGeneration
     });
     const wireApi = selectedProvider.wireApi ?? (selectedProvider.type === "openai" && selectedProvider.url?.startsWith("https://api.openai.com/") ? "responses" : void 0);
@@ -10378,20 +10378,20 @@ ${historyPrompt}` : historyPrompt;
       ...wireApi && { wireApi },
       ...selectedProvider.azure && { azure: selectedProvider.azure }
     };
-    const baseSystemMessage = getBaseSystemMessage(organization_id);
+    const baseSystemMessage = getBaseSystemMessage(organizationId);
     const session = await copilotClient.createSession({
       model: selectedModel,
       enableFileChangeTracking: false,
       ...sessionProvider ? { provider: sessionProvider } : {},
       tools,
       availableTools: new _github_copilot_sdk__WEBPACK_IMPORTED_MODULE_0__/* .ToolSet */ .Z2().addCustom("*"),
-      onPermissionRequest: (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .createPermissionHandler */ .cM)(server, organization_id, tools),
+      onPermissionRequest: (0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .createPermissionHandler */ .cM)(server, organizationId, tools),
       systemMessage: {
         mode: "append",
         content: `${baseSystemMessage}
 - Active provider: ${selectedProviderId}
 - Active model: ${selectedModel}
-- Execution profile: ${(0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isPlatformOrganization */ .dk)(server, organization_id) ? "platform (local tools subject to server configuration)" : "organization (chat and scoped database/API tools; local files, Git, and CLI unavailable)"}
+- Execution profile: ${(0,_platform_js__WEBPACK_IMPORTED_MODULE_22__/* .isPlatformOrganization */ .dk)(server, organizationId) ? "platform (local tools subject to server configuration)" : "organization (chat and scoped database/API tools; local files, Git, and CLI unavailable)"}
 
 ${systemMessage ?? ""}`.trim()
       }
@@ -10403,7 +10403,7 @@ ${systemMessage ?? ""}`.trim()
       model: selectedModel
     });
     const streamKey = getMessageKey({
-      organization_id,
+      organizationId,
       clientId,
       ai: { user_message_id: activeUserMessageId }
     });
@@ -10417,10 +10417,10 @@ ${systemMessage ?? ""}`.trim()
     };
     activeSessions.set(streamKey, {
       session,
-      organization_id,
+      organizationId,
       database,
       host,
-      user_id,
+      userId,
       clientId,
       conversation_id: activeConversationId,
       user_message_id: activeUserMessageId
@@ -10441,8 +10441,8 @@ ${systemMessage ?? ""}`.trim()
         fullResponse += delta;
         void queueResponse({
           method: "ai.chat",
-          organization_id,
-          user_id,
+          organizationId,
+          userId,
           clientId,
           ai: {
             status: "streaming",
@@ -10484,8 +10484,8 @@ ${systemMessage ?? ""}`.trim()
         if (usesPlatformCredentials) {
           process.emit("usage", {
             type: "ai",
-            organization_id,
-            user_id,
+            organizationId,
+            userId,
             provider: selectedProviderId,
             model: usageModel,
             api: {
@@ -10539,11 +10539,11 @@ ${systemMessage ?? ""}`.trim()
         };
       }).filter((view) => view.app_id && view.path);
       const persisted = await persistMessage({
-        organization_id,
+        organizationId,
         database,
         host,
         conversation_id: activeConversationId,
-        user_id,
+        userId,
         clientId,
         role: "assistant",
         content: fullResponse,
@@ -10561,10 +10561,10 @@ ${systemMessage ?? ""}`.trim()
       });
       const persistedAssistantObject = persisted?.object?.[0];
       await upsertUserMessageState({
-        organization_id,
+        organizationId,
         database,
         host,
-        user_id,
+        userId,
         clientId,
         object_id: activeUserMessageId,
         status: "complete",
@@ -10572,8 +10572,8 @@ ${systemMessage ?? ""}`.trim()
       });
       await queueResponse({
         method: "ai.chat",
-        organization_id,
-        user_id,
+        organizationId,
+        userId,
         clientId,
         ai: {
           status: "complete",
@@ -10608,19 +10608,19 @@ ${systemMessage ?? ""}`.trim()
     data = { ...data };
     if (lifecycle.stopping) return sendToClient({ ...data, success: false, error: "AI is shutting down; new requests are unavailable." });
     if (data.method === "ai.stop") {
-      const organization_id = data.organization_id;
+      const organizationId = data.organizationId;
       const clientId = data.clientId;
-      const user_id = data.user_id;
+      const userId = data.userId;
       const message_id2 = data.ai?.user_message_id;
       const streamKey = getMessageKey({
-        organization_id,
+        organizationId,
         clientId,
         ai: { user_message_id: message_id2 }
       });
       cancelledMessages.add(streamKey);
       const activeSession = activeSessions.get(streamKey);
       const queuedActive = [...conversationQueues.values()].find(
-        (queue2) => queue2.user_id === user_id && queue2.active?.message_id === message_id2
+        (queue2) => queue2.userId === userId && queue2.active?.message_id === message_id2
       );
       if (activeSession) {
         try {
@@ -10631,10 +10631,10 @@ ${systemMessage ?? ""}`.trim()
       }
       const activeMessageId = activeSession?.user_message_id ?? queuedActive?.active?.message_id;
       await upsertUserMessageState({
-        organization_id,
+        organizationId,
         database: activeSession?.database ?? queuedActive?.active?.data?.database ?? data.database,
         host: activeSession?.host ?? queuedActive?.active?.data?.host ?? data.host,
-        user_id,
+        userId,
         clientId,
         object_id: activeMessageId ?? message_id2,
         status: "stopped",
@@ -10645,8 +10645,8 @@ ${systemMessage ?? ""}`.trim()
       }
       await sendToClient({
         method: "ai.chat",
-        organization_id,
-        user_id,
+        organizationId,
+        userId,
         clientId,
         socketId: data.socketId,
         uuid: data.uuid,
@@ -10659,12 +10659,12 @@ ${systemMessage ?? ""}`.trim()
       return;
     }
     if (data.method === "ai.credentials.complete") {
-      const organization_id = data.organization_id;
+      const organizationId = data.organizationId;
       const clientId = data.clientId;
-      const user_id = data.user_id;
+      const userId = data.userId;
       const message_id2 = data.ai?.user_message_id;
       const messageKey = getMessageKey({
-        organization_id,
+        organizationId,
         clientId,
         ai: { user_message_id: message_id2 }
       });
@@ -10682,7 +10682,7 @@ ${systemMessage ?? ""}`.trim()
           return;
         }
       }
-      if (!pendingData || pendingData.user_id !== user_id) {
+      if (!pendingData || pendingData.userId !== userId) {
         await sendQueueStatus(data, {
           status: "credential-resume-unavailable",
           user_message_id: message_id2,
@@ -10696,10 +10696,10 @@ ${systemMessage ?? ""}`.trim()
       if (resumeQueue) {
         try {
           await upsertUserMessageState({
-            organization_id,
+            organizationId,
             database: pendingData.database,
             host: pendingData.host,
-            user_id,
+            userId,
             clientId,
             object_id: message_id2,
             status: "queued",
@@ -10742,10 +10742,10 @@ ${systemMessage ?? ""}`.trim()
       } catch (error) {
         terminalStatus = "error";
         await upsertUserMessageState({
-          organization_id,
+          organizationId,
           database: pendingData.database,
           host: pendingData.host,
-          user_id,
+          userId,
           clientId,
           object_id: message_id2,
           status: "error",
@@ -10763,9 +10763,9 @@ ${systemMessage ?? ""}`.trim()
       return;
     }
     if (data.method === "ai.message.update") {
-      const organization_id = data.organization_id;
+      const organizationId = data.organizationId;
       const clientId = data.clientId;
-      const user_id = data.user_id;
+      const userId = data.userId;
       const message_id2 = data.ai?.user_message_id;
       const queue2 = getConversationQueue(data);
       const item = queue2?.items.find((entry) => entry.message_id === message_id2);
@@ -10788,10 +10788,10 @@ ${systemMessage ?? ""}`.trim()
         }
       };
       await upsertUserMessageState({
-        organization_id,
+        organizationId,
         database: item.data.database,
         host: item.data.host,
-        user_id,
+        userId,
         clientId,
         object_id: message_id2,
         status: "queued",
@@ -10809,13 +10809,13 @@ ${systemMessage ?? ""}`.trim()
       return;
     }
     if (data.method === "ai.cancel") {
-      const organization_id = data.organization_id;
+      const organizationId = data.organizationId;
       const clientId = data.clientId;
-      const user_id = data.user_id;
+      const userId = data.userId;
       const message_id2 = data.ai?.user_message_id;
       const queue2 = getConversationQueue(data);
       const messageKey = getMessageKey({
-        organization_id,
+        organizationId,
         clientId,
         ai: { user_message_id: message_id2 }
       });
@@ -10823,10 +10823,10 @@ ${systemMessage ?? ""}`.trim()
       if (credentialRequest) {
         pendingCredentialRequests.delete(messageKey);
         await upsertUserMessageState({
-          organization_id,
+          organizationId,
           database: credentialRequest.database,
           host: credentialRequest.host,
-          user_id,
+          userId,
           clientId,
           object_id: message_id2,
           status: "canceled",
@@ -10845,10 +10845,10 @@ ${systemMessage ?? ""}`.trim()
       if (index >= 0) {
         const [item] = queue2.items.splice(index, 1);
         await upsertUserMessageState({
-          organization_id,
+          organizationId,
           database: item.data.database,
           host: item.data.host,
-          user_id,
+          userId,
           clientId,
           object_id: message_id2,
           status: "canceled",
@@ -10875,7 +10875,7 @@ ${systemMessage ?? ""}`.trim()
         const activeData = activeItem?.data;
         const activeSession = activeSessionEntry?.[1];
         const streamKey = activeSessionEntry?.[0] ?? getMessageKey({
-          organization_id,
+          organizationId,
           clientId,
           ai: { user_message_id: message_id2 }
         });
@@ -10886,10 +10886,10 @@ ${systemMessage ?? ""}`.trim()
           console.error(`${aiLogPrefix} Failed to cancel active message:`, error.message);
         }
         await upsertUserMessageState({
-          organization_id,
+          organizationId,
           database: activeData?.database ?? activeSession?.database,
           host: activeData?.host ?? activeSession?.host,
-          user_id,
+          userId,
           clientId,
           object_id: message_id2,
           status: "canceled",
@@ -10956,10 +10956,10 @@ ${systemMessage ?? ""}`.trim()
         if (cancelledMessages.delete(streamKey)) return;
         const activeQueue = getConversationQueue(data);
         await upsertUserMessageState({
-          organization_id: data.organization_id,
+          organizationId: data.organizationId,
           database: data.database,
           host: data.host,
-          user_id: data.user_id,
+          userId: data.userId,
           clientId: data.clientId,
           object_id: data.ai?.user_message_id,
           status: "error",
@@ -10971,8 +10971,8 @@ ${systemMessage ?? ""}`.trim()
         const requestedProvider = data.ai?.provider ?? defaultProvider;
         await sendToClient({
           method: "ai.chat",
-          organization_id: data.organization_id,
-          user_id: data.user_id,
+          organizationId: data.organizationId,
+          userId: data.userId,
           clientId: data.clientId,
           socketId: data.socketId,
           uuid: data.uuid,
@@ -11019,10 +11019,10 @@ ${systemMessage ?? ""}`.trim()
     if (willWait) {
       try {
         await upsertUserMessageState({
-          organization_id: data.organization_id,
+          organizationId: data.organizationId,
           database: data.database,
           host: data.host,
-          user_id: data.user_id,
+          userId: data.userId,
           clientId: data.clientId,
           object_id: message_id,
           status: "queued",
@@ -11158,26 +11158,26 @@ const platformTools = /* @__PURE__ */ new Set([
   "manage_server_cluster",
   "send_server_message"
 ]);
-function isPlatformOrganization(server, organization_id) {
-  return typeof organization_id === "string" && organization_id.trim().length > 0 && typeof server?.organization_id === "string" && organization_id === server.organization_id;
+function isPlatformOrganization(server, organizationId) {
+  return typeof organizationId === "string" && organizationId.trim().length > 0 && typeof server?.organizationId === "string" && organizationId === server.organizationId;
 }
-function platformAccessError(server, organization_id) {
-  if (isPlatformOrganization(server, organization_id)) return;
+function platformAccessError(server, organizationId) {
+  if (isPlatformOrganization(server, organizationId)) return;
   return {
     success: false,
     error: "Unauthorized: local filesystem, Git, CLI, and server control access is restricted to the platform organization."
   };
 }
-function isToolAvailable(server, organization_id, name) {
-  return !platformTools.has(name) || isPlatformOrganization(server, organization_id);
+function isToolAvailable(server, organizationId, name) {
+  return !platformTools.has(name) || isPlatformOrganization(server, organizationId);
 }
-function projectStorageTarget(server, organization_id, requested, fallback) {
-  return requested ?? (isPlatformOrganization(server, organization_id) ? fallback : "virtual");
+function projectStorageTarget(server, organizationId, requested, fallback) {
+  return requested ?? (isPlatformOrganization(server, organizationId) ? fallback : "virtual");
 }
-function createPermissionHandler(server, organization_id, tools) {
+function createPermissionHandler(server, organizationId, tools) {
   const registered = new Set(tools.map((tool) => tool.name));
   return async (permission) => {
-    if (typeof organization_id === "string" && organization_id.trim() && permission?.managedApprovalRequired !== true && permission?.kind === "custom-tool" && registered.has(permission.toolName) && isToolAvailable(server, organization_id, permission.toolName)) {
+    if (typeof organizationId === "string" && organizationId.trim() && permission?.managedApprovalRequired !== true && permission?.kind === "custom-tool" && registered.has(permission.toolName) && isToolAvailable(server, organizationId, permission.toolName)) {
       return { kind: "approve-once" };
     }
     return { kind: "reject", feedback: "Only the configured, authorized CoCreate tools may run in this session." };
@@ -11193,25 +11193,25 @@ function createPermissionHandler(server, organization_id, tools) {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   b: () => (/* binding */ createApiTool)
 /* harmony export */ });
-function createApiTool({ server, organization_id, host }) {
+function createApiTool({ server, organizationId, host }) {
   return {
     name: "execute_server_api",
     handler: async (input = {}) => {
-      if (typeof organization_id !== "string" || !organization_id.trim()) {
-        return { success: false, error: "An authenticated organization_id is required for API calls." };
+      if (typeof organizationId !== "string" || !organizationId.trim()) {
+        return { success: false, error: "An authenticated organizationId is required for API calls." };
       }
       const api = server.api;
       if (typeof api?.send !== "function") {
         throw new Error("The CoCreate server API capability is not initialized.");
       }
       const {
-        organization_id: _ignoredOrganizationId,
+        organizationId: _ignoredOrganizationId,
         host: _ignoredHost,
         ...apiPayload
       } = input;
       return api.send({
         ...apiPayload,
-        organization_id,
+        organizationId,
         host
       });
     }
@@ -11234,7 +11234,7 @@ function createAutoscalerTool({ server }) {
   return {
     name: "manage_server_autoscaler",
     handler: async ({ action, value }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       switch (action) {
         case "getConfig":
@@ -11318,7 +11318,7 @@ function createCocTool({
       const response = await crud.send({
         method: "db.object.read",
         array: "files",
-        organization_id: context.organization_id,
+        organizationId: context.organizationId,
         host: context.host,
         filter: {
           query,
@@ -11337,7 +11337,7 @@ function createCocTool({
       if (!filePath) continue;
       const relativePath = filePath.replace(/^\/+/, "");
       const fullPath = await workspaces.resolvePath(
-        context.organization_id,
+        context.organizationId,
         relativePath,
         { forWrite: true }
       );
@@ -11363,12 +11363,12 @@ function createCocTool({
   return {
     name: "coc",
     handler: async ({ action, paths = [], site = false, overwrite = false }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       if (!allowLocalFileSystem) {
         return { success: false, error: "Local file system access is disabled." };
       }
-      const workspace = await workspaces.ensure(context.organization_id);
+      const workspace = await workspaces.ensure(context.organizationId);
       const targets = (Array.isArray(paths) ? paths : [paths]).filter(Boolean).map(String);
       if (action === "download") {
         if (site) targets.unshift("/");
@@ -11403,7 +11403,7 @@ function createCocTool({
         if (!targets.length) throw new Error("paths is required for upload.");
         const uploaded = [];
         for (const target of targets) {
-          const fullPath = await workspaces.resolvePath(context.organization_id, target);
+          const fullPath = await workspaces.resolvePath(context.organizationId, target);
           const stats = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].stat(fullPath);
           if (!stats.isFile()) throw new Error(`Upload target must be a file: ${target}`);
           const pathname = normalizeVirtualPath(target);
@@ -11411,7 +11411,7 @@ function createCocTool({
           const existing = await crud.send({
             method: "db.object.read",
             array: "files",
-            organization_id: context.organization_id,
+            organizationId: context.organizationId,
             host: context.host,
             filter: { query: { pathname }, limit: 1 }
           });
@@ -11429,7 +11429,7 @@ function createCocTool({
           await crud.send({
             method: record?._id ? "db.object.update" : "db.object.create",
             array: "files",
-            organization_id: context.organization_id,
+            organizationId: context.organizationId,
             host: context.host,
             object: [object]
           });
@@ -11479,7 +11479,7 @@ function createCommandTool({
   return {
     name: "execute_command",
     handler: async ({ command, cwd, timeout: requestedTimeout, input }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_4__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_4__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       if (!enabled) {
         return { success: false, error: "Platform command execution is disabled." };
@@ -11493,7 +11493,7 @@ function createCommandTool({
       if (input !== void 0 && typeof input !== "string") {
         throw new Error("input must be a string when provided.");
       }
-      const workspace = await workspaces.ensure(context.organization_id);
+      const workspace = await workspaces.ensure(context.organizationId);
       const workingDirectory = cwd ? node_path__WEBPACK_IMPORTED_MODULE_2__["default"].resolve(workspace, String(cwd)) : workspace;
       const stats = await node_fs_promises__WEBPACK_IMPORTED_MODULE_1__["default"].stat(workingDirectory);
       if (!stats.isDirectory()) {
@@ -11553,7 +11553,7 @@ function createCommandTool({
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   N: () => (/* binding */ createCrudTool)
 /* harmony export */ });
-function createCrudTool({ crud, organization_id, host }) {
+function createCrudTool({ crud, organizationId, host }) {
   const appResolutions = /* @__PURE__ */ new Map();
   const activeAppsByArray = /* @__PURE__ */ new Map();
   const normalizeResourceName = (value) => String(value || "").toLowerCase().replaceAll(/[^a-z0-9]/g, "");
@@ -11576,7 +11576,7 @@ function createCrudTool({ crud, organization_id, host }) {
     const response = await crud.send({
       method: "db.object.read",
       array: "apps",
-      organization_id,
+      organizationId,
       host,
       filter: {
         query: {
@@ -11607,8 +11607,8 @@ function createCrudTool({ crud, organization_id, host }) {
   return {
     name: "crud",
     handler: async (payload) => {
-      if (typeof organization_id !== "string" || !organization_id.trim()) {
-        return { success: false, error: "An authenticated organization_id is required for CRUD." };
+      if (typeof organizationId !== "string" || !organizationId.trim()) {
+        return { success: false, error: "An authenticated organizationId is required for CRUD." };
       }
       if (!/^(storage|database|array|index|object)\.(create|read|update|delete)$/.test(payload?.method ?? "")) {
         return { success: false, error: "The CRUD tool accepts only CRUD methods; use the scoped API tool for API calls." };
@@ -11745,7 +11745,7 @@ function createCrudTool({ crud, organization_id, host }) {
       const response = await crud.send({
         ...request,
         ...Object.keys(filter).length && { filter },
-        organization_id,
+        organizationId,
         host
       });
       const responseKey = request.method?.split(".")[0];
@@ -11757,7 +11757,7 @@ function createCrudTool({ crud, organization_id, host }) {
           const appResponse = await crud.send({
             method: "db.object.read",
             array: "apps",
-            organization_id,
+            organizationId,
             host,
             filter: {
               query: { _id: app._id },
@@ -11914,16 +11914,16 @@ function createFileTools({
       ]
     };
   };
-  const resolveLocalPath = (filePath, context, options) => workspaces.resolvePath(context?.organization_id, filePath, options);
+  const resolveLocalPath = (filePath, context, options) => workspaces.resolvePath(context?.organizationId, filePath, options);
   const requestServerFileTool = {
     name: "request_server_file",
     handler: async ({ path: pathname }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       return files.resolveFile({
         pathname,
         hostname: context.host,
-        organizationId: context.organization_id,
+        organizationId: context.organizationId,
         crud
       });
     }
@@ -11934,7 +11934,7 @@ function createFileTools({
       const result = await crud.send({
         method: "db.object.read",
         array: "files",
-        organization_id: context.organization_id,
+        organizationId: context.organizationId,
         filter: {
           query: virtualPathQuery(filePath),
           limit: 1
@@ -11967,7 +11967,7 @@ function createFileTools({
       const existing = await crud.send({
         method: "db.object.read",
         array: "files",
-        organization_id: context.organization_id,
+        organizationId: context.organizationId,
         filter: {
           query: virtualPathQuery(filePath),
           limit: 1
@@ -11979,7 +11979,7 @@ function createFileTools({
         saveResult = await crud.send({
           method: "db.object.update",
           array: "files",
-          organization_id: context.organization_id,
+          organizationId: context.organizationId,
           object: [{
             _id: existingFile._id,
             host: ["*"],
@@ -11996,7 +11996,7 @@ function createFileTools({
         saveResult = await crud.send({
           method: "db.object.create",
           array: "files",
-          organization_id: context.organization_id,
+          organizationId: context.organizationId,
           object: [{
             host: ["*"],
             directory,
@@ -12011,8 +12011,8 @@ function createFileTools({
       }
       await server.send({
         method: "ai.file.updated",
-        organization_id: context.organization_id,
-        user_id: context.user_id,
+        organizationId: context.organizationId,
+        userId: context.userId,
         clientId: context.clientId,
         broadcast: false,
         log: false,
@@ -12044,7 +12044,7 @@ function createFileTools({
       const result = await crud.send({
         method: "db.object.read",
         array: "files",
-        organization_id: context.organization_id,
+        organizationId: context.organizationId,
         filter: {
           query: {},
           limit
@@ -12071,7 +12071,7 @@ function createFileTools({
       const existing = await crud.send({
         method: "db.object.read",
         array: "files",
-        organization_id: context.organization_id,
+        organizationId: context.organizationId,
         filter: {
           query: virtualPathQuery(filePath),
           limit: 1
@@ -12081,15 +12081,15 @@ function createFileTools({
       const result = await crud.send({
         method: "db.object.delete",
         array: "files",
-        organization_id: context.organization_id,
+        organizationId: context.organizationId,
         filter: {
           query: virtualPathQuery(filePath)
         }
       });
       await server.send({
         method: "ai.file.deleted",
-        organization_id: context.organization_id,
-        user_id: context.user_id,
+        organizationId: context.organizationId,
+        userId: context.userId,
         clientId: context.clientId,
         broadcast: false,
         log: false,
@@ -12111,7 +12111,7 @@ function createFileTools({
   const localFsReadTool = {
     name: "read_local_file",
     handler: async ({ filePath, startLine = 1, endLine }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       if (!allowLocalFileSystem) {
         return { success: false, error: "Local file system access is disabled." };
@@ -12136,7 +12136,7 @@ function createFileTools({
   const localFsEditTool = {
     name: "edit_local_file",
     handler: async ({ filePath, oldText, newText }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       if (!allowLocalFileSystem) {
         return { success: false, error: "Local file system access is disabled." };
@@ -12176,7 +12176,7 @@ function createFileTools({
   const localFsWriteTool = {
     name: "write_local_file",
     handler: async ({ filePath, content }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       if (!allowLocalFileSystem) {
         return { success: false, error: "Local file system access is disabled." };
@@ -12198,7 +12198,7 @@ function createFileTools({
     handler: async ({ filePath, target = "auto", startLine, endLine }, context = {}) => {
       const selected = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .projectStorageTarget */ .Us)(
         server,
-        context?.organization_id,
+        context?.organizationId,
         target === "auto" ? context?.storageTarget : target,
         defaultStorageTarget
       );
@@ -12219,7 +12219,7 @@ function createFileTools({
     handler: async ({ filePath, content, mimeType, target = "auto" }, context = {}) => {
       const selected = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .projectStorageTarget */ .Us)(
         server,
-        context?.organization_id,
+        context?.organizationId,
         target === "auto" ? context?.storageTarget : target,
         defaultStorageTarget
       );
@@ -12310,31 +12310,31 @@ function createGitTool({
 }) {
   const workspaces = (0,_workspace_js__WEBPACK_IMPORTED_MODULE_2__/* .createWorkspaceResolver */ .IN)(server);
   const mutationQueues = /* @__PURE__ */ new Map();
-  const withMutationLock = async (organization_id, operation) => {
-    const previous = mutationQueues.get(organization_id) ?? Promise.resolve();
+  const withMutationLock = async (organizationId, operation) => {
+    const previous = mutationQueues.get(organizationId) ?? Promise.resolve();
     let release;
     const current = new Promise((resolve) => {
       release = resolve;
     });
-    mutationQueues.set(organization_id, current);
+    mutationQueues.set(organizationId, current);
     await previous.catch(() => {
     });
     try {
       return await operation();
     } finally {
       release();
-      if (mutationQueues.get(organization_id) === current) {
-        mutationQueues.delete(organization_id);
+      if (mutationQueues.get(organizationId) === current) {
+        mutationQueues.delete(organizationId);
       }
     }
   };
-  const validatePaths = (organization_id, values = []) => {
+  const validatePaths = (organizationId, values = []) => {
     const paths = (Array.isArray(values) ? values : [values]).filter((value) => value !== void 0 && value !== null && value !== "").map(String);
     for (const filePath of paths) {
       if (filePath.startsWith(":")) {
         throw new Error(`Git pathspec magic is not allowed: ${filePath}`);
       }
-      workspaces.resolve(organization_id, filePath);
+      workspaces.resolve(organizationId, filePath);
     }
     return paths;
   };
@@ -12379,15 +12379,15 @@ function createGitTool({
   return {
     name: "git_project",
     handler: async (payload = {}, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       if (!allowLocalFileSystem) {
         return { success: false, error: "Organization workspace access is disabled." };
       }
-      const workspace = await workspaces.ensure(context.organization_id);
+      const workspace = await workspaces.ensure(context.organizationId);
       await assertRepository(workspace);
       const action = payload.action;
-      const paths = validatePaths(context.organization_id, payload.paths);
+      const paths = validatePaths(context.organizationId, payload.paths);
       if (action === "status") {
         const { stdout } = await runGit(workspace, [
           "status",
@@ -12450,7 +12450,7 @@ function createGitTool({
         if (denied2) return denied2;
         if (!paths.length) throw new Error("paths is required for a Git commit.");
         const message = validateMessage(payload.message);
-        return withMutationLock(context.organization_id, async () => {
+        return withMutationLock(context.organizationId, async () => {
           await runGit(workspace, ["add", "--", ...paths]);
           const staged = await runGit(
             workspace,
@@ -12471,7 +12471,7 @@ function createGitTool({
         if (typeof payload.branch !== "string" || !payload.branch) {
           throw new Error("branch is required.");
         }
-        return withMutationLock(context.organization_id, async () => {
+        return withMutationLock(context.organizationId, async () => {
           await runGit(workspace, ["check-ref-format", "--branch", payload.branch]);
           await runGit(workspace, ["branch", "--", payload.branch]);
           return { success: true, action, branch: payload.branch };
@@ -12483,7 +12483,7 @@ function createGitTool({
         if (typeof payload.branch !== "string" || !payload.branch) {
           throw new Error("branch is required.");
         }
-        return withMutationLock(context.organization_id, async () => {
+        return withMutationLock(context.organizationId, async () => {
           await runGit(workspace, ["check-ref-format", "--branch", payload.branch]);
           await runGit(workspace, ["switch", "--", payload.branch]);
           return { success: true, action, branch: payload.branch };
@@ -12493,7 +12493,7 @@ function createGitTool({
         const denied2 = requireConfirmation(context, allowUnconfirmedLocalWrite, "Git revert");
         if (denied2) return denied2;
         const revision = validateRevision(payload.revision);
-        return withMutationLock(context.organization_id, async () => {
+        return withMutationLock(context.organizationId, async () => {
           const status = await runGit(workspace, [
             "status",
             "--porcelain=v1",
@@ -12530,7 +12530,7 @@ function createGitTool({
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   D: () => (/* binding */ createHistoryTool)
 /* harmony export */ });
-function createHistoryTool({ crud, organization_id, host, conversation_id }) {
+function createHistoryTool({ crud, organizationId, host, conversation_id }) {
   return {
     name: "search_conversation_history",
     handler: async ({ query, limit = 12, skip = 0 } = {}) => {
@@ -12547,7 +12547,7 @@ function createHistoryTool({ crud, organization_id, host, conversation_id }) {
       const response = await crud.send({
         method: "db.object.read",
         array: "ai-messages",
-        organization_id,
+        organizationId,
         host,
         filter: {
           query: filterQuery,
@@ -12586,7 +12586,7 @@ function createRouteTool({ server }) {
   return {
     name: "manage_server_routes",
     handler: async ({ action, routePath, responseContent, contentType = "text/plain" }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       if (action === "list") {
         const activeRoutes = Array.from(routes.keys());
@@ -12622,15 +12622,15 @@ function createRouteTool({ server }) {
 /* harmony export */ });
 /* harmony import */ var _platform_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9170);
 
-function createSendTool({ server, organization_id }) {
+function createSendTool({ server, organizationId }) {
   return {
     name: "send_server_message",
     handler: async (payload) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, organizationId);
       if (denied) return denied;
       const routedPayload = {
         ...payload,
-        organization_id
+        organizationId
       };
       await server.send(routedPayload);
       return routedPayload;
@@ -12664,7 +12664,7 @@ function createServerClusterTool({ server }) {
       value,
       organizations
     }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, context?.organization_id);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       switch (action) {
         case "self": {
@@ -12694,7 +12694,7 @@ function createServerClusterTool({ server }) {
           const response = await crud.send({
             method: "db.object.read",
             array: "servers",
-            organization_id: context.organization_id,
+            organizationId: context.organizationId,
             filter: { query, limit: 1 }
           });
           const found = response.object[0];
@@ -12705,7 +12705,7 @@ function createServerClusterTool({ server }) {
           const response = await crud.send({
             method: "db.object.read",
             array: "servers",
-            organization_id: context.organization_id,
+            organizationId: context.organizationId,
             filter: { query, limit }
           });
           const servers = response.object;
@@ -12737,7 +12737,7 @@ function createServerClusterTool({ server }) {
           const payload = {
             method: operation,
             server: serverId,
-            organization_id: context.organization_id
+            organizationId: context.organizationId
           };
           if (worker != null) payload.worker = worker;
           if (operation === "cordon" || operation === "drain") {
@@ -12776,9 +12776,9 @@ function createSocketTool({ server }) {
       }
       const payload = {
         ...data,
-        organization_id: context.organization_id,
+        organizationId: context.organizationId,
         ...targetClientId ? { clientId: targetClientId } : {},
-        ...context.user_id ? { user_id: context.user_id } : {},
+        ...context.userId ? { userId: context.userId } : {},
         broadcast: broadcast === true,
         log: data.log ?? false
       };
@@ -12819,16 +12819,16 @@ function createWorkspaceResolver(server) {
       throw new Error(`Local file path escapes the prepared repository workspace: ${filePath}`);
     }
   };
-  const organizationRoot = (organization_id) => {
-    if (!(0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .isPlatformOrganization */ .dk)(server, organization_id)) {
+  const organizationRoot = (organizationId) => {
+    if (!(0,_platform_js__WEBPACK_IMPORTED_MODULE_3__/* .isPlatformOrganization */ .dk)(server, organizationId)) {
       throw new Error("Local workspace access is restricted to the platform organization.");
     }
     const root = getRepositoryWorkspace(server);
     if (!root) throw new Error("No prepared cluster repository is available for local workspace access.");
     return root;
   };
-  const resolve = (organization_id, filePath = ".") => {
-    const workspace = organizationRoot(organization_id);
+  const resolve = (organizationId, filePath = ".") => {
+    const workspace = organizationRoot(organizationId);
     if (typeof filePath !== "string" || node_path__WEBPACK_IMPORTED_MODULE_1__["default"].isAbsolute(filePath)) {
       throw new Error(`Local file path must be relative to the prepared repository workspace: ${filePath}`);
     }
@@ -12840,14 +12840,14 @@ function createWorkspaceResolver(server) {
     assertContained(workspace, target, filePath);
     return target;
   };
-  const ensure = async (organization_id) => {
-    const workspace = organizationRoot(organization_id);
+  const ensure = async (organizationId) => {
+    const workspace = organizationRoot(organizationId);
     if (!(await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].stat(workspace)).isDirectory()) throw new Error("The prepared cluster checkout must be an existing directory.");
     return workspace;
   };
-  const resolvePath = async (organization_id, filePath = ".", { forWrite = false } = {}) => {
-    const workspace = await ensure(organization_id);
-    const target = resolve(organization_id, filePath);
+  const resolvePath = async (organizationId, filePath = ".", { forWrite = false } = {}) => {
+    const workspace = await ensure(organizationId);
+    const target = resolve(organizationId, filePath);
     const realWorkspace = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].realpath(workspace);
     if (!forWrite) {
       const realTarget = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].realpath(target);
@@ -12877,12 +12877,12 @@ function createWorkspaceResolver(server) {
   };
   return { organizationRoot, resolve, resolvePath, ensure };
 }
-async function createRuntimeDirectories(server, organization_id, { useRepository = false } = {}) {
-  if (typeof organization_id !== "string" || !organization_id.trim()) {
-    throw new Error("An authenticated organization_id is required for an AI runtime.");
+async function createRuntimeDirectories(server, organizationId, { useRepository = false } = {}) {
+  if (typeof organizationId !== "string" || !organizationId.trim()) {
+    throw new Error("An authenticated organizationId is required for an AI runtime.");
   }
   if (useRepository) {
-    const workingDirectory2 = await createWorkspaceResolver(server).ensure(organization_id);
+    const workingDirectory2 = await createWorkspaceResolver(server).ensure(organizationId);
     const baseDirectory2 = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].dirname(workingDirectory2), ".cocreate", "ai", node_path__WEBPACK_IMPORTED_MODULE_1__["default"].basename(workingDirectory2));
     await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(baseDirectory2, { recursive: true, mode: 448 });
     return { workingDirectory: workingDirectory2, baseDirectory: baseDirectory2, cleanup: async () => {

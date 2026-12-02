@@ -20,7 +20,7 @@ curl --fail --location --retry 3 "$ARCHIVE_URL" -o /tmp/cocreate-server.tar.gz
 tar -xzf /tmp/cocreate-server.tar.gz -C "$INSTALL_DIR"
 chmod 755 "$INSTALL_DIR/node"
 
-printf 'organization_id=%s\\nserver_id=%s\\ncluster_id=%s\\nhost=%s\\n' \\
+printf 'organizationId=%s\\nserver_id=%s\\ncluster_id=%s\\nhost=%s\\n' \\
   "$ORGANIZATION_ID" "$SERVER_ID" "$CLUSTER_ID" "$HOST" > /etc/cocreatews.environment
 printf '%s' "$STORAGE_BASE64" | base64 --decode > /etc/cocreatews/storage.json
 install -d -m 700 /root/.cocreate

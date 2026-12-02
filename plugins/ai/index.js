@@ -263,7 +263,7 @@ function mergeConfigs(docs = [], scope = {}) {
 }
 async function query(options = {}, crud) {
   const { cluster, server, worker, type, enabled = true } = options;
-  const organization_id = options.organization_id || get("organization_id");
+  const organizationId = options.organizationId || get("organizationId");
   const queryFilter = { enabled };
   if (type) queryFilter.type = Array.isArray(type) ? { $in: type } : type;
   const scopeConditions = [];
@@ -282,7 +282,7 @@ async function query(options = {}, crud) {
   const crudRequest = {
     method: "db.object.read",
     array: "configs",
-    organization_id,
+    organizationId,
     filter: {
       query: queryFilter,
       // Later config records overwrite earlier ones during the merge.
@@ -616,7 +616,7 @@ async function resolveAIConfig(server, options = {}) {
   if (localConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(localConfig, aiConfig);
   const databaseConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .A.query({
     type: "ai",
-    organization_id: server.organization_id
+    organizationId: server.organizationId
   }, server.crud);
   (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(databaseConfig, aiConfig);
   (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(options, aiConfig);

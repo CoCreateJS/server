@@ -38,7 +38,7 @@ try {
 
     server.id = server_id || newUuid();
     server.host = host || null;
-    server.organization_id = uuid || null;
+    server.organizationId = uuid || null;
     server.uuid = uuid || null;
     server.worker = new Worker(server);
     server.log = await Log.init(server);

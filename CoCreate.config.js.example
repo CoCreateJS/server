@@ -1,8 +1,8 @@
 module.exports = {
-    "user_id": "<If Known or leave empty>",
+    "userId": "<If Known or leave empty>",
     "email": "<email to use for loggin>",
     "password": "<password to use for loggin>",
-    "organization_id": "<CoCreate Organization ID>",
+    "organizationId": "<CoCreate Organization ID>",
     "key": "<CoCreate API Key>",
     "host": "<CoCreate subdomain or custom domain pointing to CoCreate Server>",
     "persistence": {
