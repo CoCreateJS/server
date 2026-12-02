@@ -50,6 +50,7 @@ export function setupHost() {
         '#!/usr/bin/env bash', 'set -euo pipefail',
         'cd /root',
         'set -a', '. /etc/cocreatews.environment', 'set +a',
+        'export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size-percentage=75}"',
         'export storage="$(cat /etc/cocreatews/storage.json)"',
         'exec /opt/cocreatews/node /opt/cocreatews/index.js'
     ].join('\n') + '\n', { mode: 0o755 });
