@@ -8445,7 +8445,7 @@ async function query(options = {}, crud) {
     queryFilter.$or = scopeConditions;
   }
   const crudRequest = {
-    method: "object.read",
+    method: "db.object.read",
     array: "configs",
     organization_id,
     filter: {
@@ -8836,7 +8836,7 @@ function resolveSource(source, filesByPath) {
 async function loadDefaultInstructions({ crud, organization_id, logger = console }) {
   const defaultInstructions = /* @__PURE__ */ new Map();
   const instructionsData = await crud.send({
-    method: "object.read",
+    method: "db.object.read",
     array: "ai-instructions",
     organization_id,
     filter: { query: { enabled: true }, limit: 100 }
@@ -8849,7 +8849,7 @@ async function loadDefaultInstructions({ crud, organization_id, logger = console
   if (sourcePaths.length) {
     try {
       filesData = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "files",
         organization_id,
         filter: {
@@ -9143,7 +9143,7 @@ async function init(server, options = {}, resolvedConfig) {
   let defaultInstructions = /* @__PURE__ */ new Map();
   async function readInstructions(query, organization_id, host) {
     const response = await crud.send({
-      method: "object.read",
+      method: "db.object.read",
       array: "ai-instructions",
       organization_id,
       host,
@@ -9581,7 +9581,7 @@ async function init(server, options = {}, resolvedConfig) {
     let result;
     try {
       result = await crud.send({
-        method: upsert ? "object.update" : "object.create",
+        method: upsert ? "db.object.update" : "db.object.create",
         array: "ai-messages",
         organization_id,
         database,
@@ -9660,7 +9660,7 @@ async function init(server, options = {}, resolvedConfig) {
       }
     };
     const result = await crud.send({
-      method: "object.update",
+      method: "db.object.update",
       array: "ai-messages",
       organization_id,
       database,
@@ -9683,7 +9683,7 @@ async function init(server, options = {}, resolvedConfig) {
   async function loadConversationHistory({ organization_id, database, host, conversation_id }) {
     if (!conversation_id) return [];
     const response = await crud.send({
-      method: "object.read",
+      method: "db.object.read",
       array: "ai-messages",
       organization_id,
       database,
@@ -9830,7 +9830,7 @@ ${prompt}`;
     );
     const hasAllCredentials = (profile) => (0,_credentials_js__WEBPACK_IMPORTED_MODULE_23__/* .getMissingCredentialKeys */ .Cu)(profile, credentialRequirements.keys).length === 0;
     const providerResponse = await crud.send({
-      method: "object.read",
+      method: "db.object.read",
       array: "apis",
       organization_id,
       host,
@@ -9846,7 +9846,7 @@ ${prompt}`;
     let usesPlatformCredentials = platformCredentialFallback && organization_id === server.organization_id && hasAllCredentials(apiProfile);
     if (platformCredentialFallback && organization_id !== server.organization_id && !hasAllCredentials(apiProfile)) {
       const platformProviderResponse = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "apis",
         organization_id: server.organization_id,
         filter: {
@@ -9888,7 +9888,7 @@ ${prompt}`;
     let activeConversationId = conversation_id;
     if (!activeConversationId) {
       const conversationResponse = await crud.send({
-        method: "object.create",
+        method: "db.object.create",
         array: "ai-conversations",
         organization_id,
         database,
@@ -9905,7 +9905,7 @@ ${prompt}`;
       activeConversationId = conversationResponse.object[0]._id;
     } else {
       await crud.send({
-        method: "object.update",
+        method: "db.object.update",
         array: "ai-conversations",
         organization_id,
         database,
@@ -10063,7 +10063,7 @@ ${historyPrompt}` : historyPrompt;
       ]);
       if (resolvedAppCache.has(cacheKey)) return resolvedAppCache.get(cacheKey);
       const response = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "apps",
         organization_id,
         host,
@@ -10096,7 +10096,7 @@ ${historyPrompt}` : historyPrompt;
       name: "render_crud",
       handler: async ({ array, object, key, language, display, storage, database: targetDatabase }) => {
         const response = await crud.send({
-          method: "object.read",
+          method: "db.object.read",
           array,
           ...getExplicitViewLocation({
             ...storage !== void 0 && { storage },
@@ -10115,7 +10115,7 @@ ${historyPrompt}` : historyPrompt;
         const readReference = crudReadReferences.flat().toReversed().find((item) => item.array === array && item.object === record._id);
         const isFileSource = array === "files" && ["src", "content"].includes(key);
         const reference = {
-          method: "object.read",
+          method: "db.object.read",
           filter: readReference?.filter || {},
           app_id: readReference?.app_id || getResolvedAppId(array),
           ...getExplicitViewLocation({
@@ -10158,7 +10158,7 @@ ${historyPrompt}` : historyPrompt;
         const [providerId, providerConfig2] = requestedProvider;
         const requirements = (0,_credentials_js__WEBPACK_IMPORTED_MODULE_23__/* .getCredentialRequirements */ .y$)(providerConfig2, providerId);
         const response = await crud.send({
-          method: "object.read",
+          method: "db.object.read",
           array: "apis",
           organization_id,
           host,
@@ -10307,7 +10307,7 @@ ${historyPrompt}` : historyPrompt;
         try {
           const result = await tool.handler(payload);
           (0,_tools_errors_js__WEBPACK_IMPORTED_MODULE_12__/* .assertToolResult */ .wb)(result, tool.name);
-          if (tool.name === "crud" && payload.method === "object.read" && payload.array === "apps" && Array.isArray(result?.object)) {
+          if (tool.name === "crud" && payload.method === "db.object.read" && payload.array === "apps" && Array.isArray(result?.object)) {
             rememberApps(result.object);
           }
           if (tool.name === "read_virtual_file" && result?.reference) {
@@ -11316,7 +11316,7 @@ function createCocTool({
     let skipped = 0;
     while (true) {
       const response = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "files",
         organization_id: context.organization_id,
         host: context.host,
@@ -11409,7 +11409,7 @@ function createCocTool({
           const pathname = normalizeVirtualPath(target);
           const content = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(fullPath, "utf8");
           const existing = await crud.send({
-            method: "object.read",
+            method: "db.object.read",
             array: "files",
             organization_id: context.organization_id,
             host: context.host,
@@ -11427,7 +11427,7 @@ function createCocTool({
             public: record?.public ?? "true"
           };
           await crud.send({
-            method: record?._id ? "object.update" : "object.create",
+            method: record?._id ? "db.object.update" : "db.object.create",
             array: "files",
             organization_id: context.organization_id,
             host: context.host,
@@ -11574,7 +11574,7 @@ function createCrudTool({ crud, organization_id, host }) {
     if (appResolutions.has(normalized)) return appResolutions.get(normalized);
     const exact = `^${escapeRegExp(array)}$`;
     const response = await crud.send({
-      method: "object.read",
+      method: "db.object.read",
       array: "apps",
       organization_id,
       host,
@@ -11632,7 +11632,7 @@ function createCrudTool({ crud, organization_id, host }) {
           request.array = app.array;
           payload.array = app.array;
           payload.app_id = app._id;
-          if (app.filter?.query && request.method === "object.create") {
+          if (app.filter?.query && request.method === "db.object.create") {
             const defaults = Object.fromEntries(
               Object.entries(app.filter.query).filter(
                 ([, value]) => value === null || ["string", "number", "boolean"].includes(typeof value)
@@ -11751,11 +11751,11 @@ function createCrudTool({ crud, organization_id, host }) {
       const responseKey = request.method?.split(".")[0];
       const errors = Array.isArray(response?.error) ? response.error : response?.error ? [response.error] : [];
       const responseItems = responseKey ? response?.[responseKey] : void 0;
-      if (request.method === "object.read" && request.array === "apps" && Array.isArray(responseItems) && responseItems.length === 1) {
+      if (request.method === "db.object.read" && request.array === "apps" && Array.isArray(responseItems) && responseItems.length === 1) {
         let [app] = responseItems;
         if (app?._id && (!Object.hasOwn(app, "array") || !Object.hasOwn(app, "filter"))) {
           const appResponse = await crud.send({
-            method: "object.read",
+            method: "db.object.read",
             array: "apps",
             organization_id,
             host,
@@ -11932,7 +11932,7 @@ function createFileTools({
     name: "read_virtual_file",
     handler: async ({ filePath }, context) => {
       const result = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "files",
         organization_id: context.organization_id,
         filter: {
@@ -11965,7 +11965,7 @@ function createFileTools({
       const filePathname = node_path__WEBPACK_IMPORTED_MODULE_0__["default"].posix.dirname(pathname);
       const directory = filePathname === "/" ? "/" : node_path__WEBPACK_IMPORTED_MODULE_0__["default"].posix.basename(filePathname);
       const existing = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "files",
         organization_id: context.organization_id,
         filter: {
@@ -11977,7 +11977,7 @@ function createFileTools({
       let saveResult;
       if (existingFile && existingFile._id) {
         saveResult = await crud.send({
-          method: "object.update",
+          method: "db.object.update",
           array: "files",
           organization_id: context.organization_id,
           object: [{
@@ -11994,7 +11994,7 @@ function createFileTools({
         });
       } else {
         saveResult = await crud.send({
-          method: "object.create",
+          method: "db.object.create",
           array: "files",
           organization_id: context.organization_id,
           object: [{
@@ -12042,7 +12042,7 @@ function createFileTools({
     name: "list_virtual_files",
     handler: async ({ prefix, limit = 200 }, context) => {
       const result = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "files",
         organization_id: context.organization_id,
         filter: {
@@ -12069,7 +12069,7 @@ function createFileTools({
     handler: async ({ filePath }, context) => {
       const pathname = normalizeVirtualPath(filePath);
       const existing = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "files",
         organization_id: context.organization_id,
         filter: {
@@ -12079,7 +12079,7 @@ function createFileTools({
       });
       const existingFile = existing.object?.[0] ?? null;
       const result = await crud.send({
-        method: "object.delete",
+        method: "db.object.delete",
         array: "files",
         organization_id: context.organization_id,
         filter: {
@@ -12545,7 +12545,7 @@ function createHistoryTool({ crud, organization_id, host, conversation_id }) {
         };
       }
       const response = await crud.send({
-        method: "object.read",
+        method: "db.object.read",
         array: "ai-messages",
         organization_id,
         host,
@@ -12692,7 +12692,7 @@ function createServerClusterTool({ server }) {
           }
           const query = serverId ? { _id: serverId } : { host };
           const response = await crud.send({
-            method: "object.read",
+            method: "db.object.read",
             array: "servers",
             organization_id: context.organization_id,
             filter: { query, limit: 1 }
@@ -12703,7 +12703,7 @@ function createServerClusterTool({ server }) {
         case "list": {
           const query = status ? { status } : {};
           const response = await crud.send({
-            method: "object.read",
+            method: "db.object.read",
             array: "servers",
             organization_id: context.organization_id,
             filter: { query, limit }

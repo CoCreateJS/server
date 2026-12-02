@@ -280,7 +280,7 @@ async function query(options = {}, crud) {
     queryFilter.$or = scopeConditions;
   }
   const crudRequest = {
-    method: "object.read",
+    method: "db.object.read",
     array: "configs",
     organization_id,
     filter: {

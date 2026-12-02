@@ -555,7 +555,7 @@ Applications can perform structured data operations through compatible modules.
 
 ```javascript
 crud.send({
-  method: 'object.read',
+  method: 'db.object.read',
   array: 'users',
   filter: {
     query: {

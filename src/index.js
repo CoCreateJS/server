@@ -27,6 +27,7 @@ import api from '@cocreate/api';
 import workflow from '@cocreate/workflow';
 import Evaluate from '@cocreate/evaluate';
 import Log from '@cocreate/log';
+import Worker from '@cocreate/worker';
 
 try {
     const { server_id, host, uuid } = await config.prompt({
@@ -39,6 +40,7 @@ try {
     server.host = host || null;
     server.organization_id = uuid || null;
     server.uuid = uuid || null;
+    server.worker = new Worker(server);
     server.log = await Log.init(server);
     server.evaluate = Evaluate;
     server.db = await db.init(server);

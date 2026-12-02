@@ -70,6 +70,7 @@
     "@cocreate/tls": "^2.0.1",
     "@cocreate/usage": "^2.0.2",
     "@cocreate/users": "^2.0.2",
+    "@cocreate/worker": "^1.0.0",
     "@cocreate/workflow": "^1.1.1"
   },
   "devDependencies": {
