@@ -29574,10 +29574,8 @@ var Reflect;
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6628);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8038);
-
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6628);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8038);
 
 
 
@@ -29599,7 +29597,7 @@ const defaults = {
         {
             name: 'introspect',
             path: 'agent.introspect',
-            method: 'agent.introspect',
+            execute: 'agent.introspect',
             description: 'Discover server capabilities using dot notation.',
             parameters: {
                 type: 'object',
@@ -29611,7 +29609,7 @@ const defaults = {
         {
             name: 'readTools',
             path: 'agent.tools.read',
-            method: 'agent.tools.read',
+            execute: 'agent.tools.read',
             description: 'Retrieve global, model and conversation tools. Optionally select a scope.',
             parameters: {
                 type: 'object',
@@ -29626,7 +29624,7 @@ const defaults = {
         {
             name: 'upsertTool',
             path: 'agent.tools.upsert',
-            method: 'agent.tools.upsert',
+            execute: 'agent.tools.upsert',
             description: 'Create or improve a reusable tool. Use model scope for reusable capabilities and conversation scope for conversation-specific capabilities.',
             parameters: {
                 type: 'object',
@@ -29641,13 +29639,13 @@ const defaults = {
                         properties: {
                             description: { type: 'string' },
                             path: { type: 'string' },
-                            method: { type: 'string' },
+                            execute: { type: 'string' },
                             parameters: { type: 'object' }
                         },
                         required: [
                             'description',
                             'path',
-                            'method',
+                            'execute',
                             'parameters'
                         ]
                     }
@@ -29658,7 +29656,7 @@ const defaults = {
         {
             name: 'deleteTool',
             path: 'agent.tools.delete',
-            method: 'agent.tools.delete',
+            execute: 'agent.tools.delete',
             description: 'Delete a tool from model or conversation scope.',
             parameters: {
                 type: 'object',
@@ -29675,7 +29673,7 @@ const defaults = {
         {
             name: 'readContext',
             path: 'agent.context.read',
-            method: 'agent.context.read',
+            execute: 'agent.context.read',
             description: 'Retrieve global, model and conversation context. Optionally select a scope.',
             parameters: {
                 type: 'object',
@@ -29690,7 +29688,7 @@ const defaults = {
         {
             name: 'upsertContext',
             path: 'agent.context.upsert',
-            method: 'agent.context.upsert',
+            execute: 'agent.context.upsert',
             description: 'Preserve or refine knowledge. Use model scope for reusable knowledge and conversation scope for conversation-specific knowledge.',
             parameters: {
                 type: 'object',
@@ -29711,7 +29709,7 @@ const defaults = {
         {
             name: 'deleteContext',
             path: 'agent.context.delete',
-            method: 'agent.context.delete',
+            execute: 'agent.context.delete',
             description: 'Remove outdated or unnecessary model or conversation context.',
             parameters: {
                 type: 'object',
@@ -29731,20 +29729,15 @@ const defaults = {
 async function init(server) {
     const agentConfig = structuredClone(defaults);
 
-    const sysConfig = _cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].get('agent');
+    const sysConfig = server.config.get('agent');
 
-    const dbConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].query({
-        type: 'agent',
-        organizationId: server.organizationId,
-        server: server.host,
-        cluster: server.cluster_id
-    }, server.db);
+    const dbConfig = await server.config.query('agent');
 
     if (sysConfig)
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .dotNotationToObject */ .O)(sysConfig, agentConfig);
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(sysConfig, agentConfig);
 
     if (dbConfig)
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .dotNotationToObject */ .O)(dbConfig, agentConfig);
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(dbConfig, agentConfig);
 
     agentConfig.context = [
         ...new Set([
@@ -29798,7 +29791,7 @@ async function init(server) {
             storage: 'agent',
             database,
             array,
-            method: `object.${method}`
+            execute: `object.${method}`
         };
 
         operation = await server.authorize.request(
@@ -30004,7 +29997,7 @@ async function init(server) {
                     if (
                         !value?.description ||
                         !value.path ||
-                        !value.method ||
+                        !value.execute ||
                         !value.parameters
                     )
                         throw new Error('Invalid tool definition.');
@@ -30012,7 +30005,7 @@ async function init(server) {
                     value = {
                         description: value.description,
                         path: value.path,
-                        method: value.method,
+                        execute: value.execute,
                         parameters: value.parameters
                     };
 
@@ -30116,7 +30109,7 @@ async function init(server) {
             // The conversation identifier is needed before
             // persisting its initial context.
 
-            payload.conversation_id = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .uuid */ .uR)();
+            payload.conversation_id = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .uuid */ .uR)();
 
             const response = await crud(
                 payload,
@@ -30238,10 +30231,10 @@ async function init(server) {
         delete payload.agent.message;
 
         const response = await server.workflow.execute({
-            method: 'workflow.agent',
+            execute: 'workflow.agent',
             organizationId: payload.organizationId,
             host: payload.host,
-            agent: [payload]
+            workflow: [payload]
         });
 
         if (response?.error?.length)
@@ -30387,7 +30380,7 @@ async function init(server) {
                                 const definition = definitions.find(tool =>
                                     (call.name && tool.name === call.name) ||
                                     (!call.name && tool.path === call.path &&
-                                        (!call.arguments?.method || tool.method === call.arguments.method))
+                                        (!call.arguments?.execute || tool.execute === call.arguments.execute))
                                 );
 
                                 if (!definition)
@@ -30395,7 +30388,7 @@ async function init(server) {
 
                                 let operation = {
                                     ...call.arguments,
-                                    method: definition.method,
+                                    execute: definition.execute,
                                     ...trustedScope,
                                     ...trustedIdentity
                                 };
@@ -30411,7 +30404,7 @@ async function init(server) {
                                     );
 
                                 const operationScope = {
-                                    method: operation.method,
+                                    execute: operation.execute,
                                     storage: operation.storage,
                                     database: operation.database,
                                     array: operation.array,
@@ -30425,7 +30418,7 @@ async function init(server) {
                                         [`$server.${definition.path}`]:
                                             operation
                                     },
-                                    sandbox: { server }
+                                    payload: operation
                                 });
 
                                 if (
@@ -30621,121 +30614,37 @@ async function init(Server) {
     return API;
 }
 
-/**
- * Creates a Proxy firewall wrapper to automatically inject multi-tenant scope parameters (`organizationId` and `host`) into target method invocations.
- *
- * @param {Object} target - Target service instance to proxy.
- * @param {string} orgId - Multi-tenant organization identifier.
- * @param {string} host - Host domain identifier.
- * @returns {Proxy|undefined} Proxied target service with auto-injected tenant parameters, or undefined if target is falsy.
- * @private
- * @environment server
- */
-function createTenantProxy(target, orgId, host) {
-    if (!target) return undefined;
-    return new Proxy(target, {
-        get(targetObj, prop) {
-            const original = targetObj[prop];
-            if (typeof original === 'function') {
-                return function (...args) {
-                    if (args.length === 0) {
-                        args.push({ organizationId: orgId, host });
-                    } else if (typeof args[0] === 'object' && args[0] !== null) {
-                        args[0].organizationId = orgId;
-                        args[0].host = host;
-                    }
-                    return original.apply(targetObj, args);
-                };
-            }
-            return original;
-        }
-    });
-}
-
-/**
- * Constructs an isolated execution sandbox enforcing multi-tenant isolation via proxy firewalls for AST operations.
- *
- * @param {Object} context - Raw execution context.
- * @param {Object} [context.payload] - Execution payload data object.
- * @param {Object} [context.event] - Webhook or inbound trigger event data.
- * @param {Object} [context.request] - Incoming HTTP request object.
- * @param {Object} [context.response] - Outgoing HTTP response object.
- * @param {Object} [context.db] - Database service interface instance.
- * @param {Object} [context.socket] - Socket service proxy.
- * @param {string} [context.key] - Provider key/credential string.
- * @param {Object} [context.config] - Full provider API configuration object.
- * @param {string} context.organizationId - Target multi-tenant organization ID.
- * @param {string} context.host - Target host domain.
- * @returns {Object} Secure AST execution sandbox object containing firewalled utilities.
- * @private
- * @environment server
- */
-function createSandbox(context) {
-    const isPlatformOrg = server?.organizationId && (context.organizationId === server.organizationId);
-    const secureDb = createTenantProxy({ execute: request => context.db.execute(request) }, context.organizationId, context.host);
-    const secureSocket = createTenantProxy({ send: payload => server.send(payload) }, context.organizationId, context.host);
-
-    const sandbox = {
-        // Provider fields are configuration variables. For example, a
-        // provider record containing `token` exposes `$token` to its AST
-        // expressions. Trusted runtime bindings below remain authoritative.
-        ...(context.config || {}),
-        payload: context.payload,
-        data: context.data || context.payload,
+function createEvaluationPayload(context) {
+    const payload = {
+        ...(context.payload && typeof context.payload === "object" ? context.payload : {})
+    };
+    const runtimeValues = {
         event: context.event,
         request: context.request,
         response: context.response,
         header: context.request?.headers || context.header || {},
         searchParams: context.searchParams,
+        organization: context.organization,
+        organizationId: context.organizationId,
+        host: context.host,
+        key: context.key,
+        config: context.config
+    };
+    for (const [key, value] of Object.entries(runtimeValues)) {
+        if (value !== undefined) payload[key] = value;
+    }
+    return payload;
+}
+
+function createAdditionalBindings(config) {
+    return {
+        ...(config || {}),
         documentSelector: _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .documentSelector */ .D,
         objectToSearchParams: _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .objectToSearchParams */ .Z,
         searchParamsToObject: _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .searchParamsToObject */ .f,
         Buffer,
-
-        // Keep the DB service tenant-scoped for AST expressions using `$db.execute`.
-        $db: secureDb,
-        crud: { send: secureDb.execute },
-        socket: secureSocket,
-        kms: _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_2__/* .kms */ .iv,
-
-        key: context.key,
-        config: context.config,
-        organizationId: context.organizationId,
-        host: context.host,
-
-        api: {
-            /**
-             *
- * @public
- * @environment server
- */
-            send: (apiData) => send(apiData, context)
-        }
+        kms: _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_2__/* .kms */ .iv
     };
-
-    // Preserve privileged runtime bindings even when an evaluated record has
-    // ordinary fields with the same names (for example api: "stripe"). The AST
-    // resolver prefers the dollar-prefixed binding for operators such as
-    // $api.send, while output fields may continue using their natural names.
-    Object.assign(sandbox, {
-        $payload: sandbox.payload,
-        $data: sandbox.data,
-        $event: sandbox.event,
-        $request: sandbox.request,
-        $response: sandbox.response,
-        $header: sandbox.header,
-        $crud: sandbox.crud,
-        $socket: sandbox.socket,
-        $kms: sandbox.kms,
-        $config: sandbox.config,
-        $api: sandbox.api
-    });
-
-    if (isPlatformOrg) {
-        sandbox.server = server;
-    }
-
-    return sandbox;
 }
 
 /**
@@ -30753,7 +30662,7 @@ function createSandbox(context) {
  * @param {number} [data.timeout=15000] - Request timeout in milliseconds.
  * @param {string} [data.organizationId] - Multi-tenant organization identifier.
  * @param {string} [data.host] - Target host domain.
- * @param {Object|null} [parentContext=null] - Outer sandbox execution context when nested.
+ * @param {Object|null} [parentContext=null] - Parent evaluation payload context when nested.
  * @returns {Promise<Object>} The mutated execution envelope, with response content assigned to `data.data`.
  * @throws {Error} If required directives are missing, provider configuration is invalid, or HTTP dispatch fails.
  * @public
@@ -30761,7 +30670,6 @@ function createSandbox(context) {
  */
 async function send(data, parentContext = null) {
     try {
-        const socket = server?.socket;
         const orgId = parentContext?.organizationId || data.organizationId;
         const host = parentContext?.host || data.host;
 
@@ -30793,7 +30701,7 @@ async function send(data, parentContext = null) {
             }
 
             const endpointQuery = {
-                method: 'db.object.read',
+                execute: 'db.object.read',
                 array: 'endpoints',
                 organizationId: orgId,
                 host,
@@ -30813,8 +30721,6 @@ async function send(data, parentContext = null) {
             event: parentContext?.event || {},
             organizationId: orgId,
             host,
-            db: parentContext?.db || db,
-            socket: parentContext?.socket || socket,
             key: apiConfig.key,
             config: apiConfig
         };
@@ -30857,9 +30763,8 @@ async function send(data, parentContext = null) {
 
         request = await (0,_cocreate_evaluate__WEBPACK_IMPORTED_MODULE_1__/* .evaluateAsync */ .mv)({
             executeAST: request,
-            // `$data` is the caller's original API envelope. Endpoint records
-            // map from it while provider fields remain top-level variables.
-            sandbox: createSandbox(apiContext)
+            payload: createEvaluationPayload(apiContext),
+            sandbox: createAdditionalBindings(apiContext.config)
         });
 
         if (request.resolved) {
@@ -30937,7 +30842,6 @@ async function send(data, parentContext = null) {
  */
 async function webhook(req, res) {
     try {
-        const socket = server?.socket;
         const urlObject = new node_url__WEBPACK_IMPORTED_MODULE_0__.URL(`http://${req.headers.host}${req.url}`);
         const hostname = urlObject.hostname;
 
@@ -30952,7 +30856,7 @@ async function webhook(req, res) {
         const webhookPath = urlObject.pathname.replace(/^\/webhooks\//, "");
 
         const webhookQuery = {
-            method: 'db.object.read',
+            execute: 'db.object.read',
             array: 'webhooks',
             organizationId: organization.uuid,
             host: hostname,
@@ -30973,7 +30877,7 @@ async function webhook(req, res) {
         let apiConfig = {};
         if (webhookConfig.api_id) {
             const apiResponse = await db.execute({
-                method: 'db.object.read',
+                execute: 'db.object.read',
                 array: 'apis',
                 organizationId: organization.uuid,
                 host: hostname,
@@ -30986,21 +30890,21 @@ async function webhook(req, res) {
         }
 
         const context = {
+            payload: { data: req.body },
             request: req,
             response: res,
             searchParams: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .searchParamsToObject */ .f)(urlObject.searchParams),
             host: hostname,
             organization,
             organizationId: organization.uuid,
-            db,
-            socket,
             key: apiConfig.key,
             config: apiConfig
         };
 
         const result = await (0,_cocreate_evaluate__WEBPACK_IMPORTED_MODULE_1__/* .evaluateAsync */ .mv)({
             executeAST: webhookConfig,
-            sandbox: createSandbox(context)
+            payload: createEvaluationPayload(context),
+            sandbox: createAdditionalBindings(context.config)
         });
 
         if (res && !res.writableEnded) {
@@ -31132,7 +31036,7 @@ async function getApiConfig(data, name) {
     }
 
     const query = {
-        method: 'db.object.read',
+        execute: 'db.object.read',
         array: 'apis',
         organizationId: orgId,
         host,
@@ -31331,7 +31235,7 @@ function encodeToken(organizationId, userId, clientId, host) {
 
     if (server?.db && clientId) {
         server.db.execute({
-            method: 'db.object.update',
+            execute: 'db.object.update',
             host,
             array: 'clients',
             object: {
@@ -31356,7 +31260,7 @@ async function read(organizationId, clientId, host) {
 
     try {
         const client = await server.db.execute({
-            method: 'db.object.read',
+            execute: 'db.object.read',
             host,
             array: 'clients',
             filter: { query: { _id: clientId }, limit: 1 },
@@ -31453,7 +31357,7 @@ async function decodeToken(tokenRaw, organizationId, clientId, host) {
 
         if (server?.db) {
             server.db.execute({
-                method: 'db.object.update',
+                execute: 'db.object.update',
                 host,
                 array: 'clients',
                 filter: { query: { _id: activeClientId }, limit: 1 },
@@ -31579,7 +31483,7 @@ async function readAuthorization(key, data) {
         const apiKeyHash = key ? (0,node_crypto__WEBPACK_IMPORTED_MODULE_3__.createHash)("sha256").update(key).digest("hex") : null;
 
         const request = {
-            method: "db.object.read",
+            execute: "db.object.read",
             host,
             array: "keys",
             organizationId,
@@ -31727,7 +31631,7 @@ async function checkAuthorization({ key, data, userId }) {
 }
 
 function getAuthorizePath(data) {
-    return data?.authorize || data?.method;
+    return data?.authorize || data?.execute;
 }
 
 /**
@@ -32131,7 +32035,7 @@ function generateDotNotation(data, path, isExclusion = false) {
  * @environment server
  */
 async function request(data, userId) {
-    const fields = ['organizationId', 'host', 'managedOrganization', 'authorize', 'method', 'api', 'endpoint', 'array'];
+    const fields = ['organizationId', 'host', 'managedOrganization', 'authorize', 'execute', 'api', 'endpoint', 'array'];
     const expected = Object.fromEntries(fields.map(field => [field, data[field]]));
     const permission = await (this?.check || check)(data, userId);
     const error = permission?.error;
@@ -32182,7 +32086,7 @@ async function deleteServer(server, serverId, {
     notifyManager = true
 } = {}) {
     const payload = {
-        method: 'db.object.delete', array: 'servers', filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverQuery */ .a)(serverId), limit: 1 },
+        execute: 'db.object.delete', array: 'servers', filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverQuery */ .a)(serverId), limit: 1 },
         organizationId: server.organizationId, host: server.host
     };
     let result;
@@ -32202,7 +32106,7 @@ async function deleteServer(server, serverId, {
 async function collectTerminatingServers(server) {
     if (!server.cluster_id) throw new Error('Server inventory cleanup requires a cluster ID.');
     const response = await server.db.execute({
-        method: 'db.object.read', array: 'servers',
+        execute: 'db.object.read', array: 'servers',
         filter: { query: { cluster_id: server.cluster_id, 'primary.status': 'terminating' }, limit: 0 },
         organizationId: server.organizationId, host: server.host
     });
@@ -32610,12 +32514,11 @@ function getCloudProvider(clients, options = {}) {
 /* unused harmony exports loadAutoscaleConfig, resolveClusterConfig, determineScaleOutTarget, determineDeployment, scaleOut, runWorkflow, determineScaleInTarget, scaleIn */
 /* harmony import */ var node_cluster__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8698);
 /* harmony import */ var _cleanup_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3427);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(1235);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3458);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(8038);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(7315);
-/* harmony import */ var _geoScaling_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(5861);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(1235);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3458);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(8038);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(7315);
+/* harmony import */ var _geoScaling_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(5861);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -32640,7 +32543,6 @@ function getCloudProvider(clients, options = {}) {
 
 
 
-
 // Guard clause verification to ensure cluster API abstraction integrity
 const isPrimary = node_cluster__WEBPACK_IMPORTED_MODULE_0__["default"].isPrimary;
 
@@ -32658,7 +32560,7 @@ let cleanupTimer;
 let lastFloorCheckAt = 0;
 
 function isAutoscalingEnabled() {
-    return (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'autoscaling.enabled') === true;
+    return (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'autoscaling.enabled') === true;
 }
 
 /**
@@ -32676,21 +32578,21 @@ async function loadAutoscaleConfig() {
     clusterConfig = null;
     if (server.id) {
         const response = await server.db.execute({
-            method: 'db.object.read',
+            execute: 'db.object.read',
             array: 'servers',
             organizationId: server.organizationId,
             host: server.host,
-            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverQuery */ .a)(server.id), limit: 1 }
+            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(server.id), limit: 1 }
         });
         server.cluster_id = response?.object?.[0]?.cluster_id || server.cluster_id;
     }
     if (server.cluster_id) {
         const response = await server.db.execute({
-            method: 'db.object.read',
+            execute: 'db.object.read',
             array: 'clusters',
             organizationId: server.organizationId,
             host: server.host,
-            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .documentSelector */ .D)(server.cluster_id), limit: 1 }
+            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .documentSelector */ .D)(server.cluster_id), limit: 1 }
         });
         const clusterRecord = response?.object?.[0];
         if (clusterRecord) {
@@ -32707,28 +32609,27 @@ async function loadAutoscaleConfig() {
 /** Resolve one cluster's policies and catalogs without changing another cluster's runtime. */
 async function resolveClusterConfig(targetCluster) {
     const resolved = {};
-    if (targetCluster) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .dotNotationToObject */ .O)(structuredClone(targetCluster), resolved);
+    if (targetCluster) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(structuredClone(targetCluster), resolved);
     const clusterCloudIds = targetCluster?.clouds ?? targetCluster?.providers;
     const clusterDnsIds = targetCluster?.dns;
-    const sysConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].get('autoscaler');
+    const sysConfig = await server.config.get('autoscaler');
+    const configServer = targetCluster?._id
+        ? Object.assign(Object.create(server), { cluster_id: targetCluster._id })
+        : server;
+    const config = configServer === server ? server.config : server.config.init(configServer);
 
-    const scope = {
-        organizationId: server.organizationId,
-        server: server.host,
-        cluster: targetCluster?._id
-    };
     // Catalogs have provider keys at their root; keep DNS and clouds separate.
     const [dbConfig, clouds, dns] = await Promise.all([
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].query({ ...scope, type: 'autoscaler' }, server.db),
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].query({ ...scope, type: 'clouds' }, server.db),
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].query({ ...scope, type: 'dns' }, server.db)
+        config.query('autoscaler'),
+        config.query('clouds'),
+        config.query('dns')
     ]);
     if (clouds && Object.keys(clouds).length) resolved.clouds = clouds;
     if (dns && Object.keys(dns).length) resolved.dns = dns;
 
-    // The cluster is the baseline; matching configs overwrite it in query order.
-    if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .dotNotationToObject */ .O)(sysConfig, resolved);
-    if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .dotNotationToObject */ .O)(dbConfig, resolved);
+    // The cluster is the baseline; scoped server config overrides it.
+    if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(sysConfig, resolved);
+    if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(dbConfig, resolved);
 
     const readApis = async (type, selection) => {
         const ids = selection == null || selection === '' ? [] :
@@ -32737,9 +32638,9 @@ async function resolveClusterConfig(targetCluster) {
             throw new Error(`Cluster ${type} selection must contain API IDs.`);
         }
         const response = await server.db.execute({
-            method: 'db.object.read', array: 'apis',
+            execute: 'db.object.read', array: 'apis',
             organizationId: server.organizationId, host: server.host,
-            filter: { query: { type, enabled: true, ...(ids.length && { $or: ids.map(_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .documentSelector */ .D) }) }, limit: 0 }
+            filter: { query: { type, enabled: true, ...(ids.length && { $or: ids.map(_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .documentSelector */ .D) }) }, limit: 0 }
         });
         if (!response || response.success === false ||
             (Array.isArray(response.error) ? response.error.length : response.error) || !Array.isArray(response.object)) {
@@ -32760,7 +32661,7 @@ async function resolveClusterConfig(targetCluster) {
         resolved.dns[provider] ||= [];
         resolved.dns[provider].push(...locations.map(location => ({ ...location, apiId: api._id })));
     }
-    if (clusterDnsIds?.length && !(0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_7__/* .loadDnsLocations */ .A7)(resolved.dns).length) {
+    if (clusterDnsIds?.length && !(0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_6__/* .loadDnsLocations */ .A7)(resolved.dns).length) {
         throw new Error('No eligible DNS locations match the cluster DNS APIs.');
     }
     return { autoscaleConfig: resolved, allowedApis: clusterApis };
@@ -32776,7 +32677,7 @@ async function resolveClusterConfig(targetCluster) {
  */
 async function getClusterDetails(query = {}, currentSample) {
     const readResponse = await server.db.execute({
-        method: 'db.object.read',
+        execute: 'db.object.read',
         array: 'servers',
         filter: {
             query: {
@@ -32794,7 +32695,7 @@ async function getClusterDetails(query = {}, currentSample) {
     const activeServers = clusterServers.filter(item => item.primary.status === 'running');
     const removingServers = clusterServers.filter(item => ['draining', 'terminating'].includes(item.primary.status));
     const pendingResponse = await server.db.execute({
-        method: 'db.object.read',
+        execute: 'db.object.read',
         array: 'servers',
         filter: { query: { cluster_id: server.cluster_id, 'primary.status': 'provisioning' }, limit: 0 },
         organizationId: server.organizationId,
@@ -32807,9 +32708,9 @@ async function getClusterDetails(query = {}, currentSample) {
     const interval = Number(currentSample?.interval) ||
         Number(currentSample?.interval_seconds) * 1000 || 60000;
     const since = new Date(Date.now() - interval * 2).toISOString();
-    const ids = activeServers.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)));
+    const ids = activeServers.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)));
     const telemetryResponse = ids.length ? await server.db.execute({
-        method: 'db.object.read',
+        execute: 'db.object.read',
         array: 'servers_telemetry',
         filter: {
             query: { serverId: { $in: ids }, timestamp: { $gte: since } },
@@ -32874,9 +32775,9 @@ async function getClusterDetails(query = {}, currentSample) {
  * @environment server
  */
 function determineTargetTier(targetRegion, activeClusterServers, autoscaleConfig) {
-    const minimum = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.min') || {};
-    const maximum = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.max') || {};
-    const maxNodesPerTier = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.maxNodesPerTier'));
+    const minimum = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.min') || {};
+    const maximum = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.max') || {};
+    const maxNodesPerTier = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.maxNodesPerTier'));
     if (![minimum.vCPU, minimum.memoryGb, maximum.vCPU, maximum.memoryGb, maxNodesPerTier]
         .every(value => Number.isFinite(Number(value)) && Number(value) > 0)) {
         throw new Error('Vertical scaling requires configured min, max, and maxNodesPerTier values.');
@@ -32907,7 +32808,7 @@ function determineTargetTier(targetRegion, activeClusterServers, autoscaleConfig
         const deployment = serverNode.deployment || {};
         const provider = serverNode.provider || deployment.provider;
         const type = serverNode.type || deployment.type;
-        const providerInstances = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(
+        const providerInstances = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(
             autoscaleConfig,
             `clouds.${provider}.instances`
         ) || [];
@@ -33003,12 +32904,12 @@ async function determineScaleOutTarget(clientLocations, activeServers) {
     if (!server.cluster_id) throw new Error("Autoscaling requires a cluster ID.");
     const currentServers = (activeServers ?? (await getClusterDetails()).servers)
         .filter(item => item.primary.status === 'running');
-    const isGeoEnabled = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'geoScale.enabled');
-    const sheddingThreshold = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'geoScale.sheddingThreshold');
+    const isGeoEnabled = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'geoScale.enabled');
+    const sheddingThreshold = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'geoScale.sheddingThreshold');
     if (isGeoEnabled === true && !Number.isFinite(Number(sheddingThreshold))) {
         throw new Error('Geographic scaling requires a configured shedding threshold.');
     }
-    const density = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_7__/* .getDensityTarget */ .s7)(clientLocations, {
+    const density = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_6__/* .getDensityTarget */ .s7)(clientLocations, {
         geoScaleByContinent: isGeoEnabled, sheddingThreshold,
         existingNodes: currentServers.map(item => ({
             continent: item.deployment?.location?.continent || item.deployment?.continent
@@ -33022,14 +32923,14 @@ async function determineScaleOutTarget(clientLocations, activeServers) {
 async function determineDeployment(coordinates, activeServers = [], configuration = { autoscaleConfig, allowedApis }) {
     const { autoscaleConfig: placementConfig, allowedApis: clusterApis } = configuration;
     if (!clusterApis.length) throw new Error('Autoscaling requires enabled cloud APIs in cluster clouds.');
-    const regions = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_7__/* .loadCloudProviders */ .MT)(placementConfig);
+    const regions = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_6__/* .loadCloudProviders */ .MT)(placementConfig);
     const cloudProviders = clusterApis.flatMap(api =>
         regions.filter(region => region.provider === api.provider).map(region => ({
             ...region, provider: api.name, providerType: api.provider, apiId: api._id
         }))
     );
     const currentServers = activeServers.filter(item => item.primary.status === 'running');
-    const geoTarget = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_7__/* .selectPlacement */ .cP)(coordinates, { cloudProviders, autoscaleConfig: placementConfig });
+    const geoTarget = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_6__/* .selectPlacement */ .cP)(coordinates, { cloudProviders, autoscaleConfig: placementConfig });
     const cloudRegion = geoTarget?.nearestCloudRegion;
     if (!cloudRegion) throw new Error('No configured region matches the enabled cluster providers.');
     const provider = cloudRegion.provider;
@@ -33042,7 +32943,7 @@ async function determineDeployment(coordinates, activeServers = [], configuratio
         .every(value => Number.isFinite(Number(value)) && Number(value) > 0))) {
         throw new Error(`The default instance for ${providerType} needs vCPU and memoryGb.`);
     }
-    const targetTier = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(placementConfig, 'vertical.enabled') === true
+    const targetTier = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(placementConfig, 'vertical.enabled') === true
         ? determineTargetTier(region, currentServers, placementConfig)
         : defaultInstance && {
             vCPU: Number(defaultInstance.vCPU),
@@ -33050,7 +32951,7 @@ async function determineDeployment(coordinates, activeServers = [], configuratio
             tierIndex: 0
         };
     if (!targetTier) throw new Error(`No default instance is configured for ${providerType}.`);
-    const type = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(placementConfig, 'vertical.enabled') === true
+    const type = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(placementConfig, 'vertical.enabled') === true
         ? selectInstanceType(providerInstances, targetTier)
         : defaultInstance.name;
 
@@ -33110,11 +33011,11 @@ async function scaleOut(input, activeServers, coordinates) {
 async function runWorkflow(name, targetCluster) {
     if (!targetCluster?.uuid) throw new Error('Server workflows require the saved cluster configuration.');
     const payload = {
-        method: `workflow.${name}`,
+        execute: `workflow.${name}`,
         organizationId: server.organizationId,
         host: server.host,
         managedOrganization: targetCluster.managedOrganization || server.organizationId,
-        [name]: { ...targetCluster }
+        workflow: { ...targetCluster }
     };
     return server.manager?.organizationId
         ? server.manager.send(payload)
@@ -33138,8 +33039,8 @@ async function determineScaleInTarget(options) {
         return { canScaleIn: false, reason: 'Autoscaling requires a cluster ID.', candidateServer: null };
     }
 
-    const minSize = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
-    const configuredStrategy = options?.strategy || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.decommissionStrategy');
+    const minSize = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
+    const configuredStrategy = options?.strategy || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.decommissionStrategy');
     if (!Number.isFinite(minSize) || minSize < 0 || !['local', 'oldest'].includes(configuredStrategy)) {
         return { canScaleIn: false, reason: 'Scale-in policy is incomplete.', candidateServer: null };
     }
@@ -33166,7 +33067,7 @@ async function determineScaleInTarget(options) {
     let candidateServer;
 
     if (strategy === "local") {
-        candidateServer = activeServers.find(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)) === String(server.id));
+        candidateServer = activeServers.find(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String(server.id));
     } else {
         const createdTime = (serverRecord) => {
             const timestamp = new Date(
@@ -33174,7 +33075,7 @@ async function determineScaleInTarget(options) {
             ).getTime();
             if (Number.isFinite(timestamp)) return timestamp;
 
-            const id = String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(serverRecord) || "").replaceAll('-', '');
+            const id = String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(serverRecord) || "").replaceAll('-', '');
             if (/^[a-f\d]{24}$/i.test(id)) return parseInt(id.slice(0, 8), 16) * 1000;
             if (/^[a-f\d]{12}7[a-f\d]{19}$/i.test(id)) return parseInt(id.slice(0, 12), 16);
             return Number.MAX_SAFE_INTEGER;
@@ -33182,7 +33083,7 @@ async function determineScaleInTarget(options) {
 
         candidateServer = [...activeServers].sort((a, b) =>
             createdTime(a) - createdTime(b) ||
-            String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(a) || "").localeCompare(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(b) || ""))
+            String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(a) || "").localeCompare(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(b) || ""))
         )[0];
     }
 
@@ -33210,14 +33111,14 @@ async function determineScaleInTarget(options) {
 }
 
 function checkScaleInCapacity(snapshot, candidateId, observedAfter) {
-    const minimum = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
-    const maxCpu = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut.cpuThreshold'));
-    const maxMemory = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut.memoryThreshold'));
-    const remaining = snapshot.servers.filter(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)) !== String(candidateId));
+    const minimum = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
+    const maxCpu = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut.cpuThreshold'));
+    const maxMemory = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut.memoryThreshold'));
+    const remaining = snapshot.servers.filter(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) !== String(candidateId));
     if (!Number.isInteger(minimum) || minimum < 0 || remaining.length < minimum) {
         return { ok: false, reason: 'Removing this node would breach the cluster minimum.' };
     }
-    if (snapshot.pendingCount || snapshot.removingServers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)) !== String(candidateId))) {
+    if (snapshot.pendingCount || snapshot.removingServers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) !== String(candidateId))) {
         return { ok: false, reason: 'Another cluster capacity change is in progress.' };
     }
     if (minimum === 0 && remaining.length === 0) return { ok: true };
@@ -33230,9 +33131,9 @@ function checkScaleInCapacity(snapshot, candidateId, observedAfter) {
     let cpuCapacity = 0;
     let memoryCapacity = 0;
     for (const item of snapshot.servers) {
-        const isCandidate = String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)) === String(candidateId);
+        const isCandidate = String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String(candidateId);
         if (observedAfter && isCandidate) continue;
-        const metrics = snapshot.serverMetrics.get(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)));
+        const metrics = snapshot.serverMetrics.get(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)));
         const vCPU = Number(item.deployment?.vCPU || item.vCPU);
         const memoryGb = Number(item.deployment?.memoryGb || item.memoryGb);
         if (!metrics || ![vCPU, memoryGb].every(value => Number.isFinite(value) && value > 0) ||
@@ -33268,9 +33169,9 @@ function checkScaleInCapacity(snapshot, candidateId, observedAfter) {
 
 async function setPrimaryStatus(serverId, status) {
     const payload = {
-        method: 'db.object.update',
+        execute: 'db.object.update',
         array: 'servers',
-        filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverQuery */ .a)(serverId), limit: 1 },
+        filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(serverId), limit: 1 },
         object: {
             'primary.status': status
         },
@@ -33295,7 +33196,7 @@ async function sendDrain(serverId, value) {
     if (String(serverId) === String(server.id) && server.isWorker) {
         await server.state.drain(value);
     } else {
-        await server.send({ method: 'drain', server: serverId, broadcast: true, primary: false, value });
+        await server.send({ execute: 'drain', server: serverId, broadcast: true, primary: false, value });
     }
 }
 
@@ -33316,7 +33217,7 @@ async function scaleIn(targetServer, options) {
     let candidateServer = targetServer;
 
     if (candidateServer) {
-        const minSize = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
+        const minSize = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
         if (!Number.isFinite(minSize) || minSize < 0) {
             throw new Error('Scale-in requires a configured minimum cluster size.');
         }
@@ -33348,18 +33249,18 @@ async function scaleIn(targetServer, options) {
 
     if (!clusterConfig?.uuid) throw new Error('Scale-in requires the saved cluster configuration.');
     if (!deploymentId || !region) throw new Error('The scale-in candidate needs an deployment ID and region.');
-    const drainWaitSeconds = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.drainWaitSeconds'));
+    const drainWaitSeconds = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.drainWaitSeconds'));
     if (!Number.isInteger(drainWaitSeconds) || drainWaitSeconds < 1) {
         throw new Error('Scale-in requires a configured drain observation interval.');
     }
 
     const before = await getClusterDetails();
-    if (!before.servers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)) === String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer)))) return null;
+    if (!before.servers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer)))) return null;
     if (before.removingServers.length) {
         return null;
     }
     if (before.servers.length === 1 && !organizationIdle) return null;
-    const projected = checkScaleInCapacity(before, (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer));
+    const projected = checkScaleInCapacity(before, (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer));
     if (!projected.ok) {
         console.log(`[@cocreate/autoscaler] [SCALE-IN] ${projected.reason}`);
         return null;
@@ -33372,41 +33273,41 @@ async function scaleIn(targetServer, options) {
         deployment: {
             cloud: apiId, region, type: candidateServer.deployment?.type,
             dns: candidateServer.deployment?.dns || [],
-            server_id: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), id: deploymentId
+            server_id: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), id: deploymentId
         }
     };
 
     const startedAt = new Date().toISOString();
     let draining = false;
     try {
-        await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), 'draining');
+        await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'draining');
         // A partial delivery can still reach the target when dispatch throws.
         // Restore service if draining or the capacity observation fails before termination.
         draining = true;
-        await sendDrain((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), true);
+        await sendDrain((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), true);
 
         let observed;
         for (let attempt = 0; attempt < 2; attempt++) {
             await new Promise(resolve => setTimeout(resolve, drainWaitSeconds * 1000));
             const after = await getClusterDetails();
-            observed = checkScaleInCapacity(after, (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), startedAt);
+            observed = checkScaleInCapacity(after, (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), startedAt);
             if (observed.ok || observed.reason !== 'Waiting for fresh telemetry from remaining nodes.') break;
         }
         if (!observed?.ok) throw new Error(observed?.reason || 'Scale-in capacity check failed.');
     } catch (error) {
         console.error('[@cocreate/autoscaler] Scale-in failed; platform notification pending:', {
-            server_id: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), cluster_id: server.cluster_id,
+            server_id: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), cluster_id: server.cluster_id,
             error_code: error?.cause?.code || error?.code || error?.name
         });
         if (draining) {
             try {
-                await sendDrain((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), false);
+                await sendDrain((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), false);
             } catch (restoreError) {
                 console.error('[@cocreate/autoscaler] Could not restore the drained server:', restoreError);
             }
         }
         try {
-            await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), 'running');
+            await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'running');
         } catch (stateError) {
             console.error('[@cocreate/autoscaler] Could not restore primary status:', stateError);
         }
@@ -33414,7 +33315,7 @@ async function scaleIn(targetServer, options) {
     }
 
     // Commit retirement before provider dispatch so normal State saves preserve it.
-    await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), 'terminating');
+    await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'terminating');
     console.log(`[@cocreate/autoscaler] [SCALE-IN] Sending termination request for node [${deploymentId}] through workflow.deleteOrganizationServer.`);
     let response;
     let terminationError;
@@ -33430,7 +33331,7 @@ async function scaleIn(targetServer, options) {
                     'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT'].includes(code) || ['TimeoutError', 'AbortError'].includes(error?.name);
                 if (!networkError || attempt === 1) throw error;
                 console.error('[@cocreate/autoscaler] Termination network error; retrying:', {
-                    server_id: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), error_code: code || error.name
+                    server_id: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), error_code: code || error.name
                 });
                 await new Promise(resolve => setTimeout(resolve, 1000));
             }
@@ -33443,13 +33344,13 @@ async function scaleIn(targetServer, options) {
         terminationError = error;
         // TODO: Notify the platform about failed termination, including exhausted network retries.
         console.error('[@cocreate/autoscaler] Termination failed; platform notification pending:', {
-            server_id: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), cluster_id: server.cluster_id,
+            server_id: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), cluster_id: server.cluster_id,
             error_code: error?.cause?.code || error?.code || error?.name
         });
     }
 
-    if (terminationError) await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), 'failed');
-    server.state.shutdown({ server: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(candidateServer), primary: true, organizationId: server.organizationId });
+    if (terminationError) await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'failed');
+    server.state.shutdown({ server: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), primary: true, organizationId: server.organizationId });
     if (terminationError) throw terminationError;
     return response;
 }
@@ -33471,11 +33372,11 @@ function isScaleInCoordinator(snapshot, policy) {
     // with low local load coordinates this decision; the configured strategy still
     // decides which node is removed.
     const eligible = snapshot.servers.filter(item => {
-        const metrics = snapshot.serverMetrics.get(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)));
+        const metrics = snapshot.serverMetrics.get(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)));
         return metrics && thresholdBelow(metrics.cpu, policy.cpuThreshold) &&
             thresholdBelow(metrics.memory, policy.memoryThreshold);
     });
-    return eligible.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item))).sort()[0] === String(server.id);
+    return eligible.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item))).sort()[0] === String(server.id);
 }
 
 function placementLocations(sample) {
@@ -33492,7 +33393,7 @@ function placementLocations(sample) {
             count: 1
         }];
     }
-    const firstRegion = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_7__/* .loadCloudProviders */ .MT)(autoscaleConfig).find(region =>
+    const firstRegion = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_6__/* .loadCloudProviders */ .MT)(autoscaleConfig).find(region =>
         allowedApis.some(api => api.provider === region.provider)
     );
     return firstRegion ? [{
@@ -33507,7 +33408,7 @@ function placementLocations(sample) {
  */
 async function onOrganizationDisconnected(message) {
     if (message.organizationId !== server.organizationId || !isAutoscalingEnabled() ||
-        Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize')) !== 0) return;
+        Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize')) !== 0) return;
     organizationIdle = true;
     if (evaluating) return;
     evaluating = true;
@@ -33529,8 +33430,8 @@ async function onTelemetry(message) {
     const previous = workerStreaks.get(workerId) || { out: 0, in: 0 };
     if (previous.timestamp === sample.timestamp) return;
 
-    const outPolicy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut') || {};
-    const inPolicy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn') || {};
+    const outPolicy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut') || {};
+    const inPolicy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn') || {};
     const cpu = Number(sample.cpu?.avg);
     const memory = Number(memoryAverage(sample));
     if (!Number.isFinite(cpu) || !Number.isFinite(memory)) return;
@@ -33570,11 +33471,11 @@ async function onTelemetry(message) {
         const clusterData = await getClusterDetails({}, sample);
         const activeCount = clusterData.totalCount;
         const clusterSize = activeCount + clusterData.pendingCount;
-        const firstId = clusterData.servers.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item))).sort()[0];
+        const firstId = clusterData.servers.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item))).sort()[0];
         floorLeader = firstId === String(server.id);
         lastFloorCheckAt = Date.now();
         if (clusterData.removingServers.length) return;
-        if (!clusterData.servers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(item)) === String(server.id))) return;
+        if (!clusterData.servers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String(server.id))) return;
         const maximum = Number(outPolicy.maxClusterSize);
         const canAdd = !Number.isInteger(maximum) || maximum === 0 || clusterSize < maximum;
 
@@ -33627,7 +33528,7 @@ async function onOrganizationPeers({ organizationId, peers } = {}) {
     if (!organizationId || organizationId === server.organizationId || !Array.isArray(peers) || peers.length) return;
     try {
         const response = await server.db.execute({
-            method: 'db.object.read', array: 'clusters', organizationId: server.organizationId, host: server.host,
+            execute: 'db.object.read', array: 'clusters', organizationId: server.organizationId, host: server.host,
             filter: { query: { type: 'organization', managedOrganization: organizationId }, limit: 1 }
         });
         if (!response || response.success === false || response.error?.length || !Array.isArray(response.object)) {
@@ -33636,15 +33537,15 @@ async function onOrganizationPeers({ organizationId, peers } = {}) {
         const cluster = response.object[0];
         if (!cluster) return;
         const organizationResponse = await server.db.execute({
-            method: 'db.object.read', array: 'organizations', organizationId: server.organizationId, host: server.host,
+            execute: 'db.object.read', array: 'organizations', organizationId: server.organizationId, host: server.host,
             filter: { query: { uuid: organizationId }, limit: 1 }
         });
         if (!organizationResponse || organizationResponse.success === false ||
             (Array.isArray(organizationResponse.error) ? organizationResponse.error.length : organizationResponse.error) ||
             !Array.isArray(organizationResponse.object)) throw new Error('Unable to read the organization location.');
         const result = await scaleOut(cluster, [], organizationResponse.object[0]?.location);
-        if (!(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(result.data?.server) || !result.data.id) throw new Error('Provisioning returned no server or deployment ID.');
-        watchStartup((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(result.data.server));
+        if (!(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(result.data?.server) || !result.data.id) throw new Error('Provisioning returned no server or deployment ID.');
+        watchStartup((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(result.data.server));
     } catch (error) {
         console.error('[@cocreate/autoscaler] Organization cluster startup failed:', {
             organizationId, error_code: error?.cause?.code || error?.code || error?.name
@@ -33658,12 +33559,12 @@ function watchStartup(serverId) {
         if (server.state?.isShuttingDown) return;
         try {
             const response = await server.db.execute({
-                method: 'db.object.read', array: 'servers',
+                execute: 'db.object.read', array: 'servers',
                 organizationId: server.organizationId, host: server.host,
-                filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverQuery */ .a)(serverId), limit: 1 }
+                filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(serverId), limit: 1 }
             });
             if (!response || response.error?.length || response.success === false || !Array.isArray(response.object)) throw new Error('Unable to read startup state.');
-            const record = response.object.find(record => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(record)) === serverId);
+            const record = response.object.find(record => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(record)) === serverId);
             const reported = record && (
                 (typeof record.primary?.status === 'string' && record.primary.status !== 'provisioning') ||
                 Object.entries(record).some(([key, value]) => /^worker\d+$/.test(key) && typeof value?.status === 'string')
@@ -33690,7 +33591,7 @@ async function init(serverInstance) {
     server = serverInstance;
     await loadAutoscaleConfig();
     organizationIdle = false;
-    const manager = _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].get('manager') || {};
+    const manager = server.config.get('manager') || {};
     if (manager.enabled === true && manager.organizationId === server.organizationId) {
         server.on('organizationPeers', onOrganizationPeers);
     }
@@ -33766,14 +33667,11 @@ async function init(serverInstance) {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* unused harmony export init */
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9683);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
  * Licensed under GNU AGPLv3.
  ********************************************************************************/
-
-
 
 /**
  * Loads this node organization's upload key after CRUD is initialized and saves
@@ -33790,7 +33688,7 @@ async function init(server) {
     let response;
     try {
         response = await server.db.execute({
-            method: 'db.object.read',
+            execute: 'db.object.read',
             organizationId: server.organizationId,
             host: server.host,
             array: 'keys',
@@ -33816,7 +33714,7 @@ async function init(server) {
         throw new Error('The node organization API key is invalid.');
     }
 
-    await _cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].prompt({ apikey: { value: apikey } });
+    await server.config.prompt({ apikey: { value: apikey } });
 }
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
@@ -34385,7 +34283,7 @@ async function handleRequest(server, req, res) {
 
         if (['PUT', 'PATCH', 'DELETE'].includes(req.method)) {
             return sendJson(res, 405, {
-                error: 'Use POST with a CoCreate payload object containing a method, such as db.object.read. GET and HEAD requests are handled as files.'
+                error: 'Use POST with a CoCreate payload object containing an execute operation, such as db.object.read. GET and HEAD requests are handled as files.'
             }, { Allow: 'GET, HEAD, POST' });
         }
 
@@ -34416,8 +34314,8 @@ async function handleTransport(server, req, res) {
 
         payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error();
-        if (typeof payload.method !== 'string' || !payload.method.trim()) {
-            return sendJson(res, 400, { error: 'A CoCreate payload object with a method is required.' });
+        if (typeof payload.execute !== 'string' || !payload.execute.trim()) {
+            return sendJson(res, 400, { error: 'A CoCreate payload object with an execute operation is required.' });
         }
         payload.uuid ||= (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .uuid */ .uR)();
     } catch {
@@ -34509,7 +34407,7 @@ function getCookieToken(cookieHeader = '') {
 }
 
 async function dispatchPayload(server, payload) {
-    const moduleName = payload.method.split('.')[0];
+    const moduleName = payload.execute.split('.')[0];
 
     if (payload.api) return { result: await server.api.send(payload), emitted: false };
     if (moduleName === 'db') {
@@ -34519,8 +34417,8 @@ async function dispatchPayload(server, payload) {
         return { result: await server.workflow.execute(payload), emitted: false };
     }
 
-    if (!server.emit(payload.method, payload)) {
-        throw Object.assign(new Error(`No handler is registered for '${payload.method}'.`), { code: 'HTTP_HANDLER_NOT_FOUND' });
+    if (!server.emit(payload.execute, payload)) {
+        throw Object.assign(new Error(`No handler is registered for '${payload.execute}'.`), { code: 'HTTP_HANDLER_NOT_FOUND' });
     }
     return { emitted: true };
 }
@@ -34554,20 +34452,19 @@ function sendJson(res, status, body, headers = {}) {
 /* unused harmony export CoCreateServer */
 /* harmony import */ var node_events__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2849);
 /* harmony import */ var _send_index_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8011);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(906);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(6628);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(3458);
-/* harmony import */ var _getDeployment_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(463);
-/* harmony import */ var _manager_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(1995);
-/* harmony import */ var _fetch_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(8312);
-/* harmony import */ var _http_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(4790);
-/* harmony import */ var _tcp_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(7775);
-/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(3521);
-/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(6209);
-/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(6763);
-/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(709);
-/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(1683);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(906);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(6628);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3458);
+/* harmony import */ var _getDeployment_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(463);
+/* harmony import */ var _manager_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(1995);
+/* harmony import */ var _fetch_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(8312);
+/* harmony import */ var _http_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(4790);
+/* harmony import */ var _tcp_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(7775);
+/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(3521);
+/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(6209);
+/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(6763);
+/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(709);
+/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(1683);
 /********************************************************************************
  * Copyright (C) 2023 CoCreate and Contributors.
  *
@@ -34602,7 +34499,6 @@ function sendJson(res, status, body, headers = {}) {
 
 
 
-
 /**
  * CoCreateServer orchestrates socket handling, API endpoint dispatching,
  * SSL certificates with SNI support, and mesh cluster synchronization.
@@ -34616,14 +34512,14 @@ class CoCreateServer {
     constructor() {
         this.id = process.env.SERVER_ID || null;
         this.isInitialized = false;
-        this.fetch = _fetch_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A;
+        this.fetch = _fetch_js__WEBPACK_IMPORTED_MODULE_7__/* ["default"] */ .A;
         this.responseListeners = new Map();
 
         // Dynamic route registry (Map key: route path, value: request handler callback)
         this.routes = new Map();
 
         // The local worker collection also owns its process lifecycle.
-        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_15__/* ["default"] */ .A(this);
+        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_14__/* ["default"] */ .A(this);
         this.cluster = _send_index_js__WEBPACK_IMPORTED_MODULE_1__/* .SocketMesh */ .NY;
 
         // Directly bind cluster instance properties to parent server instance
@@ -34657,7 +34553,7 @@ class CoCreateServer {
                 }
             });
             const match = typeof this.evaluate === 'function'
-                ? await this.evaluate({ executeAST: expression, node })
+                ? await this.evaluate({ executeAST: expression, node, payload })
                 : expression;
             if (match !== true && match !== event) return [];
             return Promise.all(this.#expressions.rawListeners(expression)
@@ -34704,9 +34600,9 @@ class CoCreateServer {
 
         this.isInitialized = true;
 
-        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .Ay.init(this);
+        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(this);
 
-        const config = await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].prompt({
+        const config = await this.config.prompt({
             'organizationId': '',
             'host': '',
             'server_id': ''
@@ -34719,8 +34615,8 @@ class CoCreateServer {
             if (config.server_id) {
                 this.id = config.server_id;
             } else {
-                this.id = process.env.SERVER_ID || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .uuid */ .uR)();
-                await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].prompt({ server_id: { value: this.id } });
+                this.id = process.env.SERVER_ID || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .uuid */ .uR)();
+                await this.config.prompt({ server_id: { value: this.id } });
                 console.log(`[@cocreate/cluster] [PRIMARY] Generated & persisted new Server ID: ${this.id}`);
             }
             process.env.SERVER_ID = this.id || "";
@@ -34731,8 +34627,8 @@ class CoCreateServer {
         let persistedServer;
         if (this.isPrimary) {
             const response = await this.db.execute({
-                method: 'db.object.read', array: 'servers',
-                filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .serverQuery */ .a)(this.id), limit: 1 },
+                execute: 'db.object.read', array: 'servers',
+                filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverQuery */ .a)(this.id), limit: 1 },
                 organizationId: this.organizationId, host: this.host
             });
             if (!response || response.success === false ||
@@ -34747,21 +34643,21 @@ class CoCreateServer {
             : process.env.SERVER_DOCUMENT_UUID || this.id;
 
         // Configure the local worker collection
-        this.workers.configureWorkers(_cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].get('workers'));
+        this.workers.configureWorkers(this.config.get('workers'));
 
         try {
-            await _apikey_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .A.init(this);
+            await _apikey_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .A.init(this);
         } catch {
             console.error('[@cocreate/cluster] Unable to initialize the node organization API key.');
         }
-        await _manager_js__WEBPACK_IMPORTED_MODULE_7__/* ["default"].init */ .A.init(this);
+        await _manager_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"].init */ .A.init(this);
         if (!this.isPrimary) await this.cluster.init(this);
 
         if (this.isPrimary) {
             console.log(`[@cocreate/cluster] [PRIMARY] Orchestrator running with PID: ${process.pid} (Server ID: ${this.id})`);
-            const location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)();
+            const location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getClientInfo */ .m4)();
             this.ip = location.ip;
-            this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id, {
+            this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A)(this.id, {
                 ...persistedServer?.deployment,
                 ...this.deployment,
                 location: { ...persistedServer?.deployment?.location, ...location }
@@ -34778,7 +34674,7 @@ class CoCreateServer {
                 console.warn('[@cocreate/cluster] Could not update the worker profile:', workerResponse.error);
             await this.state.save('running');
 
-            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_14__/* ["default"].init */ .A.init(this);
+            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_13__/* ["default"].init */ .A.init(this);
 
             if (await this.workers.setupPrimaryCluster()) {
                 return this;
@@ -34789,32 +34685,32 @@ class CoCreateServer {
 
         if (this.isWorker) {
             this.workerId = this.workers.workerId;
-            await (0,_state_js__WEBPACK_IMPORTED_MODULE_11__/* .loadStateConfig */ .MX)();
+            await (0,_state_js__WEBPACK_IMPORTED_MODULE_10__/* .loadStateConfig */ .MX)();
 
             if (!this.isPrimary) {
                 console.log(`[@cocreate/cluster] [WORKER ${this.workerId}] running with PID: ${process.pid} (Server ID: ${this.id})`);
             }
 
             if (!this.ip) {
-                this.ip = process.env.SERVER_IP || (await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)()).ip;
+                this.ip = process.env.SERVER_IP || (await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getClientInfo */ .m4)()).ip;
             }
 
             if (!this.deployment) {
                 try {
                     this.deployment = process.env.SERVER_DEPLOYMENT
                         ? JSON.parse(process.env.SERVER_DEPLOYMENT)
-                        : await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id);
+                        : await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A)(this.id);
                 } catch (error) {
-                    this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id);
+                    this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A)(this.id);
                 }
             }
             if (!this.deployment.location) {
-                this.deployment.location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)(this.id);
+                this.deployment.location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getClientInfo */ .m4)(this.id);
             }
 
-            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_13__/* ["default"].init */ .A.init(this);
-            await _http_js__WEBPACK_IMPORTED_MODULE_9__/* ["default"] */ .A.init(this);
-            if (!this.isPrimary) await _tcp_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"] */ .Ay.init(this);
+            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .A.init(this);
+            await _http_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A.init(this);
+            if (!this.isPrimary) await _tcp_js__WEBPACK_IMPORTED_MODULE_9__/* ["default"] */ .Ay.init(this);
 
             // Publish worker active running state object to DB upon creation/startup
             await this.state.save('running');
@@ -34858,12 +34754,9 @@ class CoCreateServer {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* unused harmony export init */
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9683);
-
-
 /** Frozen platform connection; sends standard envelopes over HTTP and awaits their responses. */
 async function init(server) {
-    const managerConfig = Object.freeze({ ..._cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].get('manager') });
+    const managerConfig = Object.freeze({ ...server.config.get('manager') });
     const managerOrganizationId = managerConfig.organizationId || null;
     const isManagerServer = Boolean(managerOrganizationId && managerOrganizationId === server.organizationId);
     const connection = isManagerServer ? null : {
@@ -34905,7 +34798,7 @@ async function init(server) {
                 httpStatus = error.response?.status || httpStatus;
                 if (error.response) phase = 'http-response';
                 console.error('[@cocreate/cluster] Manager request failed; platform notification pending:', {
-                    phase, httpStatus, method: payload?.method, endpoint: payload?.endpoint,
+                    phase, httpStatus, execute: payload?.execute, endpoint: payload?.endpoint,
                     server_id: payload?.data?.server_id || payload?.object?.server_id || payload?.object?.uuid || server.id,
                     cluster_id: payload?.data?.cluster_id || server.cluster_id,
                     error_code: error?.cause?.code || error?.code || error?.name
@@ -35160,7 +35053,7 @@ function init(server) {
         const organization = await server.db.getOrganization({ host });
         if (!organization?.uuid || organization.error) return null;
         const result = await server.db.execute({
-            method: 'db.object.read',
+            execute: 'db.object.read',
             array: TOKEN_ARRAY,
             organizationId: organization.uuid,
             host,
@@ -35206,8 +35099,8 @@ function init(server) {
                 }
             }
             const payload = {
-                method: `workflow.oauth.${name}`,
-                [`oauth.${name}`]: { request },
+                execute: `workflow.oauth.${name}`,
+                data: { request },
                 organizationId: organization.uuid,
                 host,
                 ...(userId && { userId, key_id: userId })
@@ -35317,7 +35210,7 @@ async function authenticatedRepositoryEnvironment(server, settings, remoteUrl, s
     let response;
     try {
         response = await server.db.execute({
-            method: 'db.object.read', array: 'apis', organizationId: server.organizationId, host: server.host,
+            execute: 'db.object.read', array: 'apis', organizationId: server.organizationId, host: server.host,
             filter: {
                 query: { ...(/^(?:[a-f\d]{24}|[a-f\d]{32}|[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})$/i.test(settings.api)
                     ? (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(settings.api) : { name: settings.api }), enabled: true },
@@ -35432,7 +35325,7 @@ async function init(server) {
     const repositories = [];
     if (server.cluster_id) {
         const result = await server.db.execute({
-            method: 'db.object.read', array: 'clusters', organizationId: server.organizationId, host: server.host,
+            execute: 'db.object.read', array: 'clusters', organizationId: server.organizationId, host: server.host,
             filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(server.cluster_id), key: { repositories: 1 }, limit: 1 }
         });
         const errors = Array.isArray(result?.error) ? result.error.length : result?.error;
@@ -35652,7 +35545,7 @@ async function publishRepository(server, entry, { signal, runUpload = upload } =
     const scope = { organizationId: server.organizationId, host: server.host };
     const send = request => server.db.execute({ ...request, ...scope });
     const readEntry = async () => {
-        const response = await send({ method: 'db.object.read', array: 'clusters', filter: { query: { uuid: server.cluster_id }, key: { repositories: 1 }, limit: 1 } });
+        const response = await send({ execute: 'db.object.read', array: 'clusters', filter: { query: { uuid: server.cluster_id }, key: { repositories: 1 }, limit: 1 } });
         if (failed(response) || !Array.isArray(response.object?.[0]?.repositories)) throw new Error('Unable to read initial repository publication state.');
         const entries = response.object[0].repositories;
         const index = entries.findIndex(item => item.url === entry.url);
@@ -35665,18 +35558,18 @@ async function publishRepository(server, entry, { signal, runUpload = upload } =
     const id = (0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.createHash)('sha256').update(`${server.cluster_id}\0${entry.url}`).digest('hex').slice(0, 24);
     let claim;
     try {
-        claim = await send({ method: 'db.object.create', array: 'repository_upload_reservations', object: {
+        claim = await send({ execute: 'db.object.create', array: 'repository_upload_reservations', object: {
             _id: id, cluster_id: server.cluster_id, repository_url: entry.url,
             server_id: server.id, started_at: new Date().toISOString()
         } });
     } catch { claim = null; }
     if (failed(claim) || !claim.object?.length) {
-        const existing = await send({ method: 'db.object.read', array: 'repository_upload_reservations', filter: { query: { _id: id }, limit: 1 } });
+        const existing = await send({ execute: 'db.object.read', array: 'repository_upload_reservations', filter: { query: { _id: id }, limit: 1 } });
         if (!failed(existing) && existing.object?.length) return { skipped: true, reason: 'reserved' };
         throw new Error('Unable to reserve initial repository publication.');
     }
     const release = async () => {
-        const result = await send({ method: 'db.object.delete', array: 'repository_upload_reservations', object: [{ uuid: claim.object[0].uuid }] });
+        const result = await send({ execute: 'db.object.delete', array: 'repository_upload_reservations', object: [{ uuid: claim.object[0].uuid }] });
         if (failed(result)) throw new Error('Unable to release initial repository publication reservation.');
     };
     let uploaded = false;
@@ -35696,12 +35589,12 @@ async function publishRepository(server, entry, { signal, runUpload = upload } =
             [`repositories.${index}.initialUpload.completed`]: true,
             [`repositories.${index}.initialUpload.completedAt`]: new Date().toISOString()
         };
-        const request = { method: 'db.object.update', array: 'clusters', object: patch };
+        const request = { execute: 'db.object.update', array: 'clusters', object: patch };
         const saved = await send(request);
         if (failed(saved) || !saved.object?.length) throw new Error('Initial upload completed but its completion state was not persisted.');
         Object.assign(entry.initialUpload, { completed: true, completedAt: patch[`repositories.${index}.initialUpload.completedAt`] });
         if (server.manager?.organizationId) {
-            try { await server.manager.send({ ...request, ...scope, method: 'db.object.update' }, { timeoutMs: 3000 }); }
+            try { await server.manager.send({ ...request, ...scope, execute: 'db.object.update' }, { timeoutMs: 3000 }); }
             catch { console.error('[@cocreate/cluster] Unable to mirror initial upload completion to the manager.'); }
         }
         await release();
@@ -35814,8 +35707,8 @@ const missingId = value => value == null || value === '';
 const includesTarget = (target, id) => target === undefined ||
     (Array.isArray(target) ? target : [target]).some(value => String(value) === String(id));
 const organizationDelivery = payload => Boolean(payload.organizationId &&
-    !presenceEvents.includes(payload.method) && !primaryControls.includes(payload.method) &&
-    !workerControls.includes(payload.method));
+    !presenceEvents.includes(payload.execute) && !primaryControls.includes(payload.execute) &&
+    !workerControls.includes(payload.execute));
 
 /** IPC owns request/reply correlation; callers always receive the envelope. */
 function init(server, pendingPromises) {
@@ -35851,10 +35744,10 @@ function init(server, pendingPromises) {
     }
 
     function updateOrganizationWorker(payload) {
-        const { organizationId, workerId, method } = payload;
+        const { organizationId, workerId, execute } = payload;
         const workers = organizationWorkers.get(organizationId) || new Set();
         const wasActive = workers.size > 0;
-        if (method === 'orgDisconnected') workers.delete(workerId);
+        if (execute === 'orgDisconnected') workers.delete(workerId);
         else workers.add(workerId);
         if (workers.size) organizationWorkers.set(organizationId, workers);
         else organizationWorkers.delete(organizationId);
@@ -35875,24 +35768,24 @@ function init(server, pendingPromises) {
             const fromPeer = payload.serverId !== server.id ||
                 (payload.workerId ?? null) !== (server.workerId ?? null);
             const canExecute = execute && (!server.isPrimary || payload.primary !== false);
-            if (canExecute && fromPeer && payload.method && server.emitMatching) {
-                local.push(Promise.resolve().then(() => server.emitMatching(payload.method, { ...payload })));
+            if (canExecute && fromPeer && payload.execute && server.emitMatching) {
+                local.push(Promise.resolve().then(() => server.emitMatching(payload.execute, { ...payload })));
             }
             return Promise.all(local).then(() => payload);
-        } else if (execute && payload.method &&
+        } else if (execute && payload.execute &&
             (!server.isPrimary || payload.primary !== false)) {
-            return server.emitAsync(payload.method, payload);
+            return server.emitAsync(payload.execute, payload);
         }
         return payload;
     }
 
     async function route(payload, fromWorker = false) {
-        if (presenceEvents.includes(payload.method)) {
+        if (presenceEvents.includes(payload.execute)) {
             updateOrganizationWorker(payload);
             return payload;
         }
-        const isCrudMethod = /\.(create|read|update|delete)$/.test(payload.method);
-        const isCrudMutation = /\.(create|update|delete)$/.test(payload.method);
+        const isCrudMethod = /\.(create|read|update|delete)$/.test(payload.execute);
+        const isCrudMutation = /\.(create|update|delete)$/.test(payload.execute);
         if (isCrudMethod && Array.isArray(payload.awareness) && payload.success !== false && !payload.error &&
             payload.serverId === server.id && payload.workerId != null) {
             (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_1__/* .addAwareness */ .p2)(server.workers.awareness, payload.organizationId, payload.awareness, payload.workerId);
@@ -35913,9 +35806,9 @@ function init(server, pendingPromises) {
 
         const awarenessTargets = isCrudMutation && Array.isArray(payload.awareness)
             ? (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_1__/* .getAwareness */ .Af)(server.workers.awareness, payload.organizationId, payload.awareness) : undefined;
-        const localReadResponse = fromWorker && isCrudMethod && payload.method.endsWith('.read') &&
+        const localReadResponse = fromWorker && isCrudMethod && payload.execute.endsWith('.read') &&
             payload.serverId === server.id && payload.workerId != null;
-        const workers = targetsThisNode && !localReadResponse && !(payload.primary === true && primaryControls.includes(payload.method))
+        const workers = targetsThisNode && !localReadResponse && !(payload.primary === true && primaryControls.includes(payload.execute))
             ? [...server.workers.values()].filter(worker => {
                 if (!includesTarget(payload.worker, worker.id)) return false;
                 if (awarenessTargets && !awarenessTargets.has(worker.id)) return false;
@@ -35926,7 +35819,7 @@ function init(server, pendingPromises) {
                 return payload.worker !== undefined || payload.broadcast;
             }) : [];
 
-        if (['cordon', 'drain'].includes(payload.method) && payload.value !== false) {
+        if (['cordon', 'drain'].includes(payload.execute) && payload.value !== false) {
             const targeted = new Set(workers.map(worker => worker.id));
             const active = [...server.workers.values()].some(worker => !targeted.has(worker.id) &&
                 worker.isListening && !worker.isCordoned && !worker.isDraining);
@@ -35960,7 +35853,7 @@ function init(server, pendingPromises) {
 
     for (const method of presenceEvents) {
         process.on(method, (organizationId, details = {}) => {
-            const payload = { method, organizationId, workerId: details.workerId ?? server.workerId };
+            const payload = { execute: method, organizationId, workerId: details.workerId ?? server.workerId };
             if (server.isPrimary) updateOrganizationWorker(payload);
             else server.send(payload);
         });
@@ -35971,7 +35864,7 @@ function init(server, pendingPromises) {
         node_cluster__WEBPACK_IMPORTED_MODULE_0__["default"].on('exit', worker => {
             const id = [...server.workers.values()].find(record => record.process === worker)?.id ?? worker.id;
             for (const organizationId of organizationWorkers.keys()) {
-                updateOrganizationWorker({ method: 'orgDisconnected', organizationId, workerId: id });
+                updateOrganizationWorker({ execute: 'orgDisconnected', organizationId, workerId: id });
             }
             for (const [key, pending] of pendingPromises) {
                 if (pending.workerId === worker.id) {
@@ -36291,7 +36184,7 @@ class ServerMeshInbound {
         if (this.server && typeof this.server.send === 'function') {
             try {
                 this.server.send({
-                    method: 'mesh.inbound',
+                    execute: 'mesh.inbound',
                     broadcast: payload.broadcast ?? true,
                     worker: payload.worker,
                     primary: false,
@@ -36471,7 +36364,7 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
     announceOrganization(organizationId, socket) {
         const controlSockets = socket ? [socket] : this.controlSockets;
         this.socketSend(controlSockets, {
-            method: 'orgRegistered',
+            execute: 'orgRegistered',
             organizationId,
             serverId: this.server.id
         });
@@ -36586,38 +36479,38 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
  * @environment server
  */
     handleIPCPayload(payload) {
-        if (!payload || typeof payload !== 'object' || !payload.method) return;
+        if (!payload || typeof payload !== 'object' || !payload.execute) return;
 
-        const { method } = payload;
+        const { execute } = payload;
 
-        if (method === 'mesh.send' || method === 'mesh.outbound_mesh_relay') {
+        if (execute === 'mesh.send' || execute === 'mesh.outbound_mesh_relay') {
             const dataToTransmit = payload.payload ? payload.payload : payload;
             this.send(dataToTransmit);
         } 
-        else if (method === 'mesh.orgData') {
+        else if (execute === 'mesh.orgData') {
             const { organizationId, data } = payload;
             // Relay to network peer sockets subscribed to tenant
             const targetSockets = this.organizations.get(organizationId);
             if (targetSockets && targetSockets.size > 0) {
                 this.socketSend(Array.from(targetSockets), {
-                    method: 'mesh.orgData',
+                    execute: 'mesh.orgData',
                     organizationId,
                     data
                 });
             }
         } 
         else {
-            const targetMethod = method.replace(/^mesh\./, '');
+            const targetMethod = execute.replace(/^mesh\./, '');
             const systemEvents = ['restart', 'reboot', 'shutdown', 'cordon', 'shed', 'drain'];
 
             if (systemEvents.includes(targetMethod)) {
-                const actionPayload = { ...payload, method: targetMethod };
+                const actionPayload = { ...payload, execute: targetMethod };
                 if (typeof this.server.send === 'function') {
                     this.server.send(actionPayload);
                 }
                 this.emit(targetMethod, actionPayload);
             } else {
-                this.emit(method, payload);
+                this.emit(execute, payload);
             }
         }
     }
@@ -36666,7 +36559,7 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
             if (this.server) {
                 try {
                     this.server.send({
-                        method: 'mesh.inbound',
+                        execute: 'mesh.inbound',
                         broadcast: true,
                         primary: false,
                         data: message
@@ -36715,26 +36608,26 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
             return;
         }
 
-        const method = message.method;
-        if (!method) return;
+        const execute = message.execute;
+        if (!execute) return;
 
         if (message.organizationId && Array.isArray(message.awareness) &&
-            /\.(create|read|update|delete)$/.test(method) && ws.serverId) {
+            /\.(create|read|update|delete)$/.test(execute) && ws.serverId) {
             (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_2__/* .addAwareness */ .p2)(this.awareness, message.organizationId, message.awareness, ws.serverId);
         }
 
-        if (method === 'orgRegistered') {
+        if (execute === 'orgRegistered') {
             this.handleOrganizationRegistration(message, ws);
             return;
         }
 
-        const targetMethod = method.replace(/^mesh\./, '');
+        const targetMethod = execute.replace(/^mesh\./, '');
         const systemEvents = ['restart', 'reboot', 'shutdown', 'cordon', 'shed', 'drain'];
 
-        if (method === 'mesh.orgAdded') {
-            this.emit(method, message, ws);
+        if (execute === 'mesh.orgAdded') {
+            this.emit(execute, message, ws);
         } else if (systemEvents.includes(targetMethod)) {
-            const ipcPayload = { ...message, method: targetMethod };
+            const ipcPayload = { ...message, execute: targetMethod };
 
             if (this.server && typeof this.server.send === 'function') {
                 this.server.send(ipcPayload);
@@ -36748,7 +36641,7 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
                 status: 'received'
             });
         } else {
-            this.emit(method, message, ws);
+            this.emit(execute, message, ws);
         }
     }
 
@@ -36761,7 +36654,7 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
 
         if (message.response !== true) {
             this.socketSend(ws, {
-                method: 'orgRegistered',
+                execute: 'orgRegistered',
                 organizationId,
                 serverId: this.server.id,
                 response: true
@@ -36783,8 +36676,8 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
  * @environment server
  */
     send(payload) {
-        if (!payload || typeof payload !== 'object' || !payload.method) {
-            console.error("[@cocreate/server-mesh] Cannot transmit mesh payload without a defined 'method' key.");
+        if (!payload || typeof payload !== 'object' || !payload.execute) {
+            console.error("[@cocreate/server-mesh] Cannot transmit mesh payload without a defined 'execute' key.");
             return;
         }
 
@@ -36797,7 +36690,7 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
         if (!isPrimary) {
             if (typeof this.server?.send === 'function') {
                 this.server.send({
-                    method: 'mesh.outbound_mesh_relay',
+                    execute: 'mesh.outbound_mesh_relay',
                     payload: payload
                 });
             }
@@ -36807,7 +36700,7 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
                 ? this.organizations.get(payload.organizationId) || []
                 : this.controlSockets;
             const awarenessTargets = payload.organizationId && Array.isArray(payload.awareness) &&
-                /\.(create|update|delete)$/.test(payload.method)
+                /\.(create|update|delete)$/.test(payload.execute)
                 ? (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_2__/* .getAwareness */ .Af)(this.awareness, payload.organizationId, payload.awareness) : undefined;
             const targets = serverTargets === undefined
                 ? awarenessTargets
@@ -36849,7 +36742,7 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
             if (key === undefined) {
                 try {
                     if (socket.readyState === 1) {
-                        void (0,_transport_js__WEBPACK_IMPORTED_MODULE_4__/* .sendMeshSegments */ .Om)(socket, frame).catch(err => {
+                        void (0,_transport_js__WEBPACK_IMPORTED_MODULE_4__/* .sendMeshSegments */ .Om)(socket, frame, this.server?.config).catch(err => {
                             console.error('[@cocreate/server-mesh] Anonymous socket send failed:', err.message);
                         });
                     }
@@ -36878,7 +36771,7 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
         socket.meshSending = true;
         try {
             while (queue.length && socket.readyState === 1) {
-                await (0,_transport_js__WEBPACK_IMPORTED_MODULE_4__/* .sendMeshSegments */ .Om)(socket, queue[0].frame);
+                await (0,_transport_js__WEBPACK_IMPORTED_MODULE_4__/* .sendMeshSegments */ .Om)(socket, queue[0].frame, this.server?.config);
                 queue.shift();
             }
         } catch (err) {
@@ -36920,10 +36813,10 @@ class ServerMesh extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
         try {
             if (!this.server.workflow?.execute) throw new Error('Workflow service is unavailable.');
             const result = await this.server.workflow.execute({
-                method: 'workflow.peerUnavailable',
+                execute: 'workflow.peerUnavailable',
                 organizationId: this.server.organizationId,
                 host: this.server.host,
-                peerUnavailable: [{ ...structuredClone(report),
+                workflow: [{ ...structuredClone(report),
                     peerReachable: [...this.activeConnections.values()].some(peer => peer.serverId === report.serverId && peer.readyState === 1)
                 }]
             });
@@ -37154,7 +37047,7 @@ class ServerMeshOutbound {
         const ownOrganization = organizationId === this.server.organizationId;
 
         const readPayload = {
-            method: 'db.object.read',
+            execute: 'db.object.read',
             array: 'servers',
             filter: {
                 query: {
@@ -37335,13 +37228,11 @@ class ServerMeshOutbound {
 /* harmony export */   Om: () => (/* binding */ sendMeshSegments),
 /* harmony export */   fv: () => (/* binding */ releaseMeshSegments)
 /* harmony export */ });
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils_segments__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3067);
+/* harmony import */ var _cocreate_utils_segments__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3067);
 
 
-
-function getMeshSegmentSize() {
-    const kib = Number(_cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].get('socket.chunkSize') ?? 64);
+function getMeshSegmentSize(config) {
+    const kib = Number(config?.get('socket.chunkSize') ?? 64);
     if (!Number.isInteger(kib) || kib < 16 || kib > 1024) {
         throw new RangeError('socket.chunkSize must be an integer from 16 to 1024 KiB');
     }
@@ -37361,9 +37252,9 @@ async function sendMessage(socket, data, segmentSize) {
 }
 
 /** Send a CoSON envelope and its binary sections over a Cluster-owned WebSocket. */
-async function sendMeshSegments(socket, segments) {
-    const segmentSize = getMeshSegmentSize();
-    const manifest = (0,_cocreate_utils_segments__WEBPACK_IMPORTED_MODULE_1__/* .createSegmentManifest */ .d7)(segments.binaries);
+async function sendMeshSegments(socket, segments, config) {
+    const segmentSize = getMeshSegmentSize(config);
+    const manifest = (0,_cocreate_utils_segments__WEBPACK_IMPORTED_MODULE_0__/* .createSegmentManifest */ .d7)(segments.binaries);
     const { messageId } = manifest;
     const binaryIds = manifest.segmentIds;
     const index = segments.index ? new TextDecoder().decode(segments.index) : null;
@@ -37378,7 +37269,7 @@ async function sendMeshSegments(socket, segments) {
     await sendMessage(socket, envelope, segmentSize);
     let sent = envelope.length;
     for (let i = 0; i < segments.binaries.length; i++) {
-        for (const segment of (0,_cocreate_utils_segments__WEBPACK_IMPORTED_MODULE_1__/* .createSegments */ .Xw)(segments.binaries[i], segmentSize, { id: binaryIds[i] })) {
+        for (const segment of (0,_cocreate_utils_segments__WEBPACK_IMPORTED_MODULE_0__/* .createSegments */ .Xw)(segments.binaries[i], segmentSize, { id: binaryIds[i] })) {
             await sendMessage(socket, segment, segmentSize);
             sent += segment.byteLength;
         }
@@ -37388,7 +37279,7 @@ async function sendMeshSegments(socket, segments) {
 
 /** Receive Cluster WebSocket messages through Utils' transport-independent assembler. */
 function receiveMeshSegment(state, data, isBinary) {
-    state.segmentAssembler ||= new _cocreate_utils_segments__WEBPACK_IMPORTED_MODULE_1__/* .SegmentAssembler */ .Qz();
+    state.segmentAssembler ||= new _cocreate_utils_segments__WEBPACK_IMPORTED_MODULE_0__/* .SegmentAssembler */ .Qz();
     if (isBinary) {
         const complete = state.segmentAssembler.push(data);
         return complete?.legacy ? complete : toCoSONSegments(complete);
@@ -37435,9 +37326,8 @@ function clearMeshSegments(state) {
 /* harmony import */ var node_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9316);
 /* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(965);
 /* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6564);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3458);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(8038);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3458);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(8038);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -37455,7 +37345,6 @@ function clearMeshSegments(state) {
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
  ********************************************************************************/
-
 
 
 
@@ -37521,23 +37410,17 @@ function shutdownWorker(reason) {
 }
 
 /**
- * Loads state configuration using @cocreate/config and queries database overrides
+ * Loads state configuration using the server Config API and queries database overrides
  * for 'state' or 'stateManager' configurations.
  * 
  * @returns {Promise<Object>} Resolved state configuration object
  */
 async function loadStateConfig() {
-    const sysConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].get('stateManager') || await _cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].get('state');
+    const sysConfig = await server.config.get('stateManager') || await server.config.get('state');
 
     let dbConfig = null;
     if (server && server.organizationId) {
-        dbConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].query({
-            type: 'state',
-            organizationId: server.organizationId,
-            server: server.host,
-            cluster: server.cluster_id,
-            worker: server.workerId
-        }, server.db);
+        dbConfig = await server.config.query('state');
     }
 
     const resolved = {
@@ -37546,8 +37429,8 @@ async function loadStateConfig() {
         meshCloseDelayMs: 1500,
         enabled: true
     };
-    if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .dotNotationToObject */ .O)(sysConfig, resolved);
-    if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .dotNotationToObject */ .O)(dbConfig, resolved);
+    if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(sysConfig, resolved);
+    if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(dbConfig, resolved);
     for (const key of Object.keys(stateConfig)) delete stateConfig[key];
     Object.assign(stateConfig, resolved);
 
@@ -37634,7 +37517,7 @@ function setupSignalHandlers() {
  */
 function getServerObject(data = {}) {
     return {
-        method: 'db.object.update',
+        execute: 'db.object.update',
         array: 'servers',
         object: {
             uuid: server.documentUuid ?? server.id,
@@ -37666,15 +37549,15 @@ async function persistLifecycle(payload, attempts = 5) {
 
             if (!errors.length) {
                 if (response?.success && payload.broadcast && typeof server.send === 'function') {
-                    void Promise.resolve().then(() => server.send({ ...response, method: 'db.object.update' }))
+                    void Promise.resolve().then(() => server.send({ ...response, execute: 'db.object.update' }))
                         .catch(error => console.error('[@cocreate/cluster] Unable to broadcast server state:', error.message));
                 }
                 if (server.manager?.organizationId) {
                     try {
                         const { uuid, ...object } = payload.object;
                         await server.manager.send({
-                            ...payload, method: 'db.object.update', object,
-                            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverQuery */ .a)(server.id), limit: 1 }
+                            ...payload, execute: 'db.object.update', object,
+                            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(server.id), limit: 1 }
                         }, { timeoutMs: 3000 });
                     }
                     catch { console.error('[@cocreate/cluster] Unable to mirror server state to its manager.'); }
@@ -37706,9 +37589,9 @@ async function persistLifecycle(payload, attempts = 5) {
 async function save(overrideStatus) {
     if (server?.db) {
         const current = await server.db.execute({
-            method: 'db.object.read',
+            execute: 'db.object.read',
             array: 'servers',
-            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverQuery */ .a)(server.id), limit: 1 },
+            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(server.id), limit: 1 },
             organizationId: server.organizationId,
             host: server.host
         });
@@ -37811,7 +37694,7 @@ async function cordon(value = true, internalCall = false) {
             server.restoreEdgeListeners();
         }
         if (server.send) {
-            server.send({ method: 'worker_state_change', isCordoned: isCordon });
+            server.send({ execute: 'worker_state_change', isCordoned: isCordon });
         }
     } else {
         evaluatePrimaryFallback();
@@ -37869,7 +37752,7 @@ async function shed(arg, internalCall = false) {
     }
 
     if (!server.isPrimary && server.send) {
-        server.send({ method: 'worker_state_change', isShedding: server?.state?.isShedding });
+        server.send({ execute: 'worker_state_change', isShedding: server?.state?.isShedding });
     }
 
     if (server.isPrimary && !internalCall) {
@@ -37912,7 +37795,7 @@ async function drain(value = true, internalCall = false) {
     }
 
     if (!server.isPrimary && server.send) {
-        server.send({ method: 'worker_state_change', isDraining: server?.state?.isDraining });
+        server.send({ execute: 'worker_state_change', isDraining: server?.state?.isDraining });
     }
 
     if (server.isPrimary && !internalCall) {
@@ -37931,7 +37814,7 @@ async function proxy(value = true, internalCall = false) {
     if (!server?.state || server.state.isProxying === isProxying) return;
     server.state.isProxying = isProxying;
     if (!internalCall && server.send) {
-        await server.send({ method: 'proxy', value: isProxying, broadcast: true });
+        await server.send({ execute: 'proxy', value: isProxying, broadcast: true });
     }
 }
 
@@ -37944,7 +37827,7 @@ async function proxy(value = true, internalCall = false) {
 async function restart(payload = {}, fromEvent = false) {
     if (!fromEvent) {
         const sendPayload = (payload && typeof payload === 'object') ? payload : {};
-        sendPayload.method = 'restart';
+        sendPayload.execute = 'restart';
         if (server.send) server.send(sendPayload);
         return;
     }
@@ -37972,7 +37855,7 @@ async function restart(payload = {}, fromEvent = false) {
 function reboot(payload = {}, fromEvent = false) {
     if (!fromEvent) {
         const sendPayload = (payload && typeof payload === 'object') ? payload : {};
-        sendPayload.method = 'reboot';
+        sendPayload.execute = 'reboot';
         if (!server.isPrimary) sendPayload.primary = true;
         if (server.send) server.send(sendPayload);
         return;
@@ -37984,7 +37867,7 @@ function reboot(payload = {}, fromEvent = false) {
     if (server.state) server.state.status = 'REBOOTING';
     
     if (server.cluster) {
-        server.cluster.send({ method: 'mesh.node_status_update', server_id: server.id, status: 'REBOOTING' });
+        server.cluster.send({ execute: 'mesh.node_status_update', server_id: server.id, status: 'REBOOTING' });
     }
     save();
 
@@ -38008,7 +37891,7 @@ function reboot(payload = {}, fromEvent = false) {
 function shutdown(payload = {}, fromEvent = false) {
     if (!fromEvent) {
         const sendPayload = (payload && typeof payload === 'object') ? payload : {};
-        sendPayload.method = 'shutdown';
+        sendPayload.execute = 'shutdown';
         if (!server.isPrimary) sendPayload.primary = true;
         if (server.send) server.send(sendPayload);
         return;
@@ -38063,7 +37946,7 @@ async function triggerGlobalShutdown(reason, completionCallback) {
     // Step 2: Notify mesh cluster
     if (server.cluster) {
         server.cluster.send({
-            method: 'mesh.node_status_update',
+            execute: 'mesh.node_status_update',
             server_id: server.id,
             status: (server.state?.status || 'STOPPED').toLowerCase(),
             reason: reason
@@ -38112,7 +37995,7 @@ async function triggerGlobalShutdown(reason, completionCallback) {
 
     // Step 4: Command worker processes to shut down
     if (server.send) {
-        server.send({ method: 'shutdown', broadcast: true });
+        server.send({ execute: 'shutdown', broadcast: true });
     }
     
     if (server.workers && server.workers.size === 0) {
@@ -38266,8 +38149,6 @@ async function init(serverInstance) {
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3458);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8038);
 /* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8299);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(9683);
-
 
 
 
@@ -38447,18 +38328,12 @@ async function inspectOrganizationAffinity(server, socket, config = server.tcp) 
 
 function resolveTcpConfig(server, staticConfig) {
     const config = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(structuredClone(staticConfig), { ...DEFAULT_TCP_CONFIG });
-    return _cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].query({
-        type: 'tcp',
-        organizationId: server.organizationId,
-        server: server.host,
-        cluster: server.cluster_id,
-        worker: server.workerId
-    }, server.db).then(dynamic => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(dynamic || {}, config));
+    return server.config.query('tcp').then(dynamic => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(dynamic || {}, config));
 }
 
 async function loadPeers(server, filter) {
     const response = await server.db.execute({
-        method: 'db.object.read',
+        execute: 'db.object.read',
         array: 'servers',
         filter,
         organizationId: server.organizationId,
@@ -38572,7 +38447,7 @@ async function init(server) {
     if (!server) throw new TypeError('TCP.init requires a server instance.');
     if (server.isPrimary) throw new Error('TCP listeners can only be initialized in worker processes.');
 
-    const staticConfig = _cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].get('tcp') || {};
+    const staticConfig = server.config.get('tcp') || {};
     server.tcp = {
         config: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(staticConfig, { ...DEFAULT_TCP_CONFIG }),
         affinity: staticConfig.affinity ?? null,
@@ -38596,7 +38471,7 @@ async function init(server) {
         if (!listening && server.tcp.reportedListening === undefined) return;
         server.tcp.reportedListening = listening;
         if (process.connected && server.send) {
-            Promise.resolve(server.send({ method: 'worker.listening', state: listening }))
+            Promise.resolve(server.send({ execute: 'worker.listening', state: listening }))
                 .catch(error => console.error('[@cocreate/cluster] Failed to report worker listener state:', error.message));
         }
     };
@@ -38875,7 +38750,7 @@ class Workers extends Map {
             stop();
             return;
         }
-        this.server.send({ method: 'shutdown', primary: false, worker: workerId, server: this.server.id })
+        this.server.send({ execute: 'shutdown', primary: false, worker: workerId, server: this.server.id })
             .catch(stop);
     }
 
@@ -38956,6 +38831,7 @@ class Workers extends Map {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Jq: () => (/* binding */ queryForServer),
 /* harmony export */   ZZ: () => (/* binding */ registerAdapter)
 /* harmony export */ });
 /* unused harmony exports get, set, del, remove, has, clear, prompt, request, query, delete */
@@ -38971,7 +38847,6 @@ class Workers extends Map {
 
 // Global in-memory key-value state store for runtime configuration settings
 let configMemory = {};
-
 // Cache stores for loaded local and global configuration files
 let localConfigCache = {};
 let globalConfigCache = {};
@@ -39309,18 +39184,16 @@ async function prompt(items, env = true, globalSetting = true, configPath = 'CoC
 
 const request = prompt;
 
-/**
- * Helper to check if a document's target key matches a runtime target scope ID.
- * 
- * @param {string|Array<string>} [docTarget] - Target scope defined on the micro-config document
- * @param {string} [currentTargetId] - Active scope ID of the requesting server/worker/cluster
- * @returns {boolean} True if scope matches
- */
-function isTargetMatch(docTarget, currentTargetId) {
-    if (!docTarget || docTarget === "default" || docTarget === "*") return true;
-    if (!currentTargetId) return true;
-    if (Array.isArray(docTarget)) return docTarget.includes(currentTargetId);
-    return docTarget === currentTargetId;
+const isWildcard = value => value === undefined || value === null || value === "default" || value === "*";
+
+function targetRank(docTarget, currentTargetIds = []) {
+    if (isWildcard(docTarget)) return 0;
+    const targets = Array.isArray(docTarget) ? docTarget : [docTarget];
+    if (targets.some(isWildcard)) return 0;
+    const targetIndex = currentTargetIds.findIndex(id => targets.includes(id));
+    if (targetIndex < 0) return -1;
+    // Earlier IDs are canonical (for example server.id); later IDs are aliases.
+    return Math.max(1, currentTargetIds.length - targetIndex);
 }
 
 /**
@@ -39339,9 +39212,9 @@ function mergeConfigs(docs = [], scope = {}) {
     for (const doc of docs) {
         if (!doc || doc.enabled === false) continue;
 
-        const matchesCluster = isTargetMatch(doc.cluster, scope.cluster);
-        const matchesServer = isTargetMatch(doc.server, scope.server);
-        const matchesWorker = isTargetMatch(doc.worker, scope.worker);
+        const matchesCluster = targetRank(doc.cluster, scope.cluster) >= 0;
+        const matchesServer = targetRank(doc.server, scope.server) >= 0;
+        const matchesWorker = targetRank(doc.worker, scope.worker) >= 0;
 
         if (matchesCluster && matchesServer && matchesWorker && doc.config) {
             (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(doc.config, consolidated);
@@ -39351,55 +39224,55 @@ function mergeConfigs(docs = [], scope = {}) {
     return consolidated;
 }
 
+function configSpecificity(doc, scope) {
+    const cluster = targetRank(doc.cluster, scope.cluster);
+    const server = targetRank(doc.server, scope.server);
+    const worker = targetRank(doc.worker, scope.worker);
+    if (cluster < 0 || server < 0 || worker < 0) return -1;
+    return cluster * 2 + server * 8 + worker * 32;
+}
+
 /**
- * Asynchronously queries the `configs` array via CoCreateDB (`db.object.read`)
- * matching the target runtime scope (`cluster`, `server`, `worker`) and merges them into an operational object.
+ * Loads enabled config records for a type from the initialized server's database,
+ * matching wildcard and current cluster, server and worker scopes.
  * 
- * @param {Object} [options={}] - Query filters and runtime scope targets; type may be a string or array
- * @param {Object} [db] - Initialized database interface
+ * @param {string} type - Config record type to resolve
  * @returns {Promise<Object>} Consolidated runtime configuration state
  */
-async function query(options = {}, db) {
-    const { cluster, server, worker, type, enabled = true } = options;
-    const organizationId = options.organizationId || get('organizationId');
+async function query(type) {
+    return queryForServer(type, null);
+}
 
-    const queryFilter = { enabled };
-    if (type) queryFilter.type = Array.isArray(type) ? { $in: type } : type;
+/** @private Bind a query to one composed server context. */
+async function queryForServer(type, serverContext) {
+    if (typeof type !== 'string' || !type.trim()) return {};
+    type = type.trim();
 
-    const scopeConditions = [];
-    if (cluster) {
-        scopeConditions.push({ cluster: { $in: [cluster, "default", "*"] } }, { cluster: { $exists: false } });
-    }
-    if (server) {
-        scopeConditions.push({ server: { $in: [server, "default", "*"] } }, { server: { $exists: false } });
-    }
-    if (worker) {
-        scopeConditions.push({ worker: { $in: [worker, "default", "*"] } }, { worker: { $exists: false } });
-    }
+    const db = serverContext?.db;
+    const organizationId = serverContext?.organizationId || serverContext?.uuid;
+    const cluster = serverContext?.cluster_id ? [serverContext.cluster_id] : [];
+    const server = [serverContext?.id, serverContext?.host].filter(Boolean);
+    const worker = serverContext?.workerId == null ? [] : [serverContext.workerId];
+    const scope = { cluster, server, worker };
 
-    if (scopeConditions.length > 0) {
-        queryFilter.$or = scopeConditions;
-    }
+    const execute = db?.execute ?? db?.send;
+    if (!organizationId || typeof execute !== 'function') return {};
 
     const request = {
-        method: "db.object.read",
+        execute: "db.object.read",
         array: "configs",
         organizationId,
         filter: {
-            query: queryFilter,
-            // Later config records overwrite earlier ones during the merge.
+            query: { enabled: true, type },
             sort: [{ key: "_id", direction: "asc" }]
         }
     };
 
-    const execute = db?.execute ?? db?.send;
-    if (typeof execute === "function") {
-        const response = await execute.call(db, request);
-        const docs = response?.data || response?.object || [];
-        return mergeConfigs(docs, { cluster, server, worker });
-    }
-
-    return {};
+    const response = await execute.call(db, request);
+    const docs = (response?.data || response?.object || [])
+        .filter(doc => configSpecificity(doc, scope) >= 0)
+        .sort((a, b) => configSpecificity(a, scope) - configSpecificity(b, scope));
+    return mergeConfigs(docs, scope);
 }
 
 // Bind configuration API methods directly to request/prompt function
@@ -39607,6 +39480,17 @@ async function saveConfig(filePath, content) {
     loadConfig,
     saveConfig
 });
+
+/** Attach a server-bound Config API to a composing server. */
+function init(server) {
+    const api = (...args) => (0,_core_js__WEBPACK_IMPORTED_MODULE_6__/* .configAPI */ .vt)(...args);
+    Object.assign(api, _core_js__WEBPACK_IMPORTED_MODULE_6__/* .configAPI */ .vt);
+    api.query = type => (0,_core_js__WEBPACK_IMPORTED_MODULE_6__/* .queryForServer */ .Jq)(type, server);
+    api.init = init;
+    return api;
+}
+
+_core_js__WEBPACK_IMPORTED_MODULE_6__/* .configAPI */ .vt.init = init;
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_core_js__WEBPACK_IMPORTED_MODULE_6__/* .configAPI */ .vt);
 
@@ -41759,7 +41643,7 @@ async function updateCronJob(job) {
     const { uuid, nextExecutionTime, status, active, serverId, workerId } = job;
     const result = await server.db.execute({
         ...jobScope(job),
-        method: 'db.object.update',
+        execute: 'db.object.update',
         array: 'cron-job',
         object: { uuid, nextExecutionTime, status, active, serverId, workerId }
     });
@@ -41780,7 +41664,7 @@ async function triggerJobAction(job) {
         } else if (typeof job.action === 'string' && job.action) {
             await server.send({
                 ...jobScope(job),
-                method: 'cron.action',
+                execute: 'cron.action',
                 target: job.action,
                 data: job
             });
@@ -41852,7 +41736,7 @@ function scheduleCronJob(object) {
 async function pollScope(scope, isActive) {
     const result = await server.db.execute({
         ...scope,
-        method: 'db.object.read',
+        execute: 'db.object.read',
         array: 'cron-job',
         filter: { query: { active: { $ne: false } }, limit: 0 }
     });
@@ -41964,7 +41848,7 @@ async function addToPlatformDB(organizationId, datetime) {
 
     try {
         await server.db.execute({
-            method: 'db.object.read',
+            execute: 'db.object.read',
             array: 'organizations',
             object: { uuid: organizationId, nextCron: datetime },
             organizationId: server.organizationId
@@ -41986,7 +41870,7 @@ async function findNextCronJob(organizationId) {
 
     try {
         const nextJob = await server.db.execute({
-            method: 'db.object.read',
+            execute: 'db.object.read',
             array: 'cron-job',
             filter: {
                 query: { organizationId },
@@ -43203,9 +43087,9 @@ async function init(server = {}, options = {}) {
         async execute(request, { send = false } = {}) {
             if (!send) return runtime.send(request)
             const { response, ...data } = request ?? {}
-            const result = typeof data.method === 'string' && data.method.startsWith(requestPrefix)
+            const result = typeof data.execute === 'string' && data.execute.startsWith(requestPrefix)
                 ? await runtime.send(data)
-                : { ...data, success: false, error: ['Expected a db.* method'] }
+                : { ...data, success: false, error: ['Expected a db.* execute operation'] }
             if (typeof server.send === 'function') await server.send(result)
             return result
         },
@@ -43278,7 +43162,7 @@ class DB {
     listen() {
         if (typeof this.#server.on !== 'function' || this.#requestListener) return
         this.#requestListener = request => {
-            if (typeof request?.method !== 'string' || !request.method.startsWith(requestPrefix) ||
+            if (typeof request?.execute !== 'string' || !request.execute.startsWith(requestPrefix) ||
                 request.response === true || typeof request.success === 'boolean') return request
             return this.send(request)
         }
@@ -43335,7 +43219,7 @@ class DB {
         if (record && JSON.stringify(record.roots) !== JSON.stringify(organization.roots)) {
             const platformOrganization = await this.#getOrganization(this.#platformOrganizationUuid)
             const updated = await this.trees.executeRequest(platformOrganization, {
-                method: 'object.update', organizationId: platformOrganization.uuid,
+                execute: 'object.update', organizationId: platformOrganization.uuid,
                 ...this.#platformScope(), array: 'organizations',
                 object: { uuid, roots: organization.roots }
             })
@@ -43351,7 +43235,7 @@ class DB {
             ? { host: { $elemMatch: { name: { $regex: hostnamePattern, $options: 'i' } } } }
             : { uuid }
         const result = await this.trees.executeRequest(platform, {
-            method: 'object.read', organizationId: platform.uuid,
+            execute: 'object.read', organizationId: platform.uuid,
             ...this.#platformScope(), array: 'organizations',
             filter: { query, limit: 1 }
         })
@@ -43372,7 +43256,7 @@ class DB {
         const { roots, uuid } = entry
         if (!roots.object || !roots.array) return []
         const response = await this.trees.executeRequest(entry, {
-            method: 'object.read', organizationId: uuid,
+            execute: 'object.read', organizationId: uuid,
             database: uuid, array: 'apis', object: [],
             filter: { query: { type: 'persistence', enabled: true } }
         })
@@ -43465,11 +43349,11 @@ class DB {
                 const target = host ? ` for host "${host}"` : ''
                 throw new Error(`Unable to resolve storage and database${target}; provide them explicitly or configure the organization host mapping`)
             }
-            const method = request.method
-            if (typeof method !== 'string' || !method.startsWith(requestPrefix))
+            const execute = request.execute
+            if (typeof execute !== 'string' || !execute.startsWith(requestPrefix))
                 return await this.trees.executeRequest(entry, request)
-            const result = await this.trees.executeRequest(entry, { ...request, method: method.slice(requestPrefix.length) })
-            return { ...result, method }
+            const result = await this.trees.executeRequest(entry, { ...request, execute: execute.slice(requestPrefix.length) })
+            return { ...result, execute }
         }
         catch (error) { return { ...request, success: false, error: [error.message],
             errorCode: error.code ?? 'DB_OPERATION_FAILED', retryable: error.retryable === true,
@@ -43922,7 +43806,7 @@ class Trees {
     }
 
     #run(entry, uuid, request) {
-        const root = String(request.method ?? '').split('.')[0]
+        const root = String(request.execute ?? '').split('.')[0]
         return this.#executeTree(entry, { operation: 'execute', uuid, config: this.#treeConfiguration(entry, uuid, root), request })
     }
 
@@ -43959,19 +43843,19 @@ class Trees {
                         config: this.#treeConfiguration(entry, primary, root), root, name: ref.name })
                     if (leaf) leaves = [leaf]
                     else {
-                        const found = await this.#run(entry, primary, { method: `${root}.read`, [root]: { name: ref.name } })
+                        const found = await this.#run(entry, primary, { execute: `${root}.read`, [root]: { name: ref.name } })
                         if (!found.success) throw new Error(found.error.join(', '))
                         leaves = found[root]
                     }
                 } else if (!ref) {
                     const resident = await this.#executeTree(entry, { operation: 'listRoots', uuid: primary,
                         config: this.#treeConfiguration(entry, primary, root), root })
-                    const found = await this.#run(entry, primary, { method: `${root}.read`, filter: { query: {}, limit: 0 } })
+                    const found = await this.#run(entry, primary, { execute: `${root}.read`, filter: { query: {}, limit: 0 } })
                     if (!found.success) throw new Error(found.error.join(', '))
                     leaves = [...new Map([...resident, ...found[root]].map(leaf => [leaf.uuid, leaf])).values()]
                 }
                 if (!leaves.length && ref?.uuid) {
-                    const found = await this.#run(entry, primary, { method: `${root}.read`, [root]: { uuid: ref.uuid } })
+                    const found = await this.#run(entry, primary, { execute: `${root}.read`, [root]: { uuid: ref.uuid } })
                     if (!found.success) throw new Error(found.error.join(', '))
                     leaves = found[root]
                 }
@@ -43980,7 +43864,7 @@ class Trees {
                     let pending = entry.resolving.get(key)
                     if (!pending) {
                         pending = (async () => {
-                            const result = await this.#run(entry, primary, { method: `${root}.create`, [root]: { name: ref.name } })
+                            const result = await this.#run(entry, primary, { execute: `${root}.create`, [root]: { name: ref.name } })
                             if (!result.success) throw new Error(result.error.join(', '))
                             return result[root]
                         })()
@@ -44002,7 +43886,7 @@ class Trees {
             entries.push({ rootName, primary })
             const resident = await this.#executeTree(entry, { operation: 'listRoots', uuid: primary,
                 config: this.#treeConfiguration(entry, primary, rootName), root: rootName })
-            const result = await this.#run(entry, primary, { method: `${rootName}.read`, filter: { query: {}, limit: 0 } })
+            const result = await this.#run(entry, primary, { execute: `${rootName}.read`, filter: { query: {}, limit: 0 } })
             if (!result.success) throw new Error(result.error.join(', '))
             const rootUuid = entry.roots[rootName].uuid
             const children = Object.entries(entry.roots).filter(([, root]) => root.parent === rootUuid)
@@ -44015,7 +43899,7 @@ class Trees {
     }
 
     async executeRequest(entry, payload = {}) {
-        const [target, operation] = String(payload.method ?? '').split('.')
+        const [target, operation] = String(payload.execute ?? '').split('.')
         const filter = payload.filter?.isFilter === false ? undefined : payload.filter
         const start = filter?.startingIndex ?? filter?.index ?? 0
         const limit = filter ? filter.limit ?? 50 : 0
@@ -44026,7 +43910,7 @@ class Trees {
         const reserved = []
         try {
             if (entry.closed) throw new Error('Organization Trees are closed')
-            if (!['create', 'read', 'update', 'delete'].includes(operation)) throw new Error(`Unsupported CRUD method: ${payload.method}`)
+            if (!['create', 'read', 'update', 'delete'].includes(operation)) throw new Error(`Unsupported CRUD operation: ${payload.execute}`)
             if (filter && (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(limit) || limit < 0)) throw new Error('invalid pagination')
             if (operation === 'create' && filter) throw new Error('Filters are not supported for create')
             if (operation === 'create' || payload.upsert) {
@@ -44051,7 +43935,7 @@ class Trees {
                 const primary = primaries[0]
                 const children = Object.values(entry.roots).some(root => root.parent === entry.roots[target].uuid)
                 if (operation === 'delete' && children) {
-                    const selected = await this.#run(entry, primary, { ...payload, method: `${target}.read` })
+                    const selected = await this.#run(entry, primary, { ...payload, execute: `${target}.read` })
                     if (!selected.success) return selected
                     for (const leaf of selected[target]) await this.#assertRemovable(entry, leaf)
                     response = await this.#run(entry, primary, { ...payload, filter: undefined, [target]: selected[target].map(({ uuid }) => ({ uuid })) })
@@ -44063,7 +43947,7 @@ class Trees {
                 if (!filter && !inputs.length) return empty()
                 const selected = []
                 const results = await Promise.all(primaries.map(id => this.#run(entry, id, { ...payload,
-                    method: `${target}.read`, filter: { ...filter, startingIndex: 0, index: 0, limit: 0 } })))
+                    execute: `${target}.read`, filter: { ...filter, startingIndex: 0, index: 0, limit: 0 } })))
                 for (const result of results) {
                     if (!result.success) return result
                     selected.push(...result[target])
@@ -44101,7 +43985,7 @@ class Trees {
         if (!root) return
         const children = Object.entries(entry.roots).filter(([, child]) => child.parent === root.uuid)
         for (const [name] of children) {
-            const result = await this.#run(entry, leaf.uuid, { method: `${name}.read`, filter: { query: {}, limit: 0 } })
+            const result = await this.#run(entry, leaf.uuid, { execute: `${name}.read`, filter: { query: {}, limit: 0 } })
             if (!result.success) throw new Error(result.error.join(', '))
             if (result[name].length) throw new Error('Cannot delete a root that still has child leaves')
         }
@@ -45334,7 +45218,7 @@ async function execute(request = {}) {
     const response = { ...request }
     delete response.awareness
     const awareness = new Set()
-    const [root, operation] = String(request.method ?? '').split('.')
+    const [root, operation] = String(request.execute ?? '').split('.')
     const activity = tree.operation()
     const output = []
     if (root) response[root] = output
@@ -45352,7 +45236,7 @@ async function execute(request = {}) {
     })
 
     try {
-        if (!root || !methods.has(operation)) throw new Error(`Unsupported CRUD method: ${request.method}`)
+        if (!root || !methods.has(operation)) throw new Error(`Unsupported CRUD operation: ${request.execute}`)
         const values = inputs(request[root], root)
         const filter = request.filter?.isFilter === false ? undefined : request.filter
         if (operation === 'create' && filter) throw new Error('Filters are not supported for create')
@@ -45486,7 +45370,7 @@ async function find(tree, { root, request, scope, uuid, query = {}, predicates, 
     if (!scope || scope.missing) return 0
     const predicate = predicates?.length ? { $and: predicates } : query
     const plan = await tree.planner(scope, predicate, filter)
-    plan.mutating = !request.method.endsWith('.read')
+    plan.mutating = !request.execute.endsWith('.read')
     plan.countMatches = countMatches
     for await (const leaf of tree.getLeaves(plan, activity)) {
         await visit(leaf)
@@ -45669,8 +45553,8 @@ class Tree {
 
     /** Resolve the index-bearing branch for the configured root in a CRUD payload. */
     #getPrimaryBranch(payload = {}) {
-        const target = String(payload.method ?? '').split('.')[0]
-        if (!target) throw new Error('A CRUD method is required to resolve the primary branch')
+        const target = String(payload.execute ?? '').split('.')[0]
+        if (!target) throw new Error('A CRUD execute operation is required to resolve the primary branch')
         if (!Object.hasOwn(this.#database.config.roots, target)) throw new Error(`Root is not configured: ${target}`)
         return { target, parent: { uuid: this.uuid }, missing: false, fields: this.#manager.getRootBranchRefs() }
     }
@@ -46311,6 +46195,7 @@ const browserGlobalOperators = new Map(
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   H8: () => (/* binding */ resolveExecution),
 /* harmony export */   KY: () => (/* binding */ registerASTGlobals),
 /* harmony export */   mv: () => (/* binding */ evaluateAsync)
 /* harmony export */ });
@@ -46349,6 +46234,205 @@ function registerASTGlobals(globals) {
     }
 }
 
+function resolveExecute(payload) {
+    return payload?.execute;
+}
+
+function resolveExecution(payload) {
+    return resolveExecute(payload);
+}
+
+function resolvePayloadData(payload, execute) {
+    if (!payload || typeof payload !== "object") return undefined;
+    const dataKey = typeof execute === "string" ? execute.split(".")[0] : undefined;
+    return (dataKey && payload[dataKey]) || payload.data;
+}
+
+function normalizeEvaluationOptions(options = {}) {
+    const originalSandbox = options.sandbox;
+    const payload = options.payload;
+    const execute = resolveExecute(payload);
+    const data = resolvePayloadData(payload, execute);
+
+    const scope = originalSandbox instanceof Map
+        ? new Map()
+        : Object.create(null);
+    // Sandbox roots are additive; payload, data, and registered service roots own collisions.
+    const setRoot = (key, value) => originalSandbox instanceof Map
+        ? scope.set(key, value)
+        : scope[key] = value;
+    const addRoots = (value) => {
+        if (!value || typeof value !== "object" || Array.isArray(value)) return;
+        const entries = value instanceof Map ? value.entries() : Object.entries(value);
+        for (const [key, entry] of entries) {
+            if (!(key in baseSandboxScope)) setRoot(key, entry);
+        }
+    };
+
+    addRoots(originalSandbox);
+    addRoots(payload);
+    if (data !== payload) addRoots(data);
+    const serverRoots = createServerEvaluationRoots(payload || {});
+    for (const [key, value] of Object.entries(serverRoots)) setRoot(key, value);
+
+    setRoot("payload", payload);
+    setRoot("$payload", payload);
+    setRoot("data", data);
+    setRoot("$data", data);
+    setRoot("execute", execute);
+    setRoot("$execute", execute);
+
+    return { ...options, sandbox: scope };
+}
+
+function tenantService(target, organizationId, host) {
+    if (!target) return undefined;
+    return new Proxy(target, {
+        get(targetObject, property) {
+            const original = targetObject[property];
+            if (typeof original !== "function") return original;
+            return function (...args) {
+                const request = args[0] && typeof args[0] === "object"
+                    ? { ...args[0] }
+                    : {};
+                request.organizationId = organizationId ?? request.organizationId;
+                request.host = host ?? request.host;
+                if (args.length) args[0] = request;
+                else args.push(request);
+                return Reflect.apply(original, targetObject, args);
+            };
+        }
+    });
+}
+
+function createServerEvaluationRoots(payload = {}) {
+    const server = baseSandboxScope.$server;
+    if (!server || typeof server !== "object") return {};
+
+    const organizationId = payload.organizationId;
+    const host = payload.host;
+    const db = tenantService({ execute: request => server.db.execute(request) }, organizationId, host);
+    const socket = tenantService({ send: request => server.send(request) }, organizationId, host);
+    const context = {
+        payload,
+        event: payload.event,
+        request: payload.request,
+        response: payload.response,
+        header: payload.request?.headers ?? payload.header ?? {},
+        searchParams: payload.searchParams,
+        key: payload.key,
+        config: payload.config,
+        organization: payload.organization,
+        organizationId,
+        host,
+        db,
+        socket
+    };
+    const api = server.api?.send
+        ? { send: request => server.api.send(request, context) }
+        : undefined;
+
+    return {
+        server,
+        $server: server,
+        organizationId,
+        host,
+        db,
+        $db: db,
+        crud: { send: db?.execute },
+        $crud: { send: db?.execute },
+        socket,
+        $socket: socket,
+        api,
+        $api: api,
+        kms: server.kms ?? baseSandboxScope.$kms,
+        $kms: server.kms ?? baseSandboxScope.$kms,
+        fetch: (...args) => globalThis.fetch(...args),
+        URL: globalThis.URL,
+        request: payload.request,
+        response: payload.response,
+        header: payload.request?.headers ?? payload.header ?? {},
+        searchParams: payload.searchParams,
+        key: payload.key,
+        config: payload.config,
+        $payload: payload,
+        $data: resolvePayloadData(payload, resolveExecute(payload)),
+        $event: payload.event,
+        $request: payload.request,
+        $response: payload.response,
+        $header: payload.request?.headers ?? payload.header ?? {},
+        $searchParams: payload.searchParams,
+        $key: payload.key,
+        $config: payload.config,
+        $organizationId: organizationId,
+        $host: host
+    };
+}
+
+function isWorkflowDefinition(options) {
+    const definition = options?.executeAST;
+    const execute = resolveExecute(options?.payload);
+    return Boolean(
+        definition && typeof definition === "object" &&
+        typeof definition.name === "string" &&
+        definition.actions && typeof definition.actions === "object" &&
+        typeof execute === "string" && execute.startsWith("workflow.")
+    );
+}
+
+async function executeWorkflowDefinition(definition, payload) {
+    const organizationId = payload.organizationId;
+    const host = payload.host;
+    const server = baseSandboxScope.$server;
+
+    const workflow = {
+        ...definition,
+        async execute(request = {}, { throwOnError = true } = {}) {
+            const child = { ...request, organizationId, host };
+            for (const field of ["socketId", "clientId", "uuid", "frameId",
+                "broadcast", "broadcastClient", "broadcastSender", "subscription", "subscriptionKeys",
+                "server", "worker", "cluster", "primary", "serverId", "workerId", "clusterId", "response"]) {
+                delete child[field];
+            }
+            const result = await server.workflow.execute(child, { send: false });
+            if (throwOnError && result.error?.length) {
+                throw Object.assign(new Error("Child workflow failed."), { errors: result.error });
+            }
+            return result;
+        }
+    };
+
+    const origin = server.socket?.sockets?.get(payload.socketId);
+    const clientInfo = origin?.organizationId === organizationId && origin?.userId === payload.userId
+        ? structuredClone(origin.clientInfo) : undefined;
+    const roots = {
+        workflow,
+        $workflow: workflow,
+        clientInfo,
+        $clientInfo: clientInfo,
+        actions: Array.isArray(definition.actions) ? [] : {}
+    };
+    const results = roots.actions;
+    const steps = Array.isArray(definition.actions)
+        ? definition.actions
+        : Object.entries(definition.actions).map(([name, action]) => ({ [name]: action }));
+
+    for (const [index, step] of steps.entries()) {
+        const result = await executeAsync(normalizeEvaluationOptions({
+            executeAST: step,
+            payload,
+            sandbox: roots
+        }));
+        if (Array.isArray(results)) results[index] = result;
+        else if (result && typeof result === "object") {
+            Object.assign(results, result);
+            Object.assign(roots, result);
+        }
+    }
+
+    return payload;
+}
+
 // Private signals unwind nested expressions until their owning loop or entry point.
 class ASTControl {
     constructor(type, value) {
@@ -46365,7 +46449,7 @@ function finishControl(control) {
 
 function evaluateSync(options = {}) {
     try {
-        return executeSync(options);
+        return executeSync(normalizeEvaluationOptions(options));
     } catch (control) {
         return finishControl(control);
     }
@@ -46373,7 +46457,10 @@ function evaluateSync(options = {}) {
 
 async function evaluateAsync(options = {}) {
     try {
-        return await executeAsync(options);
+        if (isWorkflowDefinition(options)) {
+            return await executeWorkflowDefinition(options.executeAST, options.payload);
+        }
+        return await executeAsync(normalizeEvaluationOptions(options));
     } catch (control) {
         return finishControl(control);
     }
@@ -47375,8 +47462,8 @@ async function resolveInlinePlaceholdersAsync(str, { sandbox, node, registry, se
     return result;
 }
 
-async function evaluateAST({ node, executeAST, sandbox = {} } = {}) {
-    return await evaluateAsync({ node, executeAST, sandbox });
+async function evaluateAST({ node, executeAST, payload, sandbox = {} } = {}) {
+    return await evaluateAsync({ node, executeAST, payload, sandbox });
 }
 
 ;(0,_operators_js__WEBPACK_IMPORTED_MODULE_5__/* .setEvaluators */ .rp)(evaluateSync, evaluateAsync);
@@ -48235,6 +48322,8 @@ async function processOperatorsAsync(element, value, exclude = [], parent, param
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   H8: () => (/* reexport safe */ _index_js__WEBPACK_IMPORTED_MODULE_0__.H8),
+/* harmony export */   Ts: () => (/* binding */ init),
 /* harmony export */   mv: () => (/* binding */ evaluateAsync)
 /* harmony export */ });
 /* unused harmony export evaluateSync */
@@ -48254,6 +48343,21 @@ function evaluateSync(options) {
 async function evaluateAsync(options) {
     return await (0,_index_js__WEBPACK_IMPORTED_MODULE_0__/* .evaluateAsync */ .mv)(options);
 }
+
+/**
+ * Binds the trusted server context as the default `$server` evaluator root.
+ * @param {Object} server - The initialized server context.
+ * @returns {typeof evaluateAsync} The server evaluator.
+ */
+function init(server) {
+    if (!server || typeof server !== "object") {
+        throw new TypeError("Evaluate.init requires a server context object");
+    }
+    ;(0,_index_js__WEBPACK_IMPORTED_MODULE_0__/* .registerASTGlobals */ .KY)({ $server: server });
+    return evaluateAsync;
+}
+
+
 
 /* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (evaluateSync)));
 
@@ -49920,8 +50024,11 @@ function uid(length = 8) {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   H8: () => (/* reexport safe */ _modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__.H8),
+/* harmony export */   Ts: () => (/* reexport safe */ _modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__.Ts),
 /* harmony export */   mv: () => (/* reexport safe */ _modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__.mv)
 /* harmony export */ });
+/* unused harmony import specifier */ var evaluateAsync;
 /* harmony import */ var _modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5638);
 /* harmony import */ var _modules_evaluate_index_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(617);
 /* harmony import */ var _modules_evaluate_operators_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(5096);
@@ -49930,11 +50037,7 @@ function uid(length = 8) {
 
 
 
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__/* .evaluateAsync */ .mv);
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
+/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (evaluateAsync)));
 
 
 /***/ },
@@ -50042,11 +50145,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _cocreate_render_server__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1014);
 /* harmony import */ var _cocreate_sitemap__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7781);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9683);
-/* harmony import */ var _cachePolicy_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(1036);
-/* harmony import */ var _cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3357);
-/* harmony import */ var _cocreate_utils_file__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(4109);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(8038);
+/* harmony import */ var _cachePolicy_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(1036);
+/* harmony import */ var _cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3357);
+/* harmony import */ var _cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4109);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(8038);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -50076,7 +50178,6 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
-
 // Module-level reference injected during boot to prevent ESM circular loops
 let server = null;
 
@@ -50088,7 +50189,7 @@ let fileServerConfig = {
 };
 
 /**
- * Loads file server configuration using @cocreate/config and queries database overrides
+ * Loads file server configuration using the server Config API and queries database overrides
  * for 'fileServer' configurations.
  *
  * @returns {Promise<Object>} Resolved configuration object
@@ -50096,24 +50197,19 @@ let fileServerConfig = {
  * @environment server
  */
 async function loadConfig() {
-    const sysConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].get('fileServer');
+    const sysConfig = await server.config.get('fileServer');
 
     let dbConfig = null;
     if (server && server.organizationId) {
-        dbConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].query({
-            type: 'fileServer',
-            organizationId: server.organizationId,
-            server: server.host,
-            cluster: server.cluster_id
-        });
+        dbConfig = await server.config.query('fileServer');
     }
 
     if (sysConfig) {
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .dotNotationToObject */ .O)(fileServerConfig, sysConfig);
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .dotNotationToObject */ .O)(fileServerConfig, sysConfig);
     }
 
     if (dbConfig) {
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .dotNotationToObject */ .O)(fileServerConfig, dbConfig);
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .dotNotationToObject */ .O)(fileServerConfig, dbConfig);
     }
 
     return fileServerConfig;
@@ -50232,14 +50328,14 @@ async function send(req, res) {
         const { lang, langRegion } = parseLanguage(resolvedPathname, req?.headers);
         const state = req?.headers?.["x-state"] || req?.headers?.state;
 
-        const contentType = file?.["content-type"] || (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_5__/* .getContentType */ .gt)({
+        const contentType = file?.["content-type"] || (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .getContentType */ .gt)({
             value: src, pathname: resolvedPathname, fallback: "text/html"
         });
 
         // 6. Output Normalization and Rendering
         const finalSrc = await normalizeSrc({
             src,
-            contentType: (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_5__/* .getContentType */ .gt)({ contentType }),
+            contentType: (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .getContentType */ .gt)({ contentType }),
             pathname: resolvedPathname,
             file,
             organization,
@@ -50295,7 +50391,7 @@ async function resolveFile({ pathname, hostname, organizationId, db, session, re
     }
 
     const queryData = {
-        method: "db.object.read",
+        execute: "db.object.read",
         host: hostname,
         array: "files",
         organizationId: organizationId,
@@ -50312,13 +50408,13 @@ async function resolveFile({ pathname, hostname, organizationId, db, session, re
     file = result?.object?.[0];
     if (!file) statusCode = 404;
 
-    let cachePolicy = (0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_3__/* .getCachePolicy */ .Nq)(file, { headers: request?.headers, method: request?.method, recursive });
+    let cachePolicy = (0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_2__/* .getCachePolicy */ .Nq)(file, { headers: request?.headers, method: request?.method, recursive });
     if (statusCode === 200 && cachePolicy.policy !== "public") {
         if (!file?.uuid || !session?.userId || session.expires <= Date.now()) {
             statusCode = 403;
         } else if (cachePolicy.policy === "authorize") {
             const authorizationRequest = {
-                method: "db.object.read", host: hostname, array: "files",
+                execute: "db.object.read", host: hostname, array: "files",
                 organizationId: organizationId,
                 filter: { query: { uuid: file.uuid }, limit: 1 }
             };
@@ -50341,7 +50437,7 @@ async function resolveFile({ pathname, hostname, organizationId, db, session, re
     let src = statusCode === 304 ? null : file?.src || "";
     if (statusCode !== 304 && file?.uuid && file.src == null) {
         const result = await activeDb.execute({
-            method: "db.object.read", host: hostname, array: file.array,
+            execute: "db.object.read", host: hostname, array: file.array,
             object: { uuid: file.uuid }, organizationId: organizationId
         });
         const payload = result?.object?.find(item => String(item.uuid) === String(file.uuid));
@@ -50470,19 +50566,19 @@ async function normalizeSrc({ src, contentType, pathname, file, organization, ur
         const cleanedSrc = src.trim();
         const d = parseDataUri(cleanedSrc);
         if (d?.isBase64) {
-            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: d.data, encoding: "base64", format: "bytes" });
+            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: d.data, encoding: "base64", format: "bytes" });
         }
 
         const stripped = cleanedSrc.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
         if (isBase64Only(stripped)) {
-            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: stripped, encoding: "base64", format: "bytes" });
+            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: stripped, encoding: "base64", format: "bytes" });
         }
 
         // Graceful fallback for binary or raw font strings instead of throwing
         try {
-            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: src, encoding: "binary", format: "bytes" });
+            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: src, encoding: "binary", format: "bytes" });
         } catch (_) {
-            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: src, encoding: "utf8", format: "bytes" });
+            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: src, encoding: "utf8", format: "bytes" });
         }
     }
 
@@ -50491,19 +50587,19 @@ async function normalizeSrc({ src, contentType, pathname, file, organization, ur
         const d = parseDataUri(src);
         if (d) {
             if (d.mime === "image/svg+xml") {
-                if (d.isBase64) return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: d.data, encoding: "base64", format: "text" });
+                if (d.isBase64) return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: d.data, encoding: "base64", format: "text" });
                 try {
-                    return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: src, format: "text", fatal: true });
+                    return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: src, format: "text", fatal: true });
                 } catch (_) {
                     return d.data;
                 }
             }
             if (/^(image\/(png|jpe?g|webp|bmp|gif|x-icon|vnd\.microsoft\.icon|ico)|video\/.*|audio\/.*)$/i.test(d.mime)) {
-                if (d.isBase64) return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: d.data, encoding: "base64", format: "bytes" });
+                if (d.isBase64) return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: d.data, encoding: "base64", format: "bytes" });
             }
             if (!d.isBase64) {
                 try {
-                    return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: src, format: "text", fatal: true });
+                    return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: src, format: "text", fatal: true });
                 } catch (_) {
                     return d.data;
                 }
@@ -50520,7 +50616,7 @@ async function normalizeSrc({ src, contentType, pathname, file, organization, ur
             contentType.startsWith("audio/") ||
             contentType === "application/octet-stream"
         ) {
-            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_4__/* .decodeContent */ .K)({ value: src, encoding: "base64", format: "bytes" });
+            return (0,_cocreate_utils_file__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K)({ value: src, encoding: "base64", format: "bytes" });
         }
         return src;
     }
@@ -50592,11 +50688,11 @@ async function sendResponse({ res, src, statusCode, headers, file, organizationI
             if (value !== undefined && value !== null) setHeader(name, value);
         }
 
-        const updated = (0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_3__/* .getLastModified */ .ET)(file);
+        const updated = (0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_2__/* .getLastModified */ .ET)(file);
         if (updated && getHeader("Last-Modified") === undefined) setHeader("Last-Modified", updated);
         const cacheControl = statusCode >= 400
             ? "no-cache, no-store, must-revalidate"
-            : (0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_3__/* .responseCacheControl */ .Re)(cachePolicies?.length ? cachePolicies : [(0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_3__/* .getCachePolicy */ .Nq)(file)]);
+            : (0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_2__/* .responseCacheControl */ .Re)(cachePolicies?.length ? cachePolicies : [(0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_2__/* .getCachePolicy */ .Nq)(file)]);
         setHeader("Cache-Control", cacheControl);
         if (getHeader("Accept-CH") === undefined) {
             setHeader("Accept-CH", "Sec-CH-Prefers-Color-Scheme");
@@ -58498,11 +58594,11 @@ function init(server) {
     const rotationLocks = new Map();
     let closed = false;
 
-    async function crud(input, method, fields = {}) {
+    async function crud(input, execute, fields = {}) {
         if (typeof server.db?.execute !== 'function') throw error('server.db.execute is required for managed key operations.');
         const { organizationId, host } = tenantContext(input, server);
         const response = await server.db.execute({
-            method,
+            execute,
             organizationId,
             host,
             database: 'app',
@@ -58511,7 +58607,7 @@ function init(server) {
         });
         const errors = Array.isArray(response?.error) ? response.error : response?.error ? [response.error] : [];
         if (response?.success === false || errors.length)
-            throw error(errors.map(item => item?.message ?? item).join('; ') || `${method} failed.`);
+            throw error(errors.map(item => item?.message ?? item).join('; ') || `${execute} failed.`);
         return response;
     }
 
@@ -58544,7 +58640,7 @@ function init(server) {
         const { organizationId, host } = tenantContext(input, server);
         await server.authorize.request({
             api: 'kms',
-            method: `kms.${action}`,
+            execute: `kms.${action}`,
             organizationId,
             host,
             key: keyId,
@@ -60365,7 +60461,7 @@ function createClientKeyAccessServer({ webauthn, credentials, keys, authorize } 
     if (typeof authorize !== 'function') throw fail('authorize() is required.');
 
     async function authorizedCredential(context, keyId, credentialID) {
-        await authorize({ api: 'kms', method: 'kms.clientKey.acquire', key: keyId, ...context });
+        await authorize({ api: 'kms', execute: 'kms.clientKey.acquire', key: keyId, ...context });
         const credential = await credentials.get({ credentialID, ...context });
         const revoked = credential?.revoked === true || !!credential?.revoked?.on;
         const deleted = credential?.deleted === true || !!credential?.deleted?.on;
@@ -60677,8 +60773,7 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
 
 /* unused harmony exports loadLogConfig, log, handleIncomingWorkerLog, enqueueLog, save, start, stop, init */
 /* harmony import */ var node_util__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4472);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8038);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8038);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -60696,7 +60791,6 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
  ********************************************************************************/
-
 
 
 
@@ -60723,30 +60817,25 @@ const originalConsole = {
 };
 
 /**
- * Loads system configuration using @cocreate/config and queries database overrides
+ * Loads system configuration using the server Config API and queries database overrides
  * for 'logger' configurations.
  *
  * @returns {Promise<Object>} Resolved logging configuration object
  */
 async function loadLogConfig() {
-    const sysConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_1__["default"].get('logger');
+    const sysConfig = await server.config.get('logger');
 
     let dbConfig = null;
     if (server && server.organizationId) {
-        dbConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_1__["default"].query({
-            type: 'logger',
-            organizationId: server.organizationId,
-            server: server.host,
-            cluster: server.cluster_id
-        });
+        dbConfig = await server.config.query('logger');
     }
 
     if (sysConfig) {
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .dotNotationToObject */ .O)(logConfig, sysConfig);
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(logConfig, sysConfig);
     }
 
     if (dbConfig) {
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .dotNotationToObject */ .O)(logConfig, dbConfig);
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(logConfig, dbConfig);
     }
 
     return logConfig;
@@ -60839,13 +60928,13 @@ function log(level = 'info', message = '', metadata = null) {
         // Worker Process: Relay log entry to Primary Orchestrator over IPC
         if (typeof server?.send === 'function') {
             server.send({
-                method: 'server.log',
+                execute: 'server.log',
                 log: logEntry
             });
         } else if (process.send && process.connected) {
             try {
                 process.send({
-                    method: 'server.log',
+                    execute: 'server.log',
                     log: logEntry
                 });
             } catch (err) {
@@ -60977,6 +61066,7 @@ async function init(serverInstance) {
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
     init
 });
+
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
 /* harmony export */ ]);
@@ -61090,12 +61180,12 @@ async function normalizeAgentCall(server, message, context, options) {
 
     if (typeof server.workflow?.execute === 'function') {
         const workflowRequest = await server.authorize.request({
-            method: 'workflow.mcp',
+            execute: 'workflow.mcp',
             organizationId: context.organizationId,
             host: context.host,
             ...(context.userId && { userId: context.userId }),
             ...(context.apikey && { apikey: context.apikey }),
-            mcp: [{ provider, request: message, callId }]
+            workflow: [{ provider, request: message, callId }]
         }, context.userId);
         normalized = await server.workflow.execute(workflowRequest, { send: false });
     } else {
@@ -61232,7 +61322,7 @@ function init(server, options = {}) {
 
             if (context?.apikey) {
                 await server.authorize.request({
-                    method: 'mcp.connect',
+                    execute: 'mcp.connect',
                     organizationId: context.organizationId,
                     host: context.host,
                     apikey: context.apikey
@@ -61818,7 +61908,7 @@ async function HTML({
                                 fetchedFile = await resolveFile(pathname);
                             } else if (db) {
                                 const data = await db.execute({
-                                    method: "db.object.read",
+                                    execute: "db.object.read",
                                     host,
                                     array: "files",
                                     filter: { query: { pathname } },
@@ -61917,7 +62007,7 @@ async function HTML({
                                     data = dbCache.get(cacheKey);
                                 } else {
                                     data = await db.execute({
-                                        method: "db.object.read",
+                                        execute: "db.object.read",
                                         host,
                                         array,
                                         ...(objectId && { object: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .documentSelector */ .D)(objectId) }),
@@ -62682,7 +62772,7 @@ const socketProtocolMethods = new Set(["connect", "disconnect", "defer", "heartb
 const delay = 1000 + Math.floor(Math.random() * 3000);
 
 function isApplicationMessage(data) {
-    return Boolean((data?.method || data?.endpoint) &&
+    return Boolean((data?.execute || data?.endpoint) &&
         !(data.method && socketProtocolMethods.has(data.method)));
 }
 
@@ -62996,7 +63086,7 @@ const CoCreateSocketClient = {
                     } finally {
                         ;(0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .releaseSocketSegments */ .PB)(socket, complete);
                     }
-                    if (message.method === "defer") {
+                    if (message.execute === "defer") {
                         self.handleDefer(message);
                         return;
                     }
@@ -63005,20 +63095,20 @@ const CoCreateSocketClient = {
                     }
                     // Transport open precedes server authentication and message setup.
                     // Flush requests only after the server confirms it is ready.
-                    if (message.method === "connect") {
+                    if (message.execute === "connect") {
                         self.connected = true;
                         socket.connected = true;
                         socket.__disconnectNotified = false;
                         delete data.currentReconnectDelay;
                         self.checkMessageQueue();
-                    } else if (message.method === "disconnect") {
+                    } else if (message.execute === "disconnect") {
                         socket.connected = false;
                         self.connected = false;
                         socket.__disconnectNotified = true;
                     }
                     message.receiverFrameId = self.frameId;
                     if (message.error) {
-                        console.error(message.method, message.error);
+                        console.error(message.execute, message.error);
                         if (message.serverOrganization === false)
                             self.serverOrganization =
                                 self.serverStorage = false;
@@ -63029,7 +63119,7 @@ const CoCreateSocketClient = {
                     }
 
                     if (
-                        message.method != "connect" &&
+                        message.execute != "connect" &&
                         typeof message == "object"
                     ) {
                         if (isBrowser && message._id) {
@@ -63073,7 +63163,7 @@ const CoCreateSocketClient = {
                         message.clientId === self.clientId &&
                         message.frameId === self.frameId;
                     if (
-                        message.method === "connect" ||
+                        message.execute === "connect" ||
                         !isSender ||
                         message.broadcastSender !== false
                     )
@@ -63092,14 +63182,14 @@ const CoCreateSocketClient = {
  * @environment client
  * @environment server
  */
-        const listeners = this.listeners.get(data.method) || [];
+        const listeners = this.listeners.get(data.execute) || [];
         listeners.forEach((listener) => {
             listener(data);
         });
 
-        if (data.method.includes(".")) {
+        if (data.execute.includes(".")) {
             const listeners =
-                this.listeners.get(data.method.split(".")[0]) || [];
+                this.listeners.get(data.execute.split(".")[0]) || [];
             listeners.forEach((listener) => {
                 listener(data);
             });
@@ -63691,10 +63781,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var node_events__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2849);
 /* harmony import */ var ws__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1276);
 /* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9061);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(8152);
-/* harmony import */ var _cocreate_coson__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(9032);
-/* harmony import */ var _transport_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(2852);
+/* harmony import */ var _cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8152);
+/* harmony import */ var _cocreate_coson__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(9032);
+/* harmony import */ var _transport_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(2852);
 /********************************************************************************
  * Copyright (C) 2023 CoCreate and Contributors.
  *
@@ -63724,7 +63813,6 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
-
 const defaultSocketConfig = { defer: { memory: { on: 85, off: 80 }, duration: 3000 } };
 const socketProtocolMethods = new Set(['connect', 'disconnect', 'defer', 'heartbeat', 'ping', 'pong']);
 
@@ -63738,7 +63826,7 @@ function mergeConfig(target, source) {
 }
 
 function isApplicationMessage(data) {
-    return Boolean((data?.method || data?.endpoint) &&
+    return Boolean((data?.execute || data?.endpoint) &&
         !(data.method && socketProtocolMethods.has(data.method)));
 }
 
@@ -63774,7 +63862,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         this.authenticate = server.authenticate;
         this.authorize = server.authorize;
 
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].prompt({ organizationId: { prompt: "Enter your organizationId: " } });
+        server.config.prompt({ organizationId: { prompt: "Enter your organizationId: " } });
 
         this.wss = new ws__WEBPACK_IMPORTED_MODULE_1__.WebSocketServer({ noServer: true });
 
@@ -63857,16 +63945,10 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 
     static async init(server) {
         const socketConfig = mergeConfig({}, defaultSocketConfig);
-        const systemConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].get('socket');
+        const systemConfig = await server.config.get('socket');
         if (systemConfig) mergeConfig(socketConfig, systemConfig);
         if (server.organizationId) {
-            const databaseConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].query({
-                type: 'socket',
-                organizationId: server.organizationId,
-                server: server.host,
-                cluster: server.cluster_id,
-                worker: server.workerId
-            }, server.db);
+            const databaseConfig = await server.config.query('socket');
             if (databaseConfig) mergeConfig(socketConfig, databaseConfig);
         }
         return new SocketServer(server, socketConfig);
@@ -63986,7 +64068,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
                             );
                         const userStatus = {
                             socket,
-                            method: "userStatus",
+                            execute: "userStatus",
                             host: socket.host,
                             userId: options.userId,
                             clientId: options.clientId,
@@ -64030,7 +64112,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         });
 
         socket.on("close", () => {
-            (0,_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .clearSocketSegments */ .jX)(socket);
+            (0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .clearSocketSegments */ .jX)(socket);
             // Guard: If we are intentionally tearing down, bypass redundant delete cycles
             if (socket.bypassDeleteCascade) {
                 socket.removeAllListeners();
@@ -64040,7 +64122,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         });
 
         socket.on("error", () => {
-            (0,_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .clearSocketSegments */ .jX)(socket);
+            (0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .clearSocketSegments */ .jX)(socket);
             if (socket.bypassDeleteCascade) {
                 socket.removeAllListeners();
                 return;
@@ -64068,7 +64150,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             this.organizations.set(organizationId, organization);
 
             void this.server.db?.execute({
-                method: "db.object.update",
+                execute: "db.object.update",
                 host: socket.host,
                 array: "organizations",
                 object: {
@@ -64125,7 +64207,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 
     setAwareness(socket, references) {
         if (!socket?.organizationId || !socket?.clientId || this.sockets.get(socket.id) !== socket) return;
-        (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_4__/* .addAwareness */ .p2)(this.awareness, socket.organizationId, references, socket.clientId);
+        (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__/* .addAwareness */ .p2)(this.awareness, socket.organizationId, references, socket.clientId);
     }
 
     registerAwareness(data) {
@@ -64143,8 +64225,8 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         const origin = (!data.serverId || data.serverId === this.serverId) &&
             (data.workerId == null || this.workerId == null || String(data.workerId) === String(this.workerId)) &&
             this.sockets.get(data.socketId);
-        const clientIds = /\.(create|update|delete)$/.test(data.method)
-            ? (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_4__/* .getAwareness */ .Af)(this.awareness, data.organizationId, data.awareness) : new Set();
+        const clientIds = /\.(create|update|delete)$/.test(data.execute)
+            ? (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__/* .getAwareness */ .Af)(this.awareness, data.organizationId, data.awareness) : new Set();
         if (origin && origin.organizationId === data.organizationId) clientIds.add(origin.clientId);
         for (const clientId of clientIds) {
             const sockets = [...organization?.clients?.get(clientId)?.values() ?? []];
@@ -64213,7 +64295,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             }
             return clients;
         } catch (error) {
-            console.error("[SocketServer] Error in get method:", error);
+            console.error("[SocketServer] Error in get execute:", error);
             return new Map();
         }
     }
@@ -64236,12 +64318,12 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 
                 if (clientSocketsMap.size === 0) {
                     organization.clients.delete(clientId);
-                    (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_4__/* .removeAwareness */ .UE)(this.awareness, organizationId, clientId);
+                    (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__/* .removeAwareness */ .UE)(this.awareness, organizationId, clientId);
                 }
 
                 if (organization.clients.size === 0) {
                     void this.server.db?.execute({
-                        method: "db.object.update",
+                        execute: "db.object.update",
                         host: socket.host,
                         array: "organizations",
                         object: {
@@ -64323,7 +64405,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         for (const orgId of ids) {
             if (details.propagate && typeof this.server?.send === 'function') {
                 const distributedEvent = {
-                    method: 'organization.evicted',
+                    execute: 'organization.evicted',
                     organizationId: orgId,
                     reason: details.reason || 'evicted',
                     organizationBalance: details.organizationBalance,
@@ -64341,7 +64423,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             const org = this.organizations.get(orgId);
             if (!org) continue;
 
-            (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_4__/* .clearAwareness */ .Zx)(this.awareness, orgId);
+            (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__/* .clearAwareness */ .Zx)(this.awareness, orgId);
 
             console.log(`[@cocreate/socket] Evicting organization instantly (Shedding/Drain): ${orgId}`);
 
@@ -64449,7 +64531,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             });
         } else if (options.propagate === true && typeof this.server?.send === 'function') {
             Promise.resolve(this.server.send({
-                method: 'organization.balance',
+                execute: 'organization.balance',
                 organizationId,
                 organizationBalance: true,
                 balance: data.balance,
@@ -64480,18 +64562,18 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 
     async onMessage(socket, message, isBinary = true) {
         try {
-            const complete = (0,_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .receiveSocketSegment */ .kB)(socket, message, isBinary);
+            const complete = (0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .receiveSocketSegment */ .kB)(socket, message, isBinary);
             if (!complete) return;
 
             let data;
             try {
                 data = complete.legacy
-                    ? (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_5__/* .decode */ .D4)(complete.legacy, { operators: false })
-                    : (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_5__/* .decodeSegments */ .FY)(complete, { operators: false });
+                    ? (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_4__/* .decode */ .D4)(complete.legacy, { operators: false })
+                    : (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_4__/* .decodeSegments */ .FY)(complete, { operators: false });
             } catch (err) {
                 return this._safeSend(socket, { error: "Invalid binary payload" });
             } finally {
-                ;(0,_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .releaseSocketSegments */ .PB)(socket, complete);
+                ;(0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .releaseSocketSegments */ .PB)(socket, complete);
             }
 
             if (this.isDeferActive && isApplicationMessage(data)) {
@@ -64506,10 +64588,10 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
                 bytes: complete.legacy?.byteLength ?? (complete.json.length + complete.binaries.reduce((size, binary) => size + binary.byteLength, 0))
             });
 
-            if (data.method || data.endpoint) {
+            if (data.execute || data.endpoint) {
                 await this.Message(socket, data);
             } else {
-                data.error = "method or endpoint is required";
+                data.error = "execute or endpoint is required";
                 return this._safeSend(socket, data);
             }
         } catch (e) {
@@ -64550,7 +64632,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
                 new Date(new Date().toISOString()).getTime() >= socket.expires
             ) {
                 await this.server.send({
-                    method: "updateUserStatus",
+                    execute: "updateUserStatus",
                     userId: socket.userId,
                     host: socket.host,
                     clientId: data.clientId,
@@ -64603,8 +64685,8 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
                 if (authorized.authorized) data = authorized.authorized;
             } // End of Authorization Block
 
-            const moduleName = data.method?.split(".")[0];
-            // Dispatch built-in services directly; registered application methods use server.on().
+            const moduleName = data.execute?.split(".")[0];
+            // Dispatch built-in services directly; registered application execute operations use server.on().
             if (data.api) {
                 await this.server.api.send(data);
             } else if (this.server[moduleName]) {
@@ -64615,10 +64697,10 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
                 } else {
                     this.server.emit(moduleName, data);
                 }
-            } else if (data.method === "crdt" || data.method === "cursor") {
+            } else if (data.execute === "crdt" || data.execute === "cursor") {
                 this.server.send(data);
             } else {
-                this.server.emit(data.method, data);
+                this.server.emit(data.execute, data);
             }
 
         } catch (e) {
@@ -64630,12 +64712,12 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         data = { ...data };
         this.registerAwareness(data);
 
-        if (data.method === 'organization.balance') {
+        if (data.execute === 'organization.balance') {
             this.setOrganizationBalance(data, { propagate: false });
             return;
         }
 
-        if (data.method === 'organization.evicted') {
+        if (data.execute === 'organization.evicted') {
             if (
                 typeof data.organizationBalance === 'boolean' ||
                 Number.isFinite(Number(data.balance))
@@ -64667,14 +64749,14 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             data.log !== false &&
             data.log !== "false" &&
             data.array !== "activities" &&
-            !data.method.endsWith(".read") &&
-            data.method !== "updateUserStatus" &&
-            data.method !== "userStatus" &&
-            data.method !== "crdt" &&
-            data.method !== "cursor"
+            !data.execute.endsWith(".read") &&
+            data.execute !== "updateUserStatus" &&
+            data.execute !== "userStatus" &&
+            data.execute !== "crdt" &&
+            data.execute !== "cursor"
         ) {
             let logPayload = {
-                method: data.method,
+                execute: data.execute,
                 organizationId: data.organizationId,
                 userId: data.userId,
                 timestamp: new Date().toISOString()
@@ -64696,7 +64778,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             }
 
             void this.server.db?.execute({
-                method: "db.object.create",
+                execute: "db.object.create",
                 host: data.host,
                 array: "activities",
                 log: false,
@@ -64764,8 +64846,8 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
     async _safeSend(socket, payload, options = { operators: false }) {
         try {
             if (socket && socket.readyState === ws__WEBPACK_IMPORTED_MODULE_1__.WebSocket.OPEN) {
-                return await (0,_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .sendSocketSegments */ .Ad)(socket, (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_5__/* .encodeSegments */ .Lf)(payload, options), {
-                    frameSize: (0,_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .getSocketFrameSize */ .Au)(_cocreate_config__WEBPACK_IMPORTED_MODULE_3__["default"].get('socket.chunkSize'))
+                return await (0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .sendSocketSegments */ .Ad)(socket, (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_4__/* .encodeSegments */ .Lf)(payload, options), {
+                    frameSize: (0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .getSocketFrameSize */ .Au)(this.server.config.get('socket.chunkSize'))
                 });
             }
         } catch (err) {
@@ -64902,9 +64984,8 @@ function clearSocketSegments(state) {
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
 /* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6674);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8038);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(7315);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8038);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(7315);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -64922,7 +65003,6 @@ __webpack_require__.r(__webpack_exports__);
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
  ********************************************************************************/
-
 
 
 
@@ -64963,7 +65043,7 @@ const defaults = {
 };
 
 /**
- * Loads telemetry configuration using @cocreate/config and queries database overrides
+ * Loads telemetry configuration using the server Config API and queries database overrides
  * for 'telemetry' or 'telemetry' configurations.
  *
  * @returns {Promise<Object>} Resolved telemetry configuration object
@@ -64971,25 +65051,19 @@ const defaults = {
  * @environment server
  */
 async function loadTelemetryConfig() {
-    const sysConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].get('telemetry');
+    const sysConfig = await server.config.get('telemetry');
 
     let dbConfig = null;
     if (server && server.organizationId) {
-        dbConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].query({
-            type: 'telemetry',
-            organizationId: server.organizationId,
-            server: server.host,
-            cluster: server.cluster_id,
-            worker: server.workerId
-        }, server.db);
+        dbConfig = await server.config.query('telemetry');
     }
 
     if (sysConfig) {
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .dotNotationToObject */ .O)(sysConfig, telemetryConfig);
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .dotNotationToObject */ .O)(sysConfig, telemetryConfig);
     }
 
     if (dbConfig) {
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .dotNotationToObject */ .O)(dbConfig, telemetryConfig);
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .dotNotationToObject */ .O)(dbConfig, telemetryConfig);
     }
 
     return telemetryConfig;
@@ -65144,7 +65218,7 @@ function roundMetric(value) {
 }
 
 function shouldFlushForMetric(metric, value) {
-    const thresholds = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(telemetryConfig, `flush.${metric}`);
+    const thresholds = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getValueFromObject */ .r)(telemetryConfig, `flush.${metric}`);
     if (!Array.isArray(thresholds) || !Number.isFinite(value)) return false;
 
     let shouldFlush = false;
@@ -65334,7 +65408,7 @@ function read() {
 
     dbBuffer.push(JSON.parse(JSON.stringify(currentTelemetry)));
 
-    const flushInterval = parseInt((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(telemetryConfig, 'flush.interval'), 10) || defaults.flush.interval;
+    const flushInterval = parseInt((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getValueFromObject */ .r)(telemetryConfig, 'flush.interval'), 10) || defaults.flush.interval;
 
     const memoryThresholdFlush = shouldFlushForMetric('memory', currentTelemetry.memory.percentage);
     const cpuThresholdFlush = shouldFlushForMetric('cpu', currentTelemetry.cpu.totalUsage);
@@ -65494,7 +65568,7 @@ async function save() {
 
         // Dispatch locally and route the same event to the primary.
         const telemetryEvent = {
-            method: 'telemetry',
+            execute: 'telemetry',
             data: aggregatedPayload
         };
         if (server && typeof server.send === 'function') {
@@ -65514,7 +65588,7 @@ async function save() {
         // 2. WRITE HISTORICAL RECORD TO DATABASE
         if (server?.db) {
             const dbResponse = await server.db.execute({
-                method: 'db.object.create',
+                execute: 'db.object.create',
                 array: 'servers_telemetry',
                 object: aggregatedPayload,
                 organizationId: server.organizationId,
@@ -65529,7 +65603,7 @@ async function save() {
         }
 
         // Clean up outdated telemetry logs if configured
-        const parsedRetention = parseInt((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(telemetryConfig, 'retentionDays'), 10);
+        const parsedRetention = parseInt((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getValueFromObject */ .r)(telemetryConfig, 'retentionDays'), 10);
         const retentionDays = isNaN(parsedRetention) ? defaults.retentionDays : parsedRetention;
 
         if (retentionDays > 0 && workerId === 1 && server?.db) {
@@ -65537,7 +65611,7 @@ async function save() {
             cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
 
             await server.db.execute({
-                method: 'db.object.delete',
+                execute: 'db.object.delete',
                 array: 'servers_telemetry',
                 object: {
                     timestamp: { $lt: cutoffDate.toISOString() }
@@ -65569,8 +65643,8 @@ function get() {
  * @environment server
  */
 function start() {
-    const interval = parseInt((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(telemetryConfig, 'interval'), 10) || defaults.interval;
-    const flushInterval = parseInt((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(telemetryConfig, 'flush.interval'), 10) || defaults.flush.interval;
+    const interval = parseInt((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getValueFromObject */ .r)(telemetryConfig, 'interval'), 10) || defaults.interval;
+    const flushInterval = parseInt((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getValueFromObject */ .r)(telemetryConfig, 'flush.interval'), 10) || defaults.flush.interval;
     const workerId = server?.workerId || 1;
     const workerCount = server?.workers?.size ?? 0;
 
@@ -65612,8 +65686,8 @@ async function init(serverInstance) {
 
     await loadTelemetryConfig();
 
-    const telemetryEnabled = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(telemetryConfig, 'enabled') !== false &&
-        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(telemetryConfig, 'enabled') !== 'false';
+    const telemetryEnabled = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getValueFromObject */ .r)(telemetryConfig, 'enabled') !== false &&
+        (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getValueFromObject */ .r)(telemetryConfig, 'enabled') !== 'false';
 
     if (telemetryEnabled) {
         start();
@@ -65673,15 +65747,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var node_tls__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(7893);
 /* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(5663);
 /* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(3538);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(8038);
-/* harmony import */ var _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(6864);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(8038);
+/* harmony import */ var _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(6864);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
  * Licensed under GNU AGPLv3.
  ********************************************************************************/
-
 
 
 
@@ -65849,27 +65921,22 @@ function getDirectoryUrl(options = {}) {
  */
 async function loadCertificatesConfig() {
     try {
-        const sysConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_6__["default"].get('certificates');
+        const sysConfig = await server.config.get('certificates');
 
         let dbConfig = null;
         if (server && server.host) {
-            dbConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_6__["default"].query({
-                type: 'certificates',
-                organizationId: server.organizationId,
-                server: server.host,
-                cluster: server.cluster_id
-            });
+            dbConfig = await server.config.query('certificates');
         }
 
         const normalizedSys = sysConfig && sysConfig.certificates ? sysConfig : { certificates: sysConfig };
         if (normalizedSys.certificates) {
-            (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_7__/* .dotNotationToObject */ .O)(certificatesConfig, normalizedSys);
+            (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .dotNotationToObject */ .O)(certificatesConfig, normalizedSys);
         }
 
         if (dbConfig) {
             const normalizedDb = dbConfig && dbConfig.certificates ? dbConfig : { certificates: dbConfig };
             if (normalizedDb.certificates) {
-                (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_7__/* .dotNotationToObject */ .O)(certificatesConfig, normalizedDb);
+                (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .dotNotationToObject */ .O)(certificatesConfig, normalizedDb);
             }
         }
     } catch (error) {
@@ -65888,10 +65955,10 @@ class NativeCertificatesClient {
 
         let accountKey = options.accountKey;
         if (typeof accountKey === "string") {
-            accountKey = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.parsePrivateKey(accountKey);
+            accountKey = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.parsePrivateKey(accountKey);
         } else if (!accountKey) {
-            const keyPair = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.generateKeyPair("rsa", { modulusLength: 2048 });
-            accountKey = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.parsePrivateKey(keyPair.privateKey);
+            const keyPair = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.generateKeyPair("rsa", { modulusLength: 2048 });
+            accountKey = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.parsePrivateKey(keyPair.privateKey);
         }
 
         this.accountKey = accountKey;
@@ -65900,8 +65967,8 @@ class NativeCertificatesClient {
         this.directory = null;
         this.accountInitPromise = null;
 
-        this.jwk = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.exportJwk(this.accountKey);
-        this.jwkThumbprint = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.getJwkThumbprint(this.jwk);
+        this.jwk = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.exportJwk(this.accountKey);
+        this.jwkThumbprint = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.getJwkThumbprint(this.jwk);
     }
 
     /**
@@ -65965,7 +66032,7 @@ class NativeCertificatesClient {
             ...(this.accountUrl ? { kid: this.accountUrl } : { jwk: this.jwk })
         };
 
-        const body = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.createJWS(header, payload, this.accountKey);
+        const body = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.createJWS(header, payload, this.accountKey);
 
         const res = await fetch(url, {
             method: "POST",
@@ -66131,7 +66198,7 @@ class NativeCertificatesClient {
  * @environment server
  */
     async finalizeOrder(order, domainPrivateKey, domains) {
-        const csrBase64Url = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.createCSR(domainPrivateKey, domains);
+        const csrBase64Url = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.createCSR(domainPrivateKey, domains);
         const res = await this.postJws(order.finalize, { csr: csrBase64Url });
 
         if (!res.ok) {
@@ -66184,12 +66251,12 @@ async function ensureLocalSelfSignedCert(rawHost = "localhost") {
         await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(targetPath, { recursive: true, mode: 0o700 });
         let key, cert;
 
-        if (typeof _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.createSelfSignedCert === "function") {
-            const certData = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.createSelfSignedCert(domain);
+        if (typeof _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.createSelfSignedCert === "function") {
+            const certData = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.createSelfSignedCert(domain);
             key = certData.key || certData.privateKey;
             cert = certData.cert || certData.certificate;
         } else {
-            const keyPair = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.generateKeyPair("rsa", { modulusLength: 2048 });
+            const keyPair = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.generateKeyPair("rsa", { modulusLength: 2048 });
             key = keyPair.privateKey;
             cert = keyPair.publicKey;
         }
@@ -66263,7 +66330,7 @@ function readCertificateExpiry(certPem) {
     try {
         if (!certPem) return null;
         const pemString = typeof certPem !== "string" ? certPem.toString() : certPem;
-        const expiry = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.readCertificateExpiry(pemString);
+        const expiry = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.readCertificateExpiry(pemString);
         if (expiry) {
             const date = new Date(expiry);
             if (!isNaN(date.getTime())) return date;
@@ -66394,7 +66461,7 @@ async function request(rawHost, hostPosition, hostObject, organizationId, wildca
         await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(hostKeyPath, { recursive: true, mode: 0o700 });
 
         const domains = wildcard ? [domain, `*.${domain}`] : [domain];
-        const domainKeyPair = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_8__/* .kms */ .iv.generateKeyPair("rsa", { modulusLength: 2048 });
+        const domainKeyPair = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_7__/* .kms */ .iv.generateKeyPair("rsa", { modulusLength: 2048 });
         const domainPrivateKeyPem = domainKeyPair.privateKey;
 
         if (!client) {
@@ -66417,7 +66484,7 @@ async function request(rawHost, hostPosition, hostObject, organizationId, wildca
 
             if (httpChallenge.type === "http-01" && server && server.db) {
                 const httpChallengeRes = await server.db.execute({
-                    method: "db.object.create",
+                    execute: "db.object.create",
                     host: domain,
                     array: "files",
                     object: {
@@ -66446,7 +66513,7 @@ async function request(rawHost, hostPosition, hostObject, organizationId, wildca
             } finally {
                 if (httpChallenge.type === "http-01" && server && server.db && challenge_id) {
                     await server.db.execute({
-                        method: "db.object.delete",
+                        execute: "db.object.delete",
                         host: domain,
                         array: "files",
                         object: { uuid: challenge_id },
@@ -66467,7 +66534,7 @@ async function request(rawHost, hostPosition, hostObject, organizationId, wildca
 
         if (server && server.db && organizationId && hostPosition !== undefined) {
             server.db.execute({
-                method: "db.object.update",
+                execute: "db.object.update",
                 host: domain,
                 array: "organizations",
                 object: {
@@ -66679,7 +66746,7 @@ async function checkOrganizationAccess(rawHost) {
     const platformOrganizationId = server.organizationId;
     if (platformOrganizationId && server.db?.execute) {
         const response = await server.db.execute({
-            method: "db.object.read",
+            execute: "db.object.read",
             array: "organizations",
             object: { uuid: organizationId },
             organizationId: platformOrganizationId
@@ -66871,9 +66938,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   calculatePayloadBytes: () => (/* binding */ calculatePayloadBytes),
 /* harmony export */   calculatePrice: () => (/* binding */ calculatePrice)
 /* harmony export */ });
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8038);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(7315);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8038);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7315);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -66890,7 +66956,6 @@ __webpack_require__.r(__webpack_exports__);
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  ********************************************************************************/
-
 
 
 
@@ -66934,25 +66999,21 @@ const aiTokenFields = [
 ];
 
 /**
- * Loads usage tracking configuration using @cocreate/config and queries database overrides.
+ * Loads usage tracking configuration using the server Config API and queries database overrides.
  * @private
  * @environment server
  */
 async function loadUsageConfig() {
     try {
-        const sysConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].get('usage') || await _cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].get('servers_usage');
+        const sysConfig = await server.config.get('usage') || await server.config.get('servers_usage');
         let dbConfig = null;
 
         if (server && (server.organizationId || platformOrgId)) {
-            dbConfig = await _cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].query({
-                type: 'usage',
-                organizationId: server.organizationId || platformOrgId,
-                server: server.host
-            });
+            dbConfig = await server.config.query('usage');
         }
 
-        if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(usageConfig, sysConfig);
-        if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(usageConfig, dbConfig);
+        if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(usageConfig, sysConfig);
+        if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(usageConfig, dbConfig);
     } catch (err) {
         console.error(`${logPrefix()} Error loading configuration:`, err);
     }
@@ -66960,17 +67021,17 @@ async function loadUsageConfig() {
 }
 
 function getFlushThresholdBytes() {
-    const val = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getValueFromObject */ .r)(usageConfig, 'flushThresholdBytes');
+    const val = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .getValueFromObject */ .r)(usageConfig, 'flushThresholdBytes');
     return parseInt(val, 10) || defaults.flushThresholdBytes;
 }
 
 function getTenantIntervalMs() {
-    const val = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getValueFromObject */ .r)(usageConfig, 'tenantIntervalMs');
+    const val = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .getValueFromObject */ .r)(usageConfig, 'tenantIntervalMs');
     return parseInt(val, 10) || defaults.tenantIntervalMs;
 }
 
 function getLedgerPrecision() {
-    const val = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getValueFromObject */ .r)(usageConfig, 'ledgerPrecision');
+    const val = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .getValueFromObject */ .r)(usageConfig, 'ledgerPrecision');
     const precision = Number.parseInt(val, 10);
     return Number.isInteger(precision) && precision >= 0 && precision <= 18
         ? precision
@@ -67257,7 +67318,7 @@ async function writeLedgerEntry(organizationId, usageObject) {
     }
 
     const writes = [server.db.execute({
-        method: 'db.object.create',
+        execute: 'db.object.create',
         array: 'servers_usage',
         object: usageObject,
         organizationId
@@ -67265,7 +67326,7 @@ async function writeLedgerEntry(organizationId, usageObject) {
 
     if (platformOrgId !== organizationId) {
         writes.push(server.db.execute({
-            method: 'db.object.create',
+            execute: 'db.object.create',
             array: 'servers_usage',
             object: {
                 ...usageObject,
@@ -67302,7 +67363,7 @@ async function applyBalanceEntry(organizationId, usageObject) {
         : -unsignedAmount;
 
     const update = await server.db.execute({
-        method: 'db.object.update',
+        execute: 'db.object.update',
         array: 'organizations',
         object: {
             uuid: organizationId,
@@ -67316,7 +67377,7 @@ async function applyBalanceEntry(organizationId, usageObject) {
     }
 
     const response = await server.db.execute({
-        method: 'db.object.read',
+        execute: 'db.object.read',
         array: 'organizations',
         object: { uuid: organizationId },
         organizationId: platformOrgId
@@ -67332,7 +67393,7 @@ async function applyBalanceEntry(organizationId, usageObject) {
     const balance = Number(organization.balance);
     const organizationBalance = balance > 0;
     const event = {
-        method: 'organization.balance',
+        execute: 'organization.balance',
         organizationId,
         organizationBalance,
         balance,
@@ -67368,7 +67429,7 @@ function getPaymentReference(options = {}) {
 
 async function findPaymentTransaction(organizationId, provider, paymentReference) {
     const response = await server.db.execute({
-        method: 'db.object.read',
+        execute: 'db.object.read',
         array: 'transactions',
         organizationId,
         filter: {
@@ -67388,7 +67449,7 @@ async function findPaymentTransaction(organizationId, provider, paymentReference
 
 async function updatePaymentTransaction(organizationId, transaction, update) {
     const response = await server.db.execute({
-        method: 'db.object.update',
+        execute: 'db.object.update',
         array: 'transactions',
         organizationId,
         object: {
@@ -67416,7 +67477,7 @@ async function createPaymentTransaction(organizationId, options, provider, payme
     }
 
     const response = await server.db.execute({
-        method: 'db.object.create',
+        execute: 'db.object.create',
         array: 'transactions',
         organizationId,
         object: {
@@ -67927,7 +67988,7 @@ async function saveAIToTenantLedger(organizationId, stats) {
             return;
         }
         await server.db.execute({
-            method: 'db.object.create',
+            execute: 'db.object.create',
             array: 'servers_usage',
             object: createAIUsageObject(organizationId, stats),
             organizationId
@@ -67944,7 +68005,7 @@ async function saveAIToPlatformLedger(organizationId, stats) {
             return;
         }
         await server.db.execute({
-            method: 'db.object.create',
+            execute: 'db.object.create',
             array: 'servers_usage',
             object: {
                 ...createAIUsageObject(platformOrgId, stats),
@@ -67971,7 +68032,7 @@ async function saveToLedgerDatabase(organizationId, stats) {
             return;
         }
         await server.db.execute({
-            method: 'db.object.create',
+            execute: 'db.object.create',
             array: 'servers_bandwidth',
             object: {
                 organizationId: platformOrgId,   // Platform workspace
@@ -68005,7 +68066,7 @@ async function saveToTenantBilling(organizationId, stats) {
             return;
         }
         await server.db.execute({
-            method: 'db.object.create',
+            execute: 'db.object.create',
             array: 'servers_usage',
             object: {
                 organizationId,                     // Tenant sandbox segment route
@@ -68081,8 +68142,8 @@ async function init(serverInstance, options = {}) {
 
     await loadUsageConfig();
 
-    const enabled = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getValueFromObject */ .r)(usageConfig, 'enabled') !== false &&
-                    (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getValueFromObject */ .r)(usageConfig, 'enabled') !== 'false';
+    const enabled = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .getValueFromObject */ .r)(usageConfig, 'enabled') !== false &&
+                    (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .getValueFromObject */ .r)(usageConfig, 'enabled') !== 'false';
 
     if (enabled) {
         start();
@@ -68210,7 +68271,7 @@ async function signUp(data) {
     try {
         let response = {
             ...connectionFields(data),
-            method: "signUp",
+            execute: "signUp",
             success: false,
             message: "signUp failed",
             organizationId: data.organizationId,
@@ -68228,7 +68289,7 @@ async function signUp(data) {
         if (!server || !server.db) return;
 
         const keyCheck = await server.db.execute({
-            method: "db.object.read",
+            execute: "db.object.read",
             organizationId: data.organizationId,
             host: data.host,
             userId: data.userId,
@@ -68268,7 +68329,7 @@ async function signUp(data) {
 
             const userRequest = privateRequest({
                 ...data.user,
-                method: "db.object.create",
+                execute: "db.object.create",
                 host: data.host,
                 userId: data.userId,
                 organizationId: data.organizationId
@@ -68281,7 +68342,7 @@ async function signUp(data) {
 
                 const userKeyRequest = privateRequest({
                     ...data.userKey,
-                    method: "db.object.create",
+                    execute: "db.object.create",
                     host: data.host,
                     userId: data.userId,
                     organizationId: data.organizationId,
@@ -68324,7 +68385,7 @@ async function signIn(data) {
     try {
         if (!server || !server.db) return;
 
-        data.method = "db.object.read";
+        data.execute = "db.object.read";
         data.array = "keys";
         const request = privateRequest(data);
         const result = await server.db.execute(request);
@@ -68334,7 +68395,7 @@ async function signIn(data) {
             host: result.host || data.host,
             storage: result.storage ?? data.storage,
             database: result.database ?? data.database,
-            method: "signIn",
+            execute: "signIn",
             success: false,
             message: "signIn failed",
             userStatus: "offline",
@@ -68448,7 +68509,7 @@ async function signIn(data) {
         server.send({
             ...connectionFields(data),
             host: result.host || data.host,
-            method: "updateUserStatus",
+            execute: "updateUserStatus",
             userId: response.userId,
             userStatus: response.userStatus,
             organizationId: data.organizationId
@@ -68470,7 +68531,7 @@ async function userStatus(data) {
         if (data.userId && data.userStatus) {
             let targetArray = "users"; // default fallback
             let keyData = await server.db.execute({
-                method: "db.object.read",
+                execute: "db.object.read",
                 host: data.host,
                 array: "keys",
                 filter: {
@@ -68490,12 +68551,12 @@ async function userStatus(data) {
                 userStatus: data.userStatus
             };
 
-            data.method = "db.object.update";
+            data.execute = "db.object.update";
             const updatedData = await server.db.execute({ ...data });
 
             server.send({
                 ...connectionFields(data),
-                method: "updateUserStatus",
+                execute: "updateUserStatus",
                 host: data.host,
                 userId: data.userId,
                 clientId: data.clientId,
@@ -68506,7 +68567,7 @@ async function userStatus(data) {
         } else {
             server.send({
                 ...connectionFields(data),
-                method: "updateUserStatus",
+                execute: "updateUserStatus",
                 host: data.host,
                 userId: data.userId,
                 userStatus: data.userStatus,
@@ -68527,7 +68588,7 @@ async function userStatus(data) {
  */
 async function checkSession(data) {
     try {
-        data.method = "updateUserStatus";
+        data.execute = "updateUserStatus";
 
         if (!data.userId) data.userStatus = "offline";
         else data.userStatus = "online";
@@ -68553,7 +68614,7 @@ async function inviteUser(data) {
 
         let targetArray = "users"; // default fallback
         let keyData = await server.db.execute({
-            method: "db.object.read",
+            execute: "db.object.read",
             host: data.host,
             array: "keys",
             filter: {
@@ -68567,7 +68628,7 @@ async function inviteUser(data) {
             targetArray = keyData.object[0].array;
         }
 
-        data.method = "db.object.update";
+        data.execute = "db.object.update";
         data.array = targetArray;
         data.object = {
             ...(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .documentSelector */ .D)(data.userId),
@@ -68581,7 +68642,7 @@ async function inviteUser(data) {
         const updatedData = await server.db.execute({ ...data });
 
         let invitee = await server.db.execute({
-            method: "db.object.read",
+            execute: "db.object.read",
             host: updatedData.host,
             array: "users",
             filter: {
@@ -68623,7 +68684,7 @@ async function inviteUser(data) {
 `;
 
         let email = {
-            method: "postmark.sendEmail",
+            execute: "postmark.sendEmail",
             host: updatedData.host,
             postmark: {
                 From: updatedData.from,
@@ -68644,7 +68705,7 @@ async function inviteUser(data) {
         let response = {
             ...connectionFields(data),
             host: updatedData.host || data.host,
-            method: "inviteUser",
+            execute: "inviteUser",
             success: true,
             message: "Successfully sent invite",
             organizationId: data.organizationId,
@@ -68674,7 +68735,7 @@ async function acceptInvite(data) {
         let uuid = data.uuid;
         delete data.uuid;
 
-        data.method = "db.object.update";
+        data.execute = "db.object.update";
         data.array = "users";
         data.object = {
             "$pull.invitations": data.token,
@@ -68695,7 +68756,7 @@ async function acceptInvite(data) {
         let response = {
             ...connectionFields(data),
             host: updatedData.host || data.host,
-            method: "acceptInvite",
+            execute: "acceptInvite",
             success: false,
             message:
                 "The token is invalid or has expired. However, you can still access your account. Please request a new invite to proceed, and feel free to explore the available features while you wait.",
@@ -68712,7 +68773,7 @@ async function acceptInvite(data) {
                 };
                 const finalData = await server.db.execute({ ...updatedData });
                 await server.db.execute({
-                    method: "db.object.update",
+                    execute: "db.object.update",
                     host: finalData.host,
                     array: "users",
                     object: {
@@ -68743,7 +68804,7 @@ async function forgotPassword(data) {
         if (!server || !server.db) return;
 
         const recoveryId = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .uuid */ .uR)();
-        data.method = "db.object.update";
+        data.execute = "db.object.update";
         data.array = "keys";
         data.object = { recoveryId };
         data.filter = {
@@ -68756,7 +68817,7 @@ async function forgotPassword(data) {
         let response = {
             ...connectionFields(data),
             host: result.host || data.host,
-            method: "forgotPassword",
+            execute: "forgotPassword",
             success: false,
             message: "Email does not exist",
             organizationId: result.organizationId,
@@ -68792,7 +68853,7 @@ async function forgotPassword(data) {
 </html>
 `;
                 let email = {
-                    method: "postmark.sendEmail",
+                    execute: "postmark.sendEmail",
                     host: result.host,
                     postmark: {
                         From: result.from,
@@ -68829,7 +68890,7 @@ async function resetPassword(data) {
         if (!server || !server.db) return;
         if (!data.email || !data.password || !data.token) return;
 
-        data.method = "db.object.update";
+        data.execute = "db.object.update";
         data.array = "keys";
         data.object = { password: data.password, recoveryId: "" };
         data.filter = {
@@ -68842,7 +68903,7 @@ async function resetPassword(data) {
         let response = {
             ...connectionFields(data),
             host: result.host || data.host,
-            method: "resetPassword",
+            execute: "resetPassword",
             success: false,
             message: "Token is invalid or has expired",
             organizationId: result.organizationId,
@@ -73436,9 +73497,7 @@ class Core extends Map {
 /***/ 2979
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   A: () => (/* binding */ ServerWorker)
-/* harmony export */ });
+/* unused harmony exports ServerWorker, init */
 /* harmony import */ var node_worker_threads__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6620);
 /* harmony import */ var _core_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2939);
 
@@ -73467,7 +73526,7 @@ class ServerWorker extends _core_js__WEBPACK_IMPORTED_MODULE_1__/* ["default"] *
         if (execution.transfer.length) options.transferList = execution.transfer;
         if (Object.keys(resourceLimits).length) options.resourceLimits = resourceLimits;
         if (execution.name != null) options.name = String(execution.name);
-        return new node_worker_threads__WEBPACK_IMPORTED_MODULE_0__.Worker(new URL(/* asset import */ "./31be5d87b6606596a1c5.js", import.meta.url), options);
+        return new node_worker_threads__WEBPACK_IMPORTED_MODULE_0__.Worker(new URL(/* asset import */ "./aa30fb497dc783876fb4.js", import.meta.url), options);
     }
 
     supportsLimit(name) { return ["time", "memory", "stack"].includes(name); }
@@ -73476,6 +73535,34 @@ class ServerWorker extends _core_js__WEBPACK_IMPORTED_MODULE_1__/* ["default"] *
         // workerData starts the Node.js execution when the native worker is constructed.
     }
 }
+
+const instances = new WeakMap();
+
+/**
+ * Initializes the server Worker service for an application context.
+ * Repeated calls for the same context return the same service instance.
+ * @param {Object} context - The server context that Worker scripts can call through.
+ * @returns {Promise<ServerWorker>} The initialized Worker service.
+ */
+async function init(context) {
+    if (!context || typeof context !== "object") {
+        throw new TypeError("Worker.init requires an application context object");
+    }
+
+    let instance = instances.get(context);
+    if (!instance) {
+        instance = new ServerWorker(context);
+        instances.set(context, instance);
+    }
+
+    return instance;
+}
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Object.freeze({ init }));
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */ ]);
 
 
 /***/ },
@@ -73505,128 +73592,13 @@ function errorHandler(data, error) {
     return data;
 }
 
-function createTenantProxy(target, organizationId, host, allowOrganizationOverride = false) {
-	if (!target) return undefined;
-
-	return new Proxy(target, {
-		get(targetObject, property) {
-			const original = targetObject[property];
-			if (typeof original !== "function") return original;
-
-			return function (...args) {
-				if (args.length === 0) {
-					args.push({ organizationId, host });
-				} else if (typeof args[0] === "object" && args[0] !== null) {
-					if (!allowOrganizationOverride || !args[0].organizationId) {
-						args[0].organizationId = organizationId;
-					}
-					args[0].host = allowOrganizationOverride ? (args[0].host || host) : host;
-				}
-
-				return original.apply(targetObject, args);
-			};
-		}
-	});
-}
-
-function createWorkflowData(payload, workflowName) {
-	const source = payload[workflowName] ?? payload.data ?? {};
-	const data = source && typeof source === "object" ? source : {};
-
-	return new Proxy(data, {
-		get(data, property, receiver) {
-			if (property in data) return Reflect.get(data, property, receiver);
-			return property === workflowName ? payload[workflowName] : undefined;
-		},
-		set(data, property, value, receiver) {
-			if (property === workflowName) payload[property] = value;
-			else Reflect.set(data, property, value, receiver);
-			return true;
-		}
-	});
-}
-
-function createSandbox(payload, workflowDefinition, workflowName, organizationId, host) {
-	const allowOrganizationOverride =
-		!server.manager?.organizationId && organizationId === server.organizationId;
-	const db = createTenantProxy({ execute: request => server.db.execute(request) }, organizationId, host, allowOrganizationOverride);
-	const secureSocket = createTenantProxy({ send: payload => server.send(payload) }, organizationId, host);
-	const context = { organizationId, host, db, socket: secureSocket };
-	const api = server.api?.send
-		? { send: (request) => server.api.send(request, context) }
-		: undefined;
-	const workflows = {
-		async run(request = {}, { throwOnError = true } = {}) {
-			const child = { ...request, organizationId, host };
-			// Nested work returns to its caller without inheriting client reply destinations.
-			for (const field of ["socketId", "clientId", "uuid", "frameId",
-				"broadcast", "broadcastClient", "broadcastSender", "subscription", "subscriptionKeys",
-				"server", "worker", "cluster", "primary", "serverId", "workerId", "clusterId", "response"]) {
-				delete child[field];
-			}
-			const result = await executeWorkflow(child);
-			if (throwOnError && result.error?.length) {
-				throw Object.assign(new Error('Child workflow failed.'), { errors: result.error });
-			}
-			return result;
-		}
-	};
-
-	const origin = server.socket?.sockets?.get(payload.socketId);
-	const clientInfo = origin?.organizationId === organizationId && origin?.userId === payload.userId
-		? structuredClone(origin.clientInfo) : undefined;
-
-	const sandbox = {
-		payload,
-		clientInfo,
-		data: createWorkflowData(payload, workflowName),
-		event: payload.event,
-		workflow: workflowDefinition,
-		actions: Array.isArray(workflowDefinition.actions) ? [] : {},
-		crud: { send: db.execute },
-		socket: secureSocket,
-		api,
-		workflows,
-		fetch: (...args) => globalThis.fetch(...args),
-		URL: globalThis.URL,
-		organizationId,
-		host
-	};
-
-	return sandbox;
-}
-
-async function executeWorkflowActions(actions, sandbox) {
-	if (!Array.isArray(actions) && (!actions || typeof actions !== "object")) {
-		throw new Error("Workflow actions must be an object or an array of action objects.");
-	}
-
-	const results = Array.isArray(actions) ? [] : {};
-	sandbox.actions = results;
-
-	const steps = Array.isArray(actions)
-		? actions
-		: Object.entries(actions).map(([name, action]) => ({ [name]: action }));
-
-	for (const [index, step] of steps.entries()) {
-		const result = await (0,_cocreate_evaluate__WEBPACK_IMPORTED_MODULE_0__/* .evaluateAsync */ .mv)({ executeAST: step, sandbox });
-		if (Array.isArray(results)) results[index] = result;
-		else if (result && typeof result === "object") {
-			Object.assign(results, result);
-			Object.assign(sandbox, result);
-		}
-	}
-
-	return results;
-}
-
 /**
- * Loads a workflow record by the workflow name in the method or by ID,
- * evaluates its AST actions and output mapping, and writes the evaluated data
+ * Loads a workflow record by the workflow name in the execute path,
+ * evaluates it through CoCreate Evaluate, and writes evaluated data
  * back to the same invocation payload.
  * Errors are appended to the payload's error array.
  *
- * Invocation shape: { method: "workflow.<name>", <name>: [ ...inputs ] | data, organizationId, host }
+ * Invocation shape: { execute: "workflow.<name>", workflow: [ ...inputs ] | data, organizationId, host }
  * Workflow record shape: { uuid, name, enabled, actions }
  * @private
  * @environment server
@@ -73637,12 +73609,12 @@ async function executeWorkflow(payload = {}) {
 			throw new Error("CoCreate Workflow has not been initialized with a server.");
 		}
 
-		const methodParts = String(payload.method || "").split(".");
-		const workflowName = methodParts[0] === "workflow"
-			? methodParts.slice(1).join(".")
+		const executeParts = String((0,_cocreate_evaluate__WEBPACK_IMPORTED_MODULE_0__/* .resolveExecution */ .H8)(payload) || "").split(".");
+		const workflowName = executeParts[0] === "workflow"
+			? executeParts.slice(1).join(".")
 			: "";
 		if (!workflowName) {
-			throw new Error("A workflow name is required in method workflow.<name>.");
+			throw new Error("A workflow name is required in execute workflow.<name>.");
 		}
 
 		const organizationId = payload.organizationId;
@@ -73652,7 +73624,7 @@ async function executeWorkflow(payload = {}) {
 		}
 
 		const workflowQuery = {
-			method: "db.object.read",
+			execute: "db.object.read",
 			array: "workflows",
 			organizationId,
 			host
@@ -73682,8 +73654,7 @@ async function executeWorkflow(payload = {}) {
 			throw new Error(`Workflow '${workflowName}' has no actions object.`);
 		}
 
-		const sandbox = createSandbox(payload, workflowDefinition, workflowName, organizationId, host);
-		await executeWorkflowActions(workflowDefinition.actions, sandbox);
+		await (0,_cocreate_evaluate__WEBPACK_IMPORTED_MODULE_0__/* .evaluateAsync */ .mv)({ executeAST: workflowDefinition, payload });
 	} catch (error) {
 		errorHandler(payload, error);
 	}
@@ -73725,6 +73696,7 @@ async function init(Server) {
 		throw new Error("CoCreate Workflow requires Server.db.execute.");
 	}
 	server = Server;
+	(0,_cocreate_evaluate__WEBPACK_IMPORTED_MODULE_0__/* .init */ .Ts)(Server);
 	return API;
 }
 
@@ -73816,7 +73788,9 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 
 
 try {
-    const { server_id, host, uuid } = await _cocreate_config__WEBPACK_IMPORTED_MODULE_1__["default"].prompt({
+    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.config = await _cocreate_config__WEBPACK_IMPORTED_MODULE_1__["default"].init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+
+    const { server_id, host, uuid } = await _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.config.prompt({
         uuid: '',
         host: '',
         server_id: ''
@@ -73826,10 +73800,10 @@ try {
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.host = host || null;
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.organizationId = uuid || null;
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.uuid = uuid || null;
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.worker = new _cocreate_worker__WEBPACK_IMPORTED_MODULE_11__/* ["default"] */ .A(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.log = await _cocreate_log__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.evaluate = _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_9__/* ["default"] */ .Ay;
+    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.evaluate = (0,_cocreate_evaluate__WEBPACK_IMPORTED_MODULE_9__/* .init */ .Ts)(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.db = await _cocreate_db__WEBPACK_IMPORTED_MODULE_3__/* ["default"] */ .A.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.worker = await _cocreate_worker__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.log = await _cocreate_log__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.kms = await _cocreate_kms__WEBPACK_IMPORTED_MODULE_4__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
 
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.authenticate = _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);

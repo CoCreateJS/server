@@ -25,12 +25,14 @@ import authenticate from '@cocreate/authenticate';
 import authorize from '@cocreate/authorize';
 import api from '@cocreate/api';
 import workflow from '@cocreate/workflow';
-import Evaluate from '@cocreate/evaluate';
+import { init as initEvaluate } from '@cocreate/evaluate';
 import Log from '@cocreate/log';
 import Worker from '@cocreate/worker';
 
 try {
-    const { server_id, host, uuid } = await config.prompt({
+    server.config = await config.init(server);
+
+    const { server_id, host, uuid } = await server.config.prompt({
         uuid: '',
         host: '',
         server_id: ''
@@ -40,10 +42,10 @@ try {
     server.host = host || null;
     server.organizationId = uuid || null;
     server.uuid = uuid || null;
-    server.worker = new Worker(server);
-    server.log = await Log.init(server);
-    server.evaluate = Evaluate;
+    server.evaluate = initEvaluate(server);
     server.db = await db.init(server);
+    server.worker = await Worker.init(server);
+    server.log = await Log.init(server);
     server.kms = await kms.init(server);
 
     server.authenticate = authenticate.init(server);

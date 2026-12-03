@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "builtAt": "2026-11-22T19:32:43.214Z",
+  "builtAt": "2026-12-03T02:30:28.772Z",
   "node": "v24.18.0",
   "platform": "linux",
   "arch": "x64",
@@ -8,32 +8,32 @@
     "ai": {
       "package": "@cocreate/ai",
       "version": "1.1.0",
-      "commit": "181262bab2738ffe4ad6b2745ea722943e5a429e",
-      "sourceDirty": false,
+      "commit": "5c1730837283d2f1d40b328c508f8455fecfc7a0",
+      "sourceDirty": true,
       "files": {
         "bootstrap.js": {
           "bytes": 2188,
           "sha256": "8d0ae0fedf3bd9c3d2e4fd7c8177584a26d8134c9738927a16ce098e26713226"
         },
         "config.js": {
-          "bytes": 1121,
-          "sha256": "90d1f7fb91d6699c25c6dbd1bf62b02fe56cfa9289e410de10b09014a82d3109"
+          "bytes": 1012,
+          "sha256": "e701d627a3b7fa79b3a4306ce3071983b4ac3f2ecd202f522160057009abbe21"
         },
         "copilot-linux-x64": {
           "bytes": 159517504,
           "sha256": "5ffc36e7c41adebc28791d8edf4934f90656a0f25e62006bd0d71039ae42f9a2"
         },
         "index.js": {
-          "bytes": 31344,
-          "sha256": "f5164ed65598a083f1aa5e9cccb57c956b083226e13ba13593cc41c9e9f6748d"
+          "bytes": 11154,
+          "sha256": "865ce7af77dd5ddbc0e8e6e110771714fbdee5fa4e10c0f357d7fbcca944016f"
         },
         "package.json": {
           "bytes": 42,
           "sha256": "609158e6c5fbc237939fa3ddf7faab80ab690bdc0c8d584414a885130103c4e8"
         },
         "runtime.js": {
-          "bytes": 663626,
-          "sha256": "f2b87f59ef1a35404adf7c24702753a0bdc07862d3bfd4b43352e3766943d04b"
+          "bytes": 644176,
+          "sha256": "e6fd393311052a400dba303f3ca297a86a0b276fbd2304c1f86f87a706494a82"
         }
       }
     }
