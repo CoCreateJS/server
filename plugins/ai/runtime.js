@@ -8835,8 +8835,8 @@ function resolveSource(source, filesByPath) {
 }
 async function loadDefaultInstructions({ crud, organizationId, logger = console }) {
   const defaultInstructions = /* @__PURE__ */ new Map();
-  const instructionsData = await crud.send({
-    method: "db.object.read",
+  const instructionsData = await db.execute({
+    execute: "db.object.read",
     array: "ai-instructions",
     organizationId,
     filter: { query: { enabled: true }, limit: 100 }
@@ -8848,8 +8848,8 @@ async function loadDefaultInstructions({ crud, organizationId, logger = console 
   let filesData = { object: [] };
   if (sourcePaths.length) {
     try {
-      filesData = await crud.send({
-        method: "db.object.read",
+      filesData = await db.execute({
+        execute: "db.object.read",
         array: "files",
         organizationId,
         filter: {
@@ -9142,8 +9142,8 @@ async function init(server, options = {}, resolvedConfig) {
   const wsManager = server.wsManager;
   let defaultInstructions = /* @__PURE__ */ new Map();
   async function readInstructions(query, organizationId, host) {
-    const response = await crud.send({
-      method: "db.object.read",
+    const response = await db.execute({
+      execute: "db.object.read",
       array: "ai-instructions",
       organizationId,
       host,
@@ -9314,7 +9314,7 @@ async function init(server, options = {}, resolvedConfig) {
   };
   process.on("orgDisconnected", onOrganizationDisconnected);
   const sendQueueStatus = (data, ai) => sendToClient({
-    method: "ai.chat",
+    execute: "ai.chat",
     organizationId: data.organizationId,
     userId: data.userId,
     clientId: data.clientId,
@@ -9580,8 +9580,8 @@ async function init(server, options = {}, resolvedConfig) {
     });
     let result;
     try {
-      result = await crud.send({
-        method: upsert ? "db.object.update" : "db.object.create",
+      result = await db.execute({
+        execute: upsert ? "db.object.update" : "db.object.create",
         array: "ai-messages",
         organizationId,
         database,
@@ -9659,8 +9659,8 @@ async function init(server, options = {}, resolvedConfig) {
         steer: ai.steer
       }
     };
-    const result = await crud.send({
-      method: "db.object.update",
+    const result = await db.execute({
+      execute: "db.object.update",
       array: "ai-messages",
       organizationId,
       database,
@@ -9682,8 +9682,8 @@ async function init(server, options = {}, resolvedConfig) {
   }
   async function loadConversationHistory({ organizationId, database, host, conversation_id }) {
     if (!conversation_id) return [];
-    const response = await crud.send({
-      method: "db.object.read",
+    const response = await db.execute({
+      execute: "db.object.read",
       array: "ai-messages",
       organizationId,
       database,
@@ -9829,8 +9829,8 @@ ${prompt}`;
       selectedProviderId
     );
     const hasAllCredentials = (profile) => (0,_credentials_js__WEBPACK_IMPORTED_MODULE_23__/* .getMissingCredentialKeys */ .Cu)(profile, credentialRequirements.keys).length === 0;
-    const providerResponse = await crud.send({
-      method: "db.object.read",
+    const providerResponse = await db.execute({
+      execute: "db.object.read",
       array: "apis",
       organizationId,
       host,
@@ -9845,8 +9845,8 @@ ${prompt}`;
     let apiProfile = providerResponse.object?.[0];
     let usesPlatformCredentials = platformCredentialFallback && organizationId === server.organizationId && hasAllCredentials(apiProfile);
     if (platformCredentialFallback && organizationId !== server.organizationId && !hasAllCredentials(apiProfile)) {
-      const platformProviderResponse = await crud.send({
-        method: "db.object.read",
+      const platformProviderResponse = await db.execute({
+        execute: "db.object.read",
         array: "apis",
         organizationId: server.organizationId,
         filter: {
@@ -9887,8 +9887,8 @@ ${prompt}`;
     }
     let activeConversationId = conversation_id;
     if (!activeConversationId) {
-      const conversationResponse = await crud.send({
-        method: "db.object.create",
+      const conversationResponse = await db.execute({
+        execute: "db.object.create",
         array: "ai-conversations",
         organizationId,
         database,
@@ -9904,8 +9904,8 @@ ${prompt}`;
       });
       activeConversationId = conversationResponse.object[0]._id;
     } else {
-      await crud.send({
-        method: "db.object.update",
+      await db.execute({
+        execute: "db.object.update",
         array: "ai-conversations",
         organizationId,
         database,
@@ -9942,7 +9942,7 @@ ${prompt}`;
         sourceData: data
       });
       await queueResponse({
-        method: "ai.chat",
+        execute: "ai.chat",
         organizationId,
         userId,
         clientId,
@@ -10062,8 +10062,8 @@ ${historyPrompt}` : historyPrompt;
         reference.filter || {}
       ]);
       if (resolvedAppCache.has(cacheKey)) return resolvedAppCache.get(cacheKey);
-      const response = await crud.send({
-        method: "db.object.read",
+      const response = await db.execute({
+        execute: "db.object.read",
         array: "apps",
         organizationId,
         host,
@@ -10095,8 +10095,8 @@ ${historyPrompt}` : historyPrompt;
     const renderCrudTool = configureTool({
       name: "render_crud",
       handler: async ({ array, object, key, language, display, storage, database: targetDatabase }) => {
-        const response = await crud.send({
-          method: "db.object.read",
+        const response = await db.execute({
+          execute: "db.object.read",
           array,
           ...getExplicitViewLocation({
             ...storage !== void 0 && { storage },
@@ -10115,7 +10115,7 @@ ${historyPrompt}` : historyPrompt;
         const readReference = crudReadReferences.flat().toReversed().find((item) => item.array === array && item.object === record._id);
         const isFileSource = array === "files" && ["src", "content"].includes(key);
         const reference = {
-          method: "db.object.read",
+          execute: "db.object.read",
           filter: readReference?.filter || {},
           app_id: readReference?.app_id || getResolvedAppId(array),
           ...getExplicitViewLocation({
@@ -10157,8 +10157,8 @@ ${historyPrompt}` : historyPrompt;
         }
         const [providerId, providerConfig2] = requestedProvider;
         const requirements = (0,_credentials_js__WEBPACK_IMPORTED_MODULE_23__/* .getCredentialRequirements */ .y$)(providerConfig2, providerId);
-        const response = await crud.send({
-          method: "db.object.read",
+        const response = await db.execute({
+          execute: "db.object.read",
           array: "apis",
           organizationId,
           host,
@@ -10174,7 +10174,7 @@ ${historyPrompt}` : historyPrompt;
           };
         }
         await queueResponse({
-          method: "ai.chat",
+          execute: "ai.chat",
           organizationId,
           userId,
           clientId,
@@ -10252,8 +10252,8 @@ ${historyPrompt}` : historyPrompt;
       }
       if (tool.name === "execute_command") return "Running platform command\u2026";
       if (tool.name === "crud") {
-        const action = payload.method?.split(".").pop();
-        const target = String(payload.array || payload.method?.split(".")[0] || "data").replaceAll(/[-_]+/g, " ");
+        const action = payload.execute?.split(".").pop();
+        const target = String(payload.array || payload.execute?.split(".")[1] || "data").replaceAll(/[-_]+/g, " ");
         const labels = {
           create: "Creating",
           read: "Reading",
@@ -10292,7 +10292,7 @@ ${historyPrompt}` : historyPrompt;
         const showProgress = tool.name !== "request_api_credential";
         if (showProgress) {
           await queueResponse({
-            method: "ai.chat",
+            execute: "ai.chat",
             organizationId,
             userId,
             clientId,
@@ -10307,7 +10307,7 @@ ${historyPrompt}` : historyPrompt;
         try {
           const result = await tool.handler(payload);
           (0,_tools_errors_js__WEBPACK_IMPORTED_MODULE_12__/* .assertToolResult */ .wb)(result, tool.name);
-          if (tool.name === "crud" && payload.method === "db.object.read" && payload.array === "apps" && Array.isArray(result?.object)) {
+          if (tool.name === "crud" && payload.execute === "db.object.read" && payload.array === "apps" && Array.isArray(result?.object)) {
             rememberApps(result.object);
           }
           if (tool.name === "read_virtual_file" && result?.reference) {
@@ -10329,9 +10329,9 @@ ${historyPrompt}` : historyPrompt;
               }[String(result.path ?? "").split(".").pop().toLowerCase()]
             });
           }
-          if (tool.name === "crud" && payload.method?.startsWith("object.") && !["apps", "apis", "endpoints", "webhooks", "ai-instructions"].includes(payload.array) && Array.isArray(result?.object)) {
+          if (tool.name === "crud" && payload.execute?.startsWith("db.object.") && !["apps", "apis", "endpoints", "webhooks", "ai-instructions"].includes(payload.array) && Array.isArray(result?.object)) {
             const references = result.object.filter((object) => object?._id).map((object) => ({
-              method: payload.method,
+              execute: payload.execute,
               filter: payload.filter || {},
               app_id: payload.app_id || getResolvedAppId(payload.array),
               ...getExplicitViewLocation(payload),
@@ -10340,7 +10340,7 @@ ${historyPrompt}` : historyPrompt;
               key: "{}",
               language: "json"
             }));
-            const action = payload.method.split(".").pop();
+            const action = payload.execute.split(".").pop();
             if (action === "read") {
               if (references.length) crudReadReferences.push(references);
             } else if (["create", "update"].includes(action)) {
@@ -10350,7 +10350,7 @@ ${historyPrompt}` : historyPrompt;
           return result;
         } catch (error) {
           await queueResponse({
-            method: "ai.chat",
+            execute: "ai.chat",
             organizationId,
             userId,
             clientId,
@@ -10440,7 +10440,7 @@ ${systemMessage ?? ""}`.trim()
         }
         fullResponse += delta;
         void queueResponse({
-          method: "ai.chat",
+          execute: "ai.chat",
           organizationId,
           userId,
           clientId,
@@ -10571,7 +10571,7 @@ ${systemMessage ?? ""}`.trim()
         sourceData: data
       });
       await queueResponse({
-        method: "ai.chat",
+        execute: "ai.chat",
         organizationId,
         userId,
         clientId,
@@ -10607,7 +10607,7 @@ ${systemMessage ?? ""}`.trim()
   wsManager.on("ai", async (data = {}) => {
     data = { ...data };
     if (lifecycle.stopping) return sendToClient({ ...data, success: false, error: "AI is shutting down; new requests are unavailable." });
-    if (data.method === "ai.stop") {
+    if (data.execute === "ai.stop") {
       const organizationId = data.organizationId;
       const clientId = data.clientId;
       const userId = data.userId;
@@ -10644,7 +10644,7 @@ ${systemMessage ?? ""}`.trim()
         queuedActive.messages.set(activeMessageId, "stopped");
       }
       await sendToClient({
-        method: "ai.chat",
+        execute: "ai.chat",
         organizationId,
         userId,
         clientId,
@@ -10658,7 +10658,7 @@ ${systemMessage ?? ""}`.trim()
       });
       return;
     }
-    if (data.method === "ai.credentials.complete") {
+    if (data.execute === "ai.credentials.complete") {
       const organizationId = data.organizationId;
       const clientId = data.clientId;
       const userId = data.userId;
@@ -10762,7 +10762,7 @@ ${systemMessage ?? ""}`.trim()
       }
       return;
     }
-    if (data.method === "ai.message.update") {
+    if (data.execute === "ai.message.update") {
       const organizationId = data.organizationId;
       const clientId = data.clientId;
       const userId = data.userId;
@@ -10808,7 +10808,7 @@ ${systemMessage ?? ""}`.trim()
       });
       return;
     }
-    if (data.method === "ai.cancel") {
+    if (data.execute === "ai.cancel") {
       const organizationId = data.organizationId;
       const clientId = data.clientId;
       const userId = data.userId;
@@ -10911,13 +10911,13 @@ ${systemMessage ?? ""}`.trim()
       });
       return;
     }
-    if (data.method === "ai.queue.pause" || data.method === "ai.queue.resume") {
+    if (data.execute === "ai.queue.pause" || data.execute === "ai.queue.resume") {
       const queue2 = getConversationQueue(data);
       if (!queue2) {
         await sendQueueStatus(data, { status: "queue-unavailable" });
         return;
       }
-      queue2.paused = data.method === "ai.queue.pause";
+      queue2.paused = data.execute === "ai.queue.pause";
       await sendQueueStatus(data, {
         status: queue2.paused ? "paused" : "resumed",
         conversation_id: queue2.conversation_id,
@@ -10927,7 +10927,7 @@ ${systemMessage ?? ""}`.trim()
       if (!queue2.paused) void drainConversationQueue(queue2);
       return;
     }
-    if (data.method !== "ai.chat") return;
+    if (data.execute !== "ai.chat") return;
     if (!data.ai || typeof data.ai !== "object" || Array.isArray(data.ai)) {
       logAiFailure("invalid_request_payload", data, new Error("Expected an ai object."));
       data.ai = {};
@@ -10970,7 +10970,7 @@ ${systemMessage ?? ""}`.trim()
         }
         const requestedProvider = data.ai?.provider ?? defaultProvider;
         await sendToClient({
-          method: "ai.chat",
+          execute: "ai.chat",
           organizationId: data.organizationId,
           userId: data.userId,
           clientId: data.clientId,
@@ -11315,8 +11315,8 @@ function createCocTool({
     let downloaded = 0;
     let skipped = 0;
     while (true) {
-      const response = await crud.send({
-        method: "db.object.read",
+      const response = await db.execute({
+        execute: "db.object.read",
         array: "files",
         organizationId: context.organizationId,
         host: context.host,
@@ -11408,8 +11408,8 @@ function createCocTool({
           if (!stats.isFile()) throw new Error(`Upload target must be a file: ${target}`);
           const pathname = normalizeVirtualPath(target);
           const content = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(fullPath, "utf8");
-          const existing = await crud.send({
-            method: "db.object.read",
+          const existing = await db.execute({
+            execute: "db.object.read",
             array: "files",
             organizationId: context.organizationId,
             host: context.host,
@@ -11426,8 +11426,8 @@ function createCocTool({
             "content-type": record?.["content-type"] ?? inferMimeType(pathname),
             public: record?.public ?? "true"
           };
-          await crud.send({
-            method: record?._id ? "db.object.update" : "db.object.create",
+          await db.execute({
+            execute: record?._id ? "db.object.update" : "db.object.create",
             array: "files",
             organizationId: context.organizationId,
             host: context.host,
@@ -11573,8 +11573,8 @@ function createCrudTool({ crud, organizationId, host }) {
     const normalized = normalizeResourceName(array);
     if (appResolutions.has(normalized)) return appResolutions.get(normalized);
     const exact = `^${escapeRegExp(array)}$`;
-    const response = await crud.send({
-      method: "db.object.read",
+    const response = await db.execute({
+      execute: "db.object.read",
       array: "apps",
       organizationId,
       host,
@@ -11610,7 +11610,7 @@ function createCrudTool({ crud, organizationId, host }) {
       if (typeof organizationId !== "string" || !organizationId.trim()) {
         return { success: false, error: "An authenticated organizationId is required for CRUD." };
       }
-      if (!/^(storage|database|array|index|object)\.(create|read|update|delete)$/.test(payload?.method ?? "")) {
+      if (!/^db\.(storage|database|array|index|object)\.(create|read|update|delete)$/.test(payload?.execute ?? "")) {
         return { success: false, error: "The CRUD tool accepts only CRUD methods; use the scoped API tool for API calls." };
       }
       const {
@@ -11622,7 +11622,7 @@ function createCrudTool({ crud, organizationId, host }) {
         sort,
         ...request
       } = payload;
-      if (/^object\.(create|read|update|delete)$/.test(request.method ?? "")) {
+      if (/^db\.object\.(create|read|update|delete)$/.test(request.execute ?? "")) {
         if (Array.isArray(request.array) && request.array.length === 1) {
           request.array = request.array[0];
           payload.array = request.array;
@@ -11632,7 +11632,7 @@ function createCrudTool({ crud, organizationId, host }) {
           request.array = app.array;
           payload.array = app.array;
           payload.app_id = app._id;
-          if (app.filter?.query && request.method === "db.object.create") {
+          if (app.filter?.query && request.execute === "db.object.create") {
             const defaults = Object.fromEntries(
               Object.entries(app.filter.query).filter(
                 ([, value]) => value === null || ["string", "number", "boolean"].includes(typeof value)
@@ -11662,7 +11662,7 @@ function createCrudTool({ crud, organizationId, host }) {
           direction
         })) : requestedSort
       };
-      const isWrite = /^object\.(create|update)$/.test(request.method ?? "");
+      const isWrite = /^db\.object\.(create|update)$/.test(request.execute ?? "");
       const objects = Array.isArray(request.object) ? request.object : [request.object];
       const writesApiKey = objects.some(
         (object) => object && typeof object === "object" && (Object.hasOwn(object, "key") || Object.hasOwn(object.$set ?? {}, "key"))
@@ -11748,14 +11748,14 @@ function createCrudTool({ crud, organizationId, host }) {
         organizationId,
         host
       });
-      const responseKey = request.method?.split(".")[0];
+      const responseKey = request.execute?.split(".")[1];
       const errors = Array.isArray(response?.error) ? response.error : response?.error ? [response.error] : [];
       const responseItems = responseKey ? response?.[responseKey] : void 0;
-      if (request.method === "db.object.read" && request.array === "apps" && Array.isArray(responseItems) && responseItems.length === 1) {
+      if (request.execute === "db.object.read" && request.array === "apps" && Array.isArray(responseItems) && responseItems.length === 1) {
         let [app] = responseItems;
         if (app?._id && (!Object.hasOwn(app, "array") || !Object.hasOwn(app, "filter"))) {
-          const appResponse = await crud.send({
-            method: "db.object.read",
+          const appResponse = await db.execute({
+            execute: "db.object.read",
             array: "apps",
             organizationId,
             host,
@@ -11931,8 +11931,8 @@ function createFileTools({
   const readVirtualFileTool = {
     name: "read_virtual_file",
     handler: async ({ filePath }, context) => {
-      const result = await crud.send({
-        method: "db.object.read",
+      const result = await db.execute({
+        execute: "db.object.read",
         array: "files",
         organizationId: context.organizationId,
         filter: {
@@ -11964,8 +11964,8 @@ function createFileTools({
       const fileName = node_path__WEBPACK_IMPORTED_MODULE_0__["default"].basename(pathname);
       const filePathname = node_path__WEBPACK_IMPORTED_MODULE_0__["default"].posix.dirname(pathname);
       const directory = filePathname === "/" ? "/" : node_path__WEBPACK_IMPORTED_MODULE_0__["default"].posix.basename(filePathname);
-      const existing = await crud.send({
-        method: "db.object.read",
+      const existing = await db.execute({
+        execute: "db.object.read",
         array: "files",
         organizationId: context.organizationId,
         filter: {
@@ -11976,8 +11976,8 @@ function createFileTools({
       const existingFile = existing.object[0];
       let saveResult;
       if (existingFile && existingFile._id) {
-        saveResult = await crud.send({
-          method: "db.object.update",
+        saveResult = await db.execute({
+          execute: "db.object.update",
           array: "files",
           organizationId: context.organizationId,
           object: [{
@@ -11993,8 +11993,8 @@ function createFileTools({
           }]
         });
       } else {
-        saveResult = await crud.send({
-          method: "db.object.create",
+        saveResult = await db.execute({
+          execute: "db.object.create",
           array: "files",
           organizationId: context.organizationId,
           object: [{
@@ -12010,7 +12010,7 @@ function createFileTools({
         });
       }
       await server.send({
-        method: "ai.file.updated",
+        execute: "ai.file.updated",
         organizationId: context.organizationId,
         userId: context.userId,
         clientId: context.clientId,
@@ -12041,8 +12041,8 @@ function createFileTools({
   const listVirtualFilesTool = {
     name: "list_virtual_files",
     handler: async ({ prefix, limit = 200 }, context) => {
-      const result = await crud.send({
-        method: "db.object.read",
+      const result = await db.execute({
+        execute: "db.object.read",
         array: "files",
         organizationId: context.organizationId,
         filter: {
@@ -12068,8 +12068,8 @@ function createFileTools({
     name: "delete_virtual_file",
     handler: async ({ filePath }, context) => {
       const pathname = normalizeVirtualPath(filePath);
-      const existing = await crud.send({
-        method: "db.object.read",
+      const existing = await db.execute({
+        execute: "db.object.read",
         array: "files",
         organizationId: context.organizationId,
         filter: {
@@ -12078,8 +12078,8 @@ function createFileTools({
         }
       });
       const existingFile = existing.object?.[0] ?? null;
-      const result = await crud.send({
-        method: "db.object.delete",
+      const result = await db.execute({
+        execute: "db.object.delete",
         array: "files",
         organizationId: context.organizationId,
         filter: {
@@ -12087,7 +12087,7 @@ function createFileTools({
         }
       });
       await server.send({
-        method: "ai.file.deleted",
+        execute: "ai.file.deleted",
         organizationId: context.organizationId,
         userId: context.userId,
         clientId: context.clientId,
@@ -12544,8 +12544,8 @@ function createHistoryTool({ crud, organizationId, host, conversation_id }) {
           $options: "i"
         };
       }
-      const response = await crud.send({
-        method: "db.object.read",
+      const response = await db.execute({
+        execute: "db.object.read",
         array: "ai-messages",
         organizationId,
         host,
@@ -12691,8 +12691,8 @@ function createServerClusterTool({ server }) {
             return { success: false, error: 'Either "serverId" or "host" is required for get action.' };
           }
           const query = serverId ? { _id: serverId } : { host };
-          const response = await crud.send({
-            method: "db.object.read",
+          const response = await db.execute({
+            execute: "db.object.read",
             array: "servers",
             organizationId: context.organizationId,
             filter: { query, limit: 1 }
@@ -12702,8 +12702,8 @@ function createServerClusterTool({ server }) {
         }
         case "list": {
           const query = status ? { status } : {};
-          const response = await crud.send({
-            method: "db.object.read",
+          const response = await db.execute({
+            execute: "db.object.read",
             array: "servers",
             organizationId: context.organizationId,
             filter: { query, limit }
@@ -12735,7 +12735,7 @@ function createServerClusterTool({ server }) {
             };
           }
           const payload = {
-            method: operation,
+            execute: operation,
             server: serverId,
             organizationId: context.organizationId
           };
