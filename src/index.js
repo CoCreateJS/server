@@ -66,6 +66,7 @@ try {
         server.tls = await (await import('@cocreate/tls')).default.init(server);
         server.files = await (await import('@cocreate/file/server')).default.init(server);
         server.socket = new (await import('@cocreate/socket')).SocketServer(server);
+        server.notification = await (await import('@cocreate/notification')).default.init(server);
         await (await import('@cocreate/users')).init(server);
         server.agent = await (await import('@cocreate/agent')).default.init(server);
         server.mcp = await (await import('@cocreate/mcp')).default.init(server);

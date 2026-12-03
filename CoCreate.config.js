@@ -87,22 +87,22 @@ export default {
             path: "../modules/cluster",
             repo: "github.com/CoCreateJS/cluster.git"
         },
-        "autoscaler": {
+        autoscaler: {
             import: "@cocreate/autoscaler",
             path: "../modules/autoscaler",
             repo: "github.com/CoCreateJS/autoscaler.git"
         },
-        "telemetry": {
+        telemetry: {
             import: "@cocreate/telemetry",
             path: "../modules/telemetry",
             repo: "github.com/CoCreateJS/telemetry.git"
         },
-        "crud": {
+        crud: {
             import: "@cocreate/crud",
             path: "../modules/crud",
             repo: "github.com/CoCreateJS/crud-server.git"
         },
-        "tls": {
+        tls: {
             import: "@cocreate/tls",
             path: "../modules/tls",
             repo: "github.com/CoCreateJS/tls.git"
@@ -110,34 +110,34 @@ export default {
         authenticate: {
             import: "@cocreate/authenticate",
             path: "../modules/authenticate",
-            repo: "github.com/cocreatejs/CoCreate-authenticate.git"
+            repo: "github.com/cocreatejs/authenticate.git"
         },
         authorize: {
             import: "@cocreate/authorize",
             path: "../modules/authorize",
-            repo: "github.com/cocreatejs/CoCreate-authorize.git"
+            repo: "github.com/cocreatejs/authorize.git"
         },
-        "socket": {
+        socket: {
             import: "@cocreate/socket",
             path: "../modules/socket",
             repo: "github.com/CoCreateJS/socket.git",
         },
-        "file": {
+        file: {
             import: "@cocreate/file",
             path: "../modules/file",
             repo: "github.com/CoCreateJS/file.git",
         },
-        "sitemap": {
+        sitemap: {
             import: "@cocreate/sitemap",
             path: "../modules/sitemap",
             repo: "github.com/CoCreateJS/sitemap.git"
         },
-        "cron": {
+        cron: {
             import: "@cocreate/cron",
             path: "../modules/cron",
             repo: "github.com/CoCreateJS/cron.git"
         },
-        "usage": {
+        usage: {
             import: "@cocreate/usage",
             path: "../modules/usage",
             repo: "github.com/CoCreateJS/usage.git"
@@ -146,12 +146,17 @@ export default {
         config: {
             import: "@cocreate/config",
             path: "../modules/config",
-            repo: "github.com/cocreatejs/CoCreate-config.git"
+            repo: "github.com/cocreatejs/config.git"
+        },
+        db: {
+            import: "@cocreate/db",
+            path: "../modules/db",
+            repo: "github.com/cocreatejs/db.git"
         },
         api: {
             import: "@cocreate/api",
             path: "../modules/api",
-            repo: "github.com/cocreatejs/CoCreate-api.git"
+            repo: "github.com/cocreatejs/api.git"
         },
         agent: {
             import: "@cocreate/agent",
@@ -166,46 +171,50 @@ export default {
         "lazy-loader": {
             import: "@cocreate/lazy-loader",
             path: "../modules/lazy-loader",
-            repo: "github.com/cocreatejs/CoCreate-lazy-loader.git"
+            repo: "github.com/cocreatejs/lazy-loader.git"
         },
         notification: {
             import: "@cocreate/notification",
             path: "../modules/notification",
-            repo: "github.com/cocreatejs/CoCreate-notification.git"
+            repo: "github.com/cocreatejs/notification.git"
         },
         organizations: {
             import: "@cocreate/organizations",
             path: "../modules/organizations",
-            repo: "github.com/cocreatejs/CoCreate-organizations.git"
+            repo: "github.com/cocreatejs/organizations.git"
         },
         users: {
             import: "@cocreate/users",
             path: "../modules/users",
-            repo: "github.com/cocreatejs/CoCreate-users.git"
+            repo: "github.com/cocreatejs/users.git"
         },
         workflow: {
             import: "@cocreate/workflow",
             path: "../modules/workflow",
             repo: "github.com/CoCreateJS/workflow.git"
         },
+        worker: {
+            path: "./modules/worker",
+            repo: "https://github.com/CoCreateJS/worker.git"
+        },
         utils: {
             import: "@cocreate/utils",
             path: "../modules/utils",
-            repo: "github.com/cocreatejs/CoCreate-utils.git"
+            repo: "github.com/cocreatejs/utils.git"
         },
 
         // --- Dev Modules ---
         cli: {
             import: "@cocreate/cli",
             path: "../modules/cli",
-            repo: "github.com/cocreatejs/CoCreate-cli.git"
+            repo: "github.com/cocreatejs/cli.git"
         }
     },
     plugins: {
         ai: {
             import: "@cocreate/ai",
             path: "../plugins/server-ai",
-            repo: "github.com/frankpagan/CoCreate-server-ai.git"
+            repo: "github.com/frankpagan/server-ai.git"
         }
     }
 };
