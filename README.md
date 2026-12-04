@@ -554,7 +554,7 @@ CoCreateServer uses consistent concepts across supported storage integrations.
 Applications can perform structured data operations through compatible modules.
 
 ```javascript
-crud.send({
+server.db.execute({
   execute: 'db.object.read',
   array: 'users',
   filter: {

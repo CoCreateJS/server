@@ -97,11 +97,6 @@ export default {
             path: "../modules/telemetry",
             repo: "github.com/CoCreateJS/telemetry.git"
         },
-        crud: {
-            import: "@cocreate/crud",
-            path: "../modules/crud",
-            repo: "github.com/CoCreateJS/crud-server.git"
-        },
         tls: {
             import: "@cocreate/tls",
             path: "../modules/tls",
@@ -172,11 +167,6 @@ export default {
             import: "@cocreate/notification",
             path: "../modules/notification",
             repo: "github.com/cocreatejs/notification.git"
-        },
-        organizations: {
-            import: "@cocreate/organizations",
-            path: "../modules/organizations",
-            repo: "github.com/cocreatejs/organizations.git"
         },
         users: {
             import: "@cocreate/users",
