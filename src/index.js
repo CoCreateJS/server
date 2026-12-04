@@ -18,32 +18,30 @@
 
 import server from '@cocreate/cluster';
 import config from '@cocreate/config';
-import { uuid as newUuid } from '@cocreate/utils';
-import { readFile } from 'node:fs/promises';
+import { uuid } from '@cocreate/utils';
 import db from '@cocreate/db';
 import kms from '@cocreate/kms';
 import authenticate from '@cocreate/authenticate';
 import authorize from '@cocreate/authorize';
 import api from '@cocreate/api';
 import workflow from '@cocreate/workflow';
-import { init as initEvaluate } from '@cocreate/evaluate';
+import evaluate from '@cocreate/evaluate';
 import Log from '@cocreate/log';
 import Worker from '@cocreate/worker';
 
 try {
     server.config = await config.init(server);
 
-    const { serverId, host, uuid } = await server.config.prompt({
-        uuid: '',
+    const { serverId, host, organizationId } = await server.config.prompt({
+        organizationId: '',
         host: '',
         serverId: ''
     });
 
-    server.id = serverId || newUuid();
+    server.id = serverId || uuid();
     server.host = host || null;
-    server.organizationId = uuid || null;
-    server.uuid = uuid || null;
-    server.evaluate = initEvaluate(server);
+    server.organizationId = organizationId || null;
+    server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
     server.worker = await Worker.init(server);
     server.log = await Log.init(server);
@@ -55,37 +53,20 @@ try {
     server.workflow = await workflow.init(server);
 
     if (server.isPrimary) {
-        if (process.env.CLUSTER_SECRET) {
-            const certificate = process.env.MESH_TLS_CERT;
-            const privateKey = process.env.MESH_TLS_KEY;
-            if (Boolean(certificate) !== Boolean(privateKey)) {
-                throw new Error('Set both MESH_TLS_CERT and MESH_TLS_KEY.');
-            }
-            server.createMeshTLS = async ip => {
-                if (!certificate) {
-                    const { ensureLocalSelfSignedCert } = await import('@cocreate/tls');
-                    return ensureLocalSelfSignedCert(ip);
-                }
-                const [cert, key] = await Promise.all([readFile(certificate), readFile(privateKey)]);
-                return { cert, key };
-            };
-        }
-        const autoscaler = await import('@cocreate/autoscaler');
-        server.autoscaler = await autoscaler.init(server);
+        server.autoscaler = await (await import('@cocreate/autoscaler')).default.init(server);
     }
 
     if (server.isWorker) {
-        const { default: cron } = await import('@cocreate/cron');
-        server.cron = cron.init(server);
+        server.cron = await (await import('@cocreate/cron')).default.init(server);
         server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
         server.usage = await (await import('@cocreate/usage')).default.init(server);
         server.tls = await (await import('@cocreate/tls')).default.init(server);
         server.files = await (await import('@cocreate/file/server')).default.init(server);
         server.socket = new (await import('@cocreate/socket')).SocketServer(server);
         server.notification = await (await import('@cocreate/notification')).default.init(server);
-        await (await import('@cocreate/users')).init(server);
         server.agent = await (await import('@cocreate/agent')).default.init(server);
         server.mcp = await (await import('@cocreate/mcp')).default.init(server);
+        await (await import('@cocreate/users')).init(server);
     }
 
     await server.init();

@@ -168,11 +168,6 @@ export default {
             path: "../modules/mcp",
             repo: "github.com/CoCreateJS/mcp.git"
         },
-        "lazy-loader": {
-            import: "@cocreate/lazy-loader",
-            path: "../modules/lazy-loader",
-            repo: "github.com/cocreatejs/lazy-loader.git"
-        },
         notification: {
             import: "@cocreate/notification",
             path: "../modules/notification",
