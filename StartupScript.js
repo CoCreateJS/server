@@ -5,7 +5,7 @@ umask 077
 
 ARCHIVE_URL={{binaryUrl}}
 ORGANIZATION_ID={{organizationId}}
-SERVER_ID={{serverId}}
+serverId={{serverId}}
 CLUSTER_ID={{clusterId}}
 HOST={{host}}
 STORAGE_BASE64={{storageBase64}}
@@ -20,8 +20,8 @@ curl --fail --location --retry 3 "$ARCHIVE_URL" -o /tmp/cocreate-server.tar.gz
 tar -xzf /tmp/cocreate-server.tar.gz -C "$INSTALL_DIR"
 chmod 755 "$INSTALL_DIR/node"
 
-printf 'organizationId=%s\\nserver_id=%s\\ncluster_id=%s\\nhost=%s\\n' \\
-  "$ORGANIZATION_ID" "$SERVER_ID" "$CLUSTER_ID" "$HOST" > /etc/cocreatews.environment
+printf 'organizationId=%s\\nserverId=%s\\ncluster_id=%s\\nhost=%s\\n' \\
+  "$ORGANIZATION_ID" "$serverId" "$CLUSTER_ID" "$HOST" > /etc/cocreatews.environment
 printf '%s' "$STORAGE_BASE64" | base64 --decode > /etc/cocreatews/storage.json
 install -d -m 700 /root/.cocreate
 printf '%s' "$BOOTSTRAP_CONFIG_BASE64" | base64 --decode > /root/.cocreate/config.js

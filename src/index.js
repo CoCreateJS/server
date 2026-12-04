@@ -19,6 +19,7 @@
 import server from '@cocreate/cluster';
 import config from '@cocreate/config';
 import { uuid as newUuid } from '@cocreate/utils';
+import { readFile } from 'node:fs/promises';
 import db from '@cocreate/db';
 import kms from '@cocreate/kms';
 import authenticate from '@cocreate/authenticate';
@@ -32,13 +33,13 @@ import Worker from '@cocreate/worker';
 try {
     server.config = await config.init(server);
 
-    const { server_id, host, uuid } = await server.config.prompt({
+    const { serverId, host, uuid } = await server.config.prompt({
         uuid: '',
         host: '',
-        server_id: ''
+        serverId: ''
     });
 
-    server.id = server_id || newUuid();
+    server.id = serverId || newUuid();
     server.host = host || null;
     server.organizationId = uuid || null;
     server.uuid = uuid || null;
@@ -54,6 +55,21 @@ try {
     server.workflow = await workflow.init(server);
 
     if (server.isPrimary) {
+        if (process.env.CLUSTER_SECRET) {
+            const certificate = process.env.MESH_TLS_CERT;
+            const privateKey = process.env.MESH_TLS_KEY;
+            if (Boolean(certificate) !== Boolean(privateKey)) {
+                throw new Error('Set both MESH_TLS_CERT and MESH_TLS_KEY.');
+            }
+            server.createMeshTLS = async ip => {
+                if (!certificate) {
+                    const { ensureLocalSelfSignedCert } = await import('@cocreate/tls');
+                    return ensureLocalSelfSignedCert(ip);
+                }
+                const [cert, key] = await Promise.all([readFile(certificate), readFile(privateKey)]);
+                return { cert, key };
+            };
+        }
         const autoscaler = await import('@cocreate/autoscaler');
         server.autoscaler = await autoscaler.init(server);
     }
