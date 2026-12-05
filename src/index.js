@@ -26,25 +26,37 @@ import authorize from '@cocreate/authorize';
 import api from '@cocreate/api';
 import workflow from '@cocreate/workflow';
 import evaluate from '@cocreate/evaluate';
-import Log from '@cocreate/log';
-import Worker from '@cocreate/worker';
+import log from '@cocreate/log';
+import worker from '@cocreate/worker';
 
 try {
     server.config = await config.init(server);
 
-    const { serverId, host, organizationId } = await server.config.prompt({
+    const { serverId, host, organizationId, isDNS, isProxy } = await server.config.prompt({
         organizationId: '',
         host: '',
-        serverId: ''
+        serverId: '',
+        isDNS: server.isDNS,
+        isProxy: server.isProxy
     });
 
     server.id = serverId || uuid();
     server.host = host || null;
     server.organizationId = organizationId || null;
+    const configuredDNS = isDNS ?? server.config.get('isDNS');
+    const configuredProxy = isProxy ?? server.config.get('isProxy');
+    if (configuredDNS !== undefined && configuredDNS !== null)
+        server.isDNS = configuredDNS === true || configuredDNS === 'true';
+    if (configuredProxy !== undefined && configuredProxy !== null)
+        server.isProxy = configuredProxy === true || configuredProxy === 'true';
+
+    // Resolve both process responsibilities before initializing modules.
+    server.workers.configureWorkers(server.config.get('workers'));
+
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
-    server.worker = await Worker.init(server);
-    server.log = await Log.init(server);
+    server.worker = await worker.init(server);
+    server.log = await log.init(server);
     server.kms = await kms.init(server);
 
     server.authenticate = authenticate.init(server);
@@ -57,6 +69,7 @@ try {
     }
 
     if (server.isWorker) {
+        server.dns = await (await import('@cocreate/dns')).default.init(server);
         server.cron = await (await import('@cocreate/cron')).default.init(server);
         server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
         server.usage = await (await import('@cocreate/usage')).default.init(server);

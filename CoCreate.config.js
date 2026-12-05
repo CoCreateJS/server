@@ -87,6 +87,11 @@ export default {
             path: "../modules/cluster",
             repo: "github.com/CoCreateJS/cluster.git"
         },
+        dns: {
+            import: "@cocreate/dns",
+            path: "../modules/dns",
+            repo: "github.com/CoCreateJS/dns.git"
+        },
         autoscaler: {
             import: "@cocreate/autoscaler",
             path: "../modules/autoscaler",
