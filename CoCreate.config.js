@@ -87,10 +87,35 @@ export default {
             path: "../modules/cluster",
             repo: "github.com/CoCreateJS/cluster.git"
         },
+        fetch: {
+            import: "@cocreate/fetch",
+            path: "../modules/fetch",
+            repo: "github.com/CoCreateJS/fetch.git"
+        },
         dns: {
             import: "@cocreate/dns",
             path: "../modules/dns",
             repo: "github.com/CoCreateJS/dns.git"
+        },
+        tcp: {
+            import: "@cocreate/tcp",
+            path: "../modules/tcp",
+            repo: "github.com/CoCreateJS/tcp.git"
+        },
+        udp: {
+            import: "@cocreate/udp",
+            path: "../modules/udp",
+            repo: "github.com/CoCreateJS/udp.git"
+        },
+        quic: {
+            import: "@cocreate/quic",
+            path: "../modules/quic",
+            repo: "github.com/CoCreateJS/quic.git"
+        },
+        http: {
+            import: "@cocreate/http",
+            path: "../modules/http",
+            repo: "github.com/CoCreateJS/http.git"
         },
         autoscaler: {
             import: "@cocreate/autoscaler",
