@@ -28,7 +28,6 @@ import workflow from '@cocreate/workflow';
 import evaluate from '@cocreate/evaluate';
 import log from '@cocreate/log';
 import worker from '@cocreate/worker';
-import TCP from '@cocreate/tcp';
 
 try {
     server.config = await config.init(server);
@@ -71,13 +70,23 @@ try {
 
     if (server.isWorker) {
         server.dns = await (await import('@cocreate/dns')).default.init(server);
-        server.tcp = await TCP.init(server);
+        if (server.config.get('tcp.enabled') !== false) {
+            try {
+                const TCP = (await import('@cocreate/tcp')).default;
+                server.tcp = await TCP.init(server);
+            } catch (error) {
+                if (error.code !== 'ERR_MODULE_NOT_FOUND' || !error.message.includes("'@cocreate/tcp'")) throw error;
+            }
+        }
         server.cron = await (await import('@cocreate/cron')).default.init(server);
         server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
         server.usage = await (await import('@cocreate/usage')).default.init(server);
         server.tls = await (await import('@cocreate/tls')).default.init(server);
+        const { http, https } = await (await import('@cocreate/http')).default.init(server);
+        server.http = http;
+        server.https = https;
         server.files = await (await import('@cocreate/file/server')).default.init(server);
-        server.socket = new (await import('@cocreate/socket')).SocketServer(server);
+        server.socket = new (await import('@cocreate/socket')).SocketServer(server, undefined, { deferAttach: true });
         server.notification = await (await import('@cocreate/notification')).default.init(server);
         server.agent = await (await import('@cocreate/agent')).default.init(server);
         server.mcp = await (await import('@cocreate/mcp')).default.init(server);

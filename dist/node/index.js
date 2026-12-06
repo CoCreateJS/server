@@ -37360,289 +37360,6 @@ async function getDeployment(fallbackId, existing = {}) {
 
 /***/ },
 
-/***/ 44790
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony import */ var node_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(39316);
-/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(40965);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76628);
-/* harmony import */ var _send_destinations_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5090);
-
-
-
-
-
-/**
- * Creates the HTTP and HTTPS application servers on the server context.
- * @param {object} server - CoCreate server instance.
- * @returns {Promise<void>}
- * @public
- * @environment server
- */
-async function init(server) {
-    const HTTPS_PORT = process.env.HTTPS_PORT || 443;
-    const httpsOptions = server.tls.createHttpsOptions(server);
-    server.https = node_https__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(httpsOptions, (req, res) => handleRequest(server, req, res));
-
-    server.http = node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer((req, res) => {
-        const requestUrl = req.url || '/';
-
-        if (requestUrl.startsWith('/.well-known/acme-challenge/')) {
-            return handleRequest(server, req, res);
-        }
-
-        const rawHost = req.headers.host || 'localhost';
-        const host = rawHost.split(':')[0];
-        const portSuffix = (HTTPS_PORT && String(HTTPS_PORT) !== '443') ? `:${HTTPS_PORT}` : '';
-
-        res.writeHead(301, { Location: `https://${host}${portSuffix}${requestUrl}` });
-        res.end();
-    });
-
-    server.socket?.attach();
-
-    // TCP is initialized by CoCreateServer in the worker bootstrap. Its public
-    // listeners wait until these local HTTP application servers are available.
-    if (server.tcp && !server.state?.isCordon && !server.state?.isDraining && !server.state?.isShuttingDown) {
-        await server.tcp.listen();
-    }
-}
-
-/**
- * Handles inbound HTTP requests at the server edge.
- * @param {object} server - CoCreate server instance.
- * @param {import('node:http').IncomingMessage} req - Incoming HTTP request.
- * @param {import('node:http').ServerResponse} res - HTTP response.
- * @returns {Promise<void>}
- * @environment server
- */
-async function handleRequest(server, req, res) {
-    try {
-        const rawUrl = req.url || '/';
-        const [reqPath] = rawUrl.split('?');
-
-        if (
-            !reqPath.startsWith('/.well-known/acme-challenge/') &&
-            server.tls?.checkOrganizationAccess
-        ) {
-            const access = await server.tls.checkOrganizationAccess(req.headers.host);
-            if (access.allowed === false) {
-                res.writeHead(402, {
-                    'Content-Type': 'application/json; charset=utf-8',
-                    'Cache-Control': 'no-store',
-                    'Account-Balance': 'false'
-                });
-                res.end(JSON.stringify({
-                    error: 'Organization balance depleted',
-                    organizationBalance: false,
-                    balance: access.balance,
-                    currency: access.currency
-                }));
-                return;
-            }
-        }
-
-        // OAuth protocol paths are reserved and dispatched before user routes.
-        if (server.oauth?.isReservedPath(reqPath)) {
-            const handler = server.oauth.handlerFor(reqPath);
-            if (!handler) return sendJson(res, 404, { error: 'not_found' });
-            await handler(req, res);
-            if (res.writableEnded || res.headersSent) return;
-        }
-
-        // Match registered exact or wildcard routes first.
-        let handler = server.routes.get(reqPath);
-
-        if (!handler) {
-            for (const [routePath, routeHandler] of server.routes.entries()) {
-                if (routePath === '*' || (routePath.endsWith('*') && reqPath.startsWith(routePath.slice(0, -1)))) {
-                    handler = routeHandler;
-                    break;
-                }
-            }
-        }
-
-        if (typeof handler === 'function') {
-            await handler(req, res);
-            if (res.writableEnded || res.headersSent) return;
-        }
-
-        // Webhooks keep their dedicated request contract.
-        if (reqPath.startsWith('/webhooks/')) {
-            return server.api.webhook(req, res);
-        }
-
-        if (req.method === 'POST') {
-            return handleTransport(server, req, res);
-        }
-
-        if (['PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-            return sendJson(res, 405, {
-                error: 'Use POST with a CoCreate payload object containing an execute operation, such as db.object.read. GET and HEAD requests are handled as files.'
-            }, { Allow: 'GET, HEAD, POST' });
-        }
-
-        return server.files.send(req, res);
-    } catch (error) {
-        console.error('[@cocreate/cluster] Edge request routing error:', error);
-        if (!res.headersSent) {
-            res.writeHead(500, { 'Content-Type': 'text/plain' });
-        }
-        res.end('Internal Error: Request routing failed');
-    }
-}
-
-async function handleTransport(server, req, res) {
-    let payload;
-    let responseUuid;
-    try {
-        const chunks = [];
-        let size = 0;
-        for await (const chunk of req) {
-            const buffer = Buffer.from(chunk);
-            size += buffer.length;
-            if (size > 1024 * 1024) {
-                return sendJson(res, 413, { error: 'Request body exceeds 1 MiB.' });
-            }
-            chunks.push(buffer);
-        }
-
-        payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error();
-        if (typeof payload.execute !== 'string' || !payload.execute.trim()) {
-            return sendJson(res, 400, { error: 'A CoCreate payload object with an execute operation is required.' });
-        }
-        if ((0,_send_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .hasDestinationExpression */ .T)(payload.server) || (0,_send_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .hasDestinationExpression */ .T)(payload.worker)) {
-            return sendJson(res, 400, { error: 'Destination expressions require server code.' });
-        }
-        payload.uuid ||= (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .uuid */ .uR)();
-    } catch {
-        return sendJson(res, 400, { error: 'A valid JSON CoCreate payload is required.' });
-    }
-
-    try {
-        const host = new URL(`https://${req.headers.host}`).hostname;
-        const organization = await server.db.getOrganization({ host });
-        if (!organization?.uuid || organization.error) {
-            return sendJson(res, 404, { error: 'Organization not found for this host.' });
-        }
-
-        const bearer = req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
-        const token = bearer || getCookieToken(req.headers.cookie);
-        payload.organizationId = organization.uuid;
-        payload.host = host;
-        payload.clientId ??= req.headers['x-cocreate-client-id'];
-        delete payload.token;
-        if (token && server.authenticate?.execute) {
-            try {
-                await server.authenticate.execute(payload, token);
-            } catch { delete payload.userId; /* Invalid sessions remain anonymous. */ }
-        } else delete payload.userId;
-        const userId = payload.userId;
-
-        const apiKeyHeader = req.headers['x-api-key'];
-        if (bearer && apiKeyHeader && bearer !== apiKeyHeader && !userId) {
-            return sendJson(res, 401, { error: 'Conflicting API keys were provided.' });
-        }
-        const apikey = apiKeyHeader || (userId ? undefined : bearer);
-        if (apikey !== undefined && (typeof apikey !== 'string' || !apikey.trim())) {
-            return sendJson(res, 401, { error: 'A valid API key is required.' });
-        }
-
-        const authorizationPayload = { ...payload };
-        delete authorizationPayload.apikey;
-        if (apikey) authorizationPayload.apikey = apikey;
-        if (userId) authorizationPayload.userId = userId;
-        else delete authorizationPayload.userId;
-
-        const request = await server.authorize.request(authorizationPayload, userId);
-        request.uuid = payload.uuid;
-
-        if (server.responseListeners.has(request.uuid)) {
-            return sendJson(res, 409, { error: 'A request with this UUID is already being handled.' });
-        }
-
-        server.responseListeners.set(request.uuid, response => {
-            const failed = response?.success === false || hasErrors(response?.error);
-            sendJson(res, failed ? 400 : 200, response);
-        });
-        responseUuid = request.uuid;
-        res.once('close', () => server.responseListeners.delete(request.uuid));
-
-        try {
-            const dispatch = await dispatchPayload(server, request);
-            if (!dispatch.emitted && server.responseListeners.has(request.uuid)) {
-                const response = dispatch.result && typeof dispatch.result === 'object'
-                    ? { ...dispatch.result, uuid: request.uuid }
-                    : request;
-                await server.send(response);
-            }
-        } catch (error) {
-            if (server.responseListeners.has(request.uuid)) {
-                await server.send({ ...request, success: false, error: error.message });
-            }
-        }
-    } catch (error) {
-        if (responseUuid) server.responseListeners.delete(responseUuid);
-        if (res.writableEnded) return;
-        if (error.code === 'AUTHORIZATION_DENIED') {
-            return sendJson(res, 403, { error: error.message });
-        }
-        if (error.code === 'HTTP_HANDLER_NOT_FOUND') {
-            return sendJson(res, 404, { error: error.message });
-        }
-        console.error('[@cocreate/cluster] HTTP transport request failed:', error);
-        return sendJson(res, 500, { error: 'Unable to process the transport request.' });
-    }
-}
-
-function getCookieToken(cookieHeader = '') {
-    const cookie = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith('token='));
-    if (!cookie) return null;
-    try { return decodeURIComponent(cookie.slice(6)); }
-    catch { return null; }
-}
-
-async function dispatchPayload(server, payload) {
-    const moduleName = payload.execute.split('.')[0];
-
-    if (moduleName === 'api') return { result: await server.api.send(payload), emitted: false };
-    if (moduleName === 'db') {
-        return { result: await server.db.execute(payload), emitted: false };
-    }
-    if (moduleName === 'workflow') {
-        return { result: await server.workflow.execute(payload), emitted: false };
-    }
-
-    if (!server.emit(payload.execute, payload)) {
-        throw Object.assign(new Error(`No handler is registered for '${payload.execute}'.`), { code: 'HTTP_HANDLER_NOT_FOUND' });
-    }
-    return { emitted: true };
-}
-
-function hasErrors(error) {
-    return Array.isArray(error) ? error.length > 0 : Boolean(error);
-}
-
-function sendJson(res, status, body, headers = {}) {
-    if (res.writableEnded) return;
-    res.writeHead(status, {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store',
-        ...headers
-    });
-    res.end(JSON.stringify(body));
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
 /***/ 46016
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -37655,12 +37372,11 @@ function sendJson(res, status, body, headers = {}) {
 /* harmony import */ var _getDeployment_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(50463);
 /* harmony import */ var _manager_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(41995);
 /* harmony import */ var _fetch_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(58312);
-/* harmony import */ var _http_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(44790);
-/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(23521);
-/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(76209);
-/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(76763);
-/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(90709);
-/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(11683);
+/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(23521);
+/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(76209);
+/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(76763);
+/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(90709);
+/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(11683);
 /********************************************************************************
  * Copyright (C) 2023 CoCreate and Contributors.
  *
@@ -37678,7 +37394,6 @@ function sendJson(res, status, body, headers = {}) {
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
  ********************************************************************************/
-
 
 
 
@@ -37719,7 +37434,7 @@ class CoCreateServer {
         this.routes = new Map();
 
         // The local worker collection also owns its process lifecycle.
-        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_13__/* ["default"] */ .A(this);
+        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"] */ .A(this);
         this.cluster = new _send_index_js__WEBPACK_IMPORTED_MODULE_1__/* .SocketMesh */ .N(this);
 
         // Directly bind cluster instance properties to parent server instance
@@ -37744,8 +37459,16 @@ class CoCreateServer {
 
 
     #closeEdgeListeners() {
-        if (!this.isWorker) return;
-        this.tcp?.close();
+        if (!this.isWorker) return Promise.resolve();
+        if (this.tcp) {
+            return this.tcp.close();
+        }
+        const listeners = [this.http, this.https].filter(listener => listener?.listening);
+        for (const listener of listeners) listener.close();
+        if (listeners.length && this.isWorker && !this.isPrimary && process.connected && this.send) {
+            return this.send({ execute: 'worker.listening', state: false });
+        }
+        return Promise.resolve();
     }
 
     closeEdgeListeners() {
@@ -37755,13 +37478,43 @@ class CoCreateServer {
     #restoreEdgeListeners() {
         const isCordoned = this.state?.isCordon || this.state?.isCordoned;
         if (!this.isWorker || this.state?.isDraining || isCordoned || this.state?.isShuttingDown) return;
-        this.tcp?.listen().catch(error => {
-            console.error('[@cocreate/tcp] Failed to restore TCP listeners:', error.message);
+        return this.startEdgeListeners().catch(error => {
+            console.error(`[@cocreate/${this.tcp ? 'tcp' : 'cluster'}] Failed to restore edge listeners:`, error.message);
         });
     }
 
     restoreEdgeListeners() {
         return this.#restoreEdgeListeners();
+    }
+
+    async startEdgeListeners() {
+        if (this.tcp) return this.tcp.listen();
+        const ports = this.config.get('ports') || {};
+        const HTTP_PORT = Number(ports.http ?? 80);
+        const HTTPS_PORT = Number(ports.https ?? 443);
+        const BIND_IP = process.env.BIND_IP || '0.0.0.0';
+        const listeners = [[this.http, HTTP_PORT], [this.https, HTTPS_PORT]];
+        await Promise.all(listeners.map(([listener, port]) => {
+            if (!listener) throw new Error('HTTP and HTTPS application servers must be initialized before listeners start.');
+            if (listener.listening) return Promise.resolve();
+            return new Promise((resolve, reject) => {
+                const onError = error => {
+                    listener.off('listening', onListening);
+                    reject(error);
+                };
+                const onListening = () => {
+                    listener.off('error', onError);
+                    resolve();
+                };
+                listener.once('error', onError);
+                listener.once('listening', onListening);
+                listener.listen(port, BIND_IP);
+            });
+        }));
+        if (this.isWorker && !this.isPrimary && process.connected && this.send) {
+            await this.send({ execute: 'worker.listening', state: true });
+        }
+        return { http: this.http, https: this.https };
     }
 
     async init() {
@@ -37791,7 +37544,7 @@ class CoCreateServer {
         this.workers.configureWorkers(this.config.get('workers'));
         this.isPrimary = this.workers.isPrimary;
         this.isWorker = this.workers.isWorker;
-        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_9__/* ["default"].init */ .Ay.init(this);
+        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"].init */ .Ay.init(this);
 
         if (this.isPrimary) {
             if (config.serverId) {
@@ -37821,7 +37574,7 @@ class CoCreateServer {
             persistedServer = response.object[0];
         }
         try {
-            await _apikey_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .A.init(this);
+            await _apikey_js__WEBPACK_IMPORTED_MODULE_9__/* ["default"].init */ .A.init(this);
         } catch {
             console.error('[@cocreate/cluster] Unable to initialize the node organization API key.');
         }
@@ -37849,7 +37602,7 @@ class CoCreateServer {
                 console.warn('[@cocreate/cluster] Could not update the worker profile:', workerResponse.error);
             await this.state.save('running');
 
-            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .A.init(this);
+            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .A.init(this);
 
             if (await this.workers.setupPrimaryCluster()) {
                 return this;
@@ -37860,7 +37613,7 @@ class CoCreateServer {
 
         if (this.isWorker) {
             this.workerId = this.workers.workerId;
-            await (0,_state_js__WEBPACK_IMPORTED_MODULE_9__/* .loadStateConfig */ .MX)();
+            await (0,_state_js__WEBPACK_IMPORTED_MODULE_8__/* .loadStateConfig */ .MX)();
 
             if (!this.isPrimary) {
                 console.log(`[@cocreate/cluster] [WORKER ${this.workerId}] running with PID: ${process.pid} (Server ID: ${this.id})`);
@@ -37883,8 +37636,11 @@ class CoCreateServer {
                 this.deployment.location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getClientInfo */ .m4)(this.id);
             }
 
-            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .A.init(this);
-            await _http_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A.init(this);
+            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .A.init(this);
+            this.socket?.attach();
+            if (!this.state?.isCordon && !this.state?.isCordoned && !this.state?.isDraining && !this.state?.isShuttingDown) {
+                await this.startEdgeListeners();
+            }
 
             // Publish worker active running state object to DB upon creation/startup
             await this.state.save('running');
@@ -40134,9 +39890,9 @@ async function cordon(value = true, internalCall = false) {
 
     if (server.isWorker) {
         if (isCordon) {
-            server.closeEdgeListeners();
+            await server.closeEdgeListeners();
         } else {
-            server.restoreEdgeListeners();
+            await server.restoreEdgeListeners();
         }
         if (!server.isPrimary && server.send) {
             server.send({ execute: 'worker_state_change', isCordoned: isCordon });
@@ -40492,8 +40248,9 @@ function evaluatePrimaryFallback() {
 
     if (allWorkersDown || isCordoned) {
         if (!fallbackHttpServer) {
-            const HTTP_PORT = process.env.HTTP_PORT || 80;
-            const HTTPS_PORT = process.env.HTTPS_PORT || 443;
+            const ports = server.config.get('ports') || {};
+            const HTTP_PORT = Number(ports.http ?? 80);
+            const HTTPS_PORT = Number(ports.https ?? 443);
             const BIND_IP = process.env.BIND_IP || '0.0.0.0';
 
             const handleFallback = (req, res) => {
@@ -54875,6 +54632,286 @@ async function init(serverInstance) {
  * @module file
  * @environment server
  */
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "default", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 42360
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var node_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(39316);
+/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(40965);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76628);
+
+
+
+
+const hasDestinationExpression = value => (Array.isArray(value) ? value : [value])
+    .some(item => typeof item === 'string' && item.includes('$'));
+
+/**
+ * Creates HTTP and HTTPS application servers for a CoCreate server context.
+ * @param {object} server - CoCreate server instance.
+ * @returns {Promise<{http: import('node:http').Server, https: import('node:https').Server}>}
+ * @public
+ * @environment server
+ */
+async function init(server) {
+    const ports = server.config.get('ports') || {};
+    const HTTPS_PORT = Number(ports.https ?? 443);
+    const httpsOptions = server.tls.createHttpsOptions(server);
+    const https = node_https__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(httpsOptions, (req, res) => handleRequest(server, req, res));
+
+    const http = node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer((req, res) => {
+        const requestUrl = req.url || '/';
+
+        if (requestUrl.startsWith('/.well-known/acme-challenge/')) {
+            return handleRequest(server, req, res);
+        }
+
+        const rawHost = req.headers.host || 'localhost';
+        const host = rawHost.split(':')[0];
+        const portSuffix = (HTTPS_PORT && String(HTTPS_PORT) !== '443') ? `:${HTTPS_PORT}` : '';
+
+        res.writeHead(301, { Location: `https://${host}${portSuffix}${requestUrl}` });
+        res.end();
+    });
+
+    return { http, https };
+}
+
+/**
+ * Handles inbound HTTP requests at the server edge.
+ * @param {object} server - CoCreate server instance.
+ * @param {import('node:http').IncomingMessage} req - Incoming HTTP request.
+ * @param {import('node:http').ServerResponse} res - HTTP response.
+ * @returns {Promise<void>}
+ * @environment server
+ */
+async function handleRequest(server, req, res) {
+    try {
+        const rawUrl = req.url || '/';
+        const [reqPath] = rawUrl.split('?');
+
+        if (
+            !reqPath.startsWith('/.well-known/acme-challenge/') &&
+            server.tls?.checkOrganizationAccess
+        ) {
+            const access = await server.tls.checkOrganizationAccess(req.headers.host);
+            if (access.allowed === false) {
+                res.writeHead(402, {
+                    'Content-Type': 'application/json; charset=utf-8',
+                    'Cache-Control': 'no-store',
+                    'Account-Balance': 'false'
+                });
+                res.end(JSON.stringify({
+                    error: 'Organization balance depleted',
+                    organizationBalance: false,
+                    balance: access.balance,
+                    currency: access.currency
+                }));
+                return;
+            }
+        }
+
+        // OAuth protocol paths are reserved and dispatched before user routes.
+        if (server.oauth?.isReservedPath(reqPath)) {
+            const handler = server.oauth.handlerFor(reqPath);
+            if (!handler) return sendJson(res, 404, { error: 'not_found' });
+            await handler(req, res);
+            if (res.writableEnded || res.headersSent) return;
+        }
+
+        // Match registered exact or wildcard routes first.
+        let handler = server.routes.get(reqPath);
+
+        if (!handler) {
+            for (const [routePath, routeHandler] of server.routes.entries()) {
+                if (routePath === '*' || (routePath.endsWith('*') && reqPath.startsWith(routePath.slice(0, -1)))) {
+                    handler = routeHandler;
+                    break;
+                }
+            }
+        }
+
+        if (typeof handler === 'function') {
+            await handler(req, res);
+            if (res.writableEnded || res.headersSent) return;
+        }
+
+        // Webhooks keep their dedicated request contract.
+        if (reqPath.startsWith('/webhooks/')) {
+            return server.api.webhook(req, res);
+        }
+
+        if (req.method === 'POST') {
+            return handleTransport(server, req, res);
+        }
+
+        if (['PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+            return sendJson(res, 405, {
+                error: 'Use POST with a CoCreate payload object containing an execute operation, such as db.object.read. GET and HEAD requests are handled as files.'
+            }, { Allow: 'GET, HEAD, POST' });
+        }
+
+        return server.files.send(req, res);
+    } catch (error) {
+        console.error('[@cocreate/http] Edge request routing error:', error);
+        if (!res.headersSent) {
+            res.writeHead(500, { 'Content-Type': 'text/plain' });
+        }
+        res.end('Internal Error: Request routing failed');
+    }
+}
+
+async function handleTransport(server, req, res) {
+    let payload;
+    let responseUuid;
+    try {
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+            const buffer = Buffer.from(chunk);
+            size += buffer.length;
+            if (size > 1024 * 1024) {
+                return sendJson(res, 413, { error: 'Request body exceeds 1 MiB.' });
+            }
+            chunks.push(buffer);
+        }
+
+        payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error();
+        if (typeof payload.execute !== 'string' || !payload.execute.trim()) {
+            return sendJson(res, 400, { error: 'A CoCreate payload object with an execute operation is required.' });
+        }
+        if (hasDestinationExpression(payload.server) || hasDestinationExpression(payload.worker)) {
+            return sendJson(res, 400, { error: 'Destination expressions require server code.' });
+        }
+        payload.uuid ||= (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .uuid */ .uR)();
+    } catch {
+        return sendJson(res, 400, { error: 'A valid JSON CoCreate payload is required.' });
+    }
+
+    try {
+        const host = new URL(`https://${req.headers.host}`).hostname;
+        const organization = await server.db.getOrganization({ host });
+        if (!organization?.uuid || organization.error) {
+            return sendJson(res, 404, { error: 'Organization not found for this host.' });
+        }
+
+        const bearer = req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
+        const token = bearer || getCookieToken(req.headers.cookie);
+        payload.organizationId = organization.uuid;
+        payload.host = host;
+        payload.clientId ??= req.headers['x-cocreate-client-id'];
+        delete payload.token;
+        if (token && server.authenticate?.execute) {
+            try {
+                await server.authenticate.execute(payload, token);
+            } catch { delete payload.userId; /* Invalid sessions remain anonymous. */ }
+        } else delete payload.userId;
+        const userId = payload.userId;
+
+        const apiKeyHeader = req.headers['x-api-key'];
+        if (bearer && apiKeyHeader && bearer !== apiKeyHeader && !userId) {
+            return sendJson(res, 401, { error: 'Conflicting API keys were provided.' });
+        }
+        const apikey = apiKeyHeader || (userId ? undefined : bearer);
+        if (apikey !== undefined && (typeof apikey !== 'string' || !apikey.trim())) {
+            return sendJson(res, 401, { error: 'A valid API key is required.' });
+        }
+
+        const authorizationPayload = { ...payload };
+        delete authorizationPayload.apikey;
+        if (apikey) authorizationPayload.apikey = apikey;
+        if (userId) authorizationPayload.userId = userId;
+        else delete authorizationPayload.userId;
+
+        const request = await server.authorize.request(authorizationPayload, userId);
+        request.uuid = payload.uuid;
+
+        if (server.responseListeners.has(request.uuid)) {
+            return sendJson(res, 409, { error: 'A request with this UUID is already being handled.' });
+        }
+
+        server.responseListeners.set(request.uuid, response => {
+            const failed = response?.success === false || hasErrors(response?.error);
+            sendJson(res, failed ? 400 : 200, response);
+        });
+        responseUuid = request.uuid;
+        res.once('close', () => server.responseListeners.delete(request.uuid));
+
+        try {
+            const dispatch = await dispatchPayload(server, request);
+            if (!dispatch.emitted && server.responseListeners.has(request.uuid)) {
+                const response = dispatch.result && typeof dispatch.result === 'object'
+                    ? { ...dispatch.result, uuid: request.uuid }
+                    : request;
+                await server.send(response);
+            }
+        } catch (error) {
+            if (server.responseListeners.has(request.uuid)) {
+                await server.send({ ...request, success: false, error: error.message });
+            }
+        }
+    } catch (error) {
+        if (responseUuid) server.responseListeners.delete(responseUuid);
+        if (res.writableEnded) return;
+        if (error.code === 'AUTHORIZATION_DENIED') {
+            return sendJson(res, 403, { error: error.message });
+        }
+        if (error.code === 'HTTP_HANDLER_NOT_FOUND') {
+            return sendJson(res, 404, { error: error.message });
+        }
+        console.error('[@cocreate/http] HTTP transport request failed:', error);
+        return sendJson(res, 500, { error: 'Unable to process the transport request.' });
+    }
+}
+
+function getCookieToken(cookieHeader = '') {
+    const cookie = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith('token='));
+    if (!cookie) return null;
+    try { return decodeURIComponent(cookie.slice(6)); }
+    catch { return null; }
+}
+
+async function dispatchPayload(server, payload) {
+    const moduleName = payload.execute.split('.')[0];
+
+    if (moduleName === 'api') return { result: await server.api.send(payload), emitted: false };
+    if (moduleName === 'db') {
+        return { result: await server.db.execute(payload), emitted: false };
+    }
+    if (moduleName === 'workflow') {
+        return { result: await server.workflow.execute(payload), emitted: false };
+    }
+
+    if (!server.emit(payload.execute, payload)) {
+        throw Object.assign(new Error(`No handler is registered for '${payload.execute}'.`), { code: 'HTTP_HANDLER_NOT_FOUND' });
+    }
+    return { emitted: true };
+}
+
+function hasErrors(error) {
+    return Array.isArray(error) ? error.length > 0 : Boolean(error);
+}
+
+function sendJson(res, status, body, headers = {}) {
+    if (res.writableEnded) return;
+    res.writeHead(status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        ...headers
+    });
+    res.end(JSON.stringify(body));
+}
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "default", 0, __WEBPACK_DEFAULT_EXPORT__
@@ -70403,7 +70440,7 @@ function isApplicationMessage(data) {
  * @environment server
  */
 class SocketServer {
-    constructor(server, socketConfig = defaultSocketConfig) {
+    constructor(server, socketConfig = defaultSocketConfig, { deferAttach = false } = {}) {
         // Cache reference to primary server process manager - Must be defined
         this.server = server;
         this.serverId = server.id;
@@ -70440,7 +70477,7 @@ class SocketServer {
         this.upgradeWs = this._upgradeWs.bind(this);
         this.attachedHttp = null;
         this.attachedHttps = null;
-        this.attach();
+        if (!deferAttach) this.attach();
 
         // Hook up process-level events to allow other modules (Telemetry, CoCreateServer) to invoke evictions
         process.on('socket.destroyAll', () => {
@@ -71646,15 +71683,19 @@ function clearSocketSegments(state) {
 /***/ 43661
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-/* unused harmony exports parseClientHelloServerName, readClientHelloServerName, resolveOrganizationForHost, inspectOrganizationAffinity */
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   inspectOrganizationAffinity: () => (/* binding */ inspectOrganizationAffinity),
+/* harmony export */   parseClientHelloServerName: () => (/* binding */ parseClientHelloServerName),
+/* harmony export */   readClientHelloServerName: () => (/* binding */ readClientHelloServerName),
+/* harmony export */   resolveOrganizationForHost: () => (/* binding */ resolveOrganizationForHost)
+/* harmony export */ });
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(23458);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(68038);
 /* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(58299);
 
 
 
-const HTTP_PORT = Number(process.env.HTTP_PORT || 80);
-const HTTPS_PORT = Number(process.env.HTTPS_PORT || 443);
 const BIND_IP = process.env.BIND_IP || '0.0.0.0';
 const CONNECT_TIMEOUT = 5000;
 const CLIENT_HELLO_TIMEOUT = 5000;
@@ -71907,7 +71948,7 @@ function forwardConnection(server, client, port, peers) {
     tryNextPeer();
 }
 
-function createListener(server, port) {
+function createListener(server, port, isHttps) {
     return node_net__WEBPACK_IMPORTED_MODULE_2__["default"].createServer(socket => {
         socket.pause();
         const onError = () => {};
@@ -71928,12 +71969,12 @@ function createListener(server, port) {
                     return;
                 }
 
-                if (port === HTTPS_PORT && config.affinity === 'organization') {
+                if (isHttps && config.affinity === 'organization') {
                     await inspectOrganizationAffinity(server, socket, config);
                     if (!isAvailable()) return;
                 }
                 release();
-                const application = port === HTTP_PORT ? server.http : server.https;
+                const application = isHttps ? server.https : server.http;
                 if (!application) {
                     socket.destroy();
                     return;
@@ -71953,6 +71994,9 @@ function createListener(server, port) {
 async function init(server) {
     if (!server) throw new TypeError('TCP.init requires a server instance.');
 
+    const ports = server.config.get('ports') || {};
+    const HTTP_PORT = Number(ports.http ?? 80);
+    const HTTPS_PORT = Number(ports.https ?? 443);
     const staticConfig = server.config.get('tcp') || {};
     server.tcp = {
         config: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(staticConfig, { ...DEFAULT_TCP_CONFIG }),
@@ -71963,8 +72007,8 @@ async function init(server) {
         listen,
         close
     };
-    server.tcp.http = createListener(server, HTTP_PORT);
-    server.tcp.https = createListener(server, HTTPS_PORT);
+    server.tcp.http = createListener(server, HTTP_PORT, false);
+    server.tcp.https = createListener(server, HTTPS_PORT, true);
 
     const reportReadiness = () => {
         const listening = server.tcp.http.listening && server.tcp.https.listening;
@@ -72026,7 +72070,7 @@ async function init(server) {
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */   "default", 0, __WEBPACK_DEFAULT_EXPORT__
 /* harmony export */ ]);
 
 
@@ -80968,7 +81012,6 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony import */ var _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(67512);
 /* harmony import */ var _cocreate_log__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(89241);
 /* harmony import */ var _cocreate_worker__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(22979);
-/* harmony import */ var _cocreate_tcp__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(43661);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -80986,7 +81029,6 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
  ********************************************************************************/
-
 
 
 
@@ -81042,13 +81084,23 @@ try {
 
     if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.isWorker) {
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.dns = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(93833)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tcp = await _cocreate_tcp__WEBPACK_IMPORTED_MODULE_12__/* ["default"] */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.config.get('tcp.enabled') !== false) {
+            try {
+                const TCP = (await Promise.resolve(/* import() */).then(() => (__webpack_require__(43661)))).default;
+                _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tcp = await TCP.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+            } catch (error) {
+                if (error.code !== 'ERR_MODULE_NOT_FOUND' || !error.message.includes("'@cocreate/tcp'")) throw error;
+            }
+        }
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.cron = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(58076)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.telemetry = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(14989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.usage = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(23989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tls = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(66931)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        const { http, https } = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(42360)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.http = http;
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.https = https;
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.files = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(49264)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket = new (await Promise.resolve(/* import() */).then(() => (__webpack_require__(17177)))).SocketServer(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket = new (await Promise.resolve(/* import() */).then(() => (__webpack_require__(17177)))).SocketServer(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay, undefined, { deferAttach: true });
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.notification = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(72675)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.agent = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(85148)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.mcp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(43735)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);

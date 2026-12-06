@@ -62,13 +62,13 @@
     "@cocreate/dns": "^1.0.0",
     "@cocreate/evaluate": "^2.0.0",
     "@cocreate/file": "^2.0.2",
+    "@cocreate/http": "^1.0.0",
     "@cocreate/kms": "^1.1.0",
     "@cocreate/log": "^1.0.0",
     "@cocreate/mcp": "^1.0.1",
     "@cocreate/notification": "^2.0.3",
     "@cocreate/socket": "^4.0.0",
     "@cocreate/telemetry": "^2.0.3",
-    "@cocreate/tcp": "^1.0.0",
     "@cocreate/tls": "^2.0.2",
     "@cocreate/usage": "^2.0.3",
     "@cocreate/users": "^2.0.3",
@@ -79,5 +79,8 @@
     "@cocreate/cli": "^2.1.2",
     "webpack": "^5.101.3",
     "webpack-cli": "^6.0.1"
+  },
+  "optionalDependencies": {
+    "@cocreate/tcp": "^1.0.0"
   }
 }

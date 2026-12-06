@@ -460,6 +460,13 @@ CoCreateServer provides networking capabilities for building connected applicati
 The runtime supports HTTP-based application services and secure communication through TLS-enabled configurations.
 
 Applications can register routes and implement custom request handling.
+The `@cocreate/http` module creates the HTTP and HTTPS application servers;
+CoCreateServer assigns them, attaches Socket upgrades, and starts their
+listeners during worker initialization. TCP listeners are used when the
+optional `@cocreate/tcp` module is installed. Set `tcp.enabled` to `false` to
+bind the application servers directly. Listener ports come from
+`server.config.get('ports')` as `ports.http` and `ports.https`, defaulting to
+80 and 443.
 
 ```javascript
 server.routes.set('/api/status', async (req, res) => {
