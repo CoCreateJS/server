@@ -69,22 +69,19 @@ try {
     }
 
     if (server.isWorker) {
-        server.dns = await (await import('@cocreate/dns')).default.init(server);
         if (server.config.get('tcp.enabled') !== false) {
             try {
-                const TCP = (await import('@cocreate/tcp')).default;
-                server.tcp = await TCP.init(server);
+                server.tcp = await (await import('@cocreate/tcp')).default.init(server);
             } catch (error) {
                 if (error.code !== 'ERR_MODULE_NOT_FOUND' || !error.message.includes("'@cocreate/tcp'")) throw error;
             }
         }
+        server.dns = await (await import('@cocreate/dns')).default.init(server);
         server.cron = await (await import('@cocreate/cron')).default.init(server);
         server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
         server.usage = await (await import('@cocreate/usage')).default.init(server);
         server.tls = await (await import('@cocreate/tls')).default.init(server);
-        const { http, https } = await (await import('@cocreate/http')).default.init(server);
-        server.http = http;
-        server.https = https;
+        server.http = await (await import('@cocreate/http')).default.init(server);
         server.files = await (await import('@cocreate/file/server')).default.init(server);
         server.socket = new (await import('@cocreate/socket')).SocketServer(server, undefined, { deferAttach: true });
         server.notification = await (await import('@cocreate/notification')).default.init(server);
