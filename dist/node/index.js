@@ -34540,7 +34540,7 @@ async function getApiConfig(data, name) {
 /***/ 89481
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-/** Database-backed session resolver. Session records live on user keys. */
+/** Database-backed, stateless session validation. Sessions live on user keys. */
 let server;
 
 function init(serverInstance) {
@@ -34548,31 +34548,47 @@ function init(serverInstance) {
     return authenticate;
 }
 
-async function read({ organizationId, host, userId, clientId, token } = {}) {
-    if (!server?.db || !organizationId || !host || !userId || !clientId || typeof token !== 'string') return {};
+async function execute(payload = {}, token, socket) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return payload;
+
+    const userId = payload.userId;
+    delete payload.userId;
+    if (socket) {
+        socket.userId = null;
+        socket.expires = null;
+    }
+
+    if (!server?.db || !payload.organizationId || !payload.host || !userId || !payload.clientId || typeof token !== 'string') return payload;
     const presented = token.trim().replace(/^Bearer\s+/i, '');
-    if (!presented) return {};
+    if (!presented) return payload;
+
     try {
         const result = await server.db.execute({
-            execute: 'db.object.read', organizationId, host, array: 'keys',
+            execute: 'db.object.read', organizationId: payload.organizationId, host: payload.host, array: 'keys',
             object: { uuid: userId }
         });
-        const key = (Array.isArray(result?.object) ? result.object[0] : result?.object);
+        const key = Array.isArray(result?.object) ? result.object[0] : result?.object;
         if (!key || key.uuid !== userId || key.type !== 'user' || key.revoked || key.deleted || key.destroyed ||
             key.active === false || key.disabled === true || key.status === 'revoked' || key.status === 'deleted' ||
-            key.expires && (!Number.isFinite(Date.parse(key.expires)) || Date.parse(key.expires) <= Date.now())) return {};
-        const session = key.clients?.[clientId]?.session;
+            (key.expires && (!Number.isFinite(Date.parse(key.expires)) || Date.parse(key.expires) <= Date.now()))) return payload;
+
+        const session = key.clients?.[payload.clientId]?.session;
         const expires = Date.parse(session?.expires);
-        if (!session || typeof session.token !== 'string' || !Number.isFinite(expires) || expires <= Date.now()) return {};
-        if (!server.kms?.security?.verifyApiKey?.(presented, session.token)) return {};
-        return { userId, expires: session.expires };
+        if (!session || typeof session.token !== 'string' || !Number.isFinite(expires) || expires <= Date.now()) return payload;
+        if (!server.kms?.security?.verifyApiKey?.(presented, session.token)) return payload;
+
+        payload.userId = userId;
+        if (socket) {
+            socket.userId = userId;
+            socket.expires = expires;
+        }
     } catch (error) {
         console.warn('[AUTH] Failed to resolve user session:', error);
-        return {};
     }
+    return payload;
 }
 
-const authenticate = { init, read };
+const authenticate = { init, execute };
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (authenticate);
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
@@ -37507,16 +37523,16 @@ async function handleTransport(server, req, res) {
 
         const bearer = req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
         const token = bearer || getCookieToken(req.headers.cookie);
-        let userId;
-        if (token && server.authenticate) {
+        payload.organizationId = organization.uuid;
+        payload.host = host;
+        payload.clientId ??= req.headers['x-cocreate-client-id'];
+        delete payload.token;
+        if (token && server.authenticate?.execute) {
             try {
-                const session = await server.authenticate.read({
-                    organizationId: organization.uuid, host,
-                    userId: payload.userId, clientId: payload.clientId, token
-                });
-                if (session?.userId) userId = session.userId;
-            } catch { /* Invalid sessions remain anonymous. */ }
-        }
+                await server.authenticate.execute(payload, token);
+            } catch { delete payload.userId; /* Invalid sessions remain anonymous. */ }
+        } else delete payload.userId;
+        const userId = payload.userId;
 
         const apiKeyHeader = req.headers['x-api-key'];
         if (bearer && apiKeyHeader && bearer !== apiKeyHeader && !userId) {
@@ -37527,11 +37543,7 @@ async function handleTransport(server, req, res) {
             return sendJson(res, 401, { error: 'A valid API key is required.' });
         }
 
-        const authorizationPayload = {
-            ...payload,
-            organizationId: organization.uuid,
-            host
-        };
+        const authorizationPayload = { ...payload };
         delete authorizationPayload.apikey;
         if (apikey) authorizationPayload.apikey = apikey;
         if (userId) authorizationPayload.userId = userId;
@@ -37638,12 +37650,11 @@ function sendJson(res, status, body, headers = {}) {
 /* harmony import */ var _manager_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(41995);
 /* harmony import */ var _fetch_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(58312);
 /* harmony import */ var _http_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(44790);
-/* harmony import */ var _tcp_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(17775);
-/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(23521);
-/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(76209);
-/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(76763);
-/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(90709);
-/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(11683);
+/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(23521);
+/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(76209);
+/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(76763);
+/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(90709);
+/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(11683);
 /********************************************************************************
  * Copyright (C) 2023 CoCreate and Contributors.
  *
@@ -37661,7 +37672,6 @@ function sendJson(res, status, body, headers = {}) {
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
  ********************************************************************************/
-
 
 
 
@@ -37703,12 +37713,12 @@ class CoCreateServer {
         this.routes = new Map();
 
         // The local worker collection also owns its process lifecycle.
-        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_14__/* ["default"] */ .A(this);
+        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_13__/* ["default"] */ .A(this);
         this.cluster = new _send_index_js__WEBPACK_IMPORTED_MODULE_1__/* .SocketMesh */ .N(this);
 
         // Directly bind cluster instance properties to parent server instance
         this.isPrimary = this.workers.isPrimary;
-        this.isWorker = !this.isPrimary;
+        this.isWorker = this.workers.isWorker;
 
         this.send = _send_index_js__WEBPACK_IMPORTED_MODULE_1__/* .IPC */ .P.init(this, this.workers.pendingPromises);
     }
@@ -37728,7 +37738,7 @@ class CoCreateServer {
 
 
     #closeEdgeListeners() {
-        if (this.isPrimary) return;
+        if (!this.isWorker) return;
         this.tcp?.close();
     }
 
@@ -37738,9 +37748,9 @@ class CoCreateServer {
 
     #restoreEdgeListeners() {
         const isCordoned = this.state?.isCordon || this.state?.isCordoned;
-        if (this.isPrimary || this.state?.isDraining || isCordoned || this.state?.isShuttingDown) return;
+        if (!this.isWorker || this.state?.isDraining || isCordoned || this.state?.isShuttingDown) return;
         this.tcp?.listen().catch(error => {
-            console.error('[@cocreate/cluster] Failed to restore TCP listeners:', error.message);
+            console.error('[@cocreate/tcp] Failed to restore TCP listeners:', error.message);
         });
     }
 
@@ -37775,7 +37785,7 @@ class CoCreateServer {
         this.workers.configureWorkers(this.config.get('workers'));
         this.isPrimary = this.workers.isPrimary;
         this.isWorker = this.workers.isWorker;
-        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(this);
+        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_9__/* ["default"].init */ .Ay.init(this);
 
         if (this.isPrimary) {
             if (config.serverId) {
@@ -37805,7 +37815,7 @@ class CoCreateServer {
             persistedServer = response.object[0];
         }
         try {
-            await _apikey_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .A.init(this);
+            await _apikey_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .A.init(this);
         } catch {
             console.error('[@cocreate/cluster] Unable to initialize the node organization API key.');
         }
@@ -37833,7 +37843,7 @@ class CoCreateServer {
                 console.warn('[@cocreate/cluster] Could not update the worker profile:', workerResponse.error);
             await this.state.save('running');
 
-            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_13__/* ["default"].init */ .A.init(this);
+            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .A.init(this);
 
             if (await this.workers.setupPrimaryCluster()) {
                 return this;
@@ -37844,7 +37854,7 @@ class CoCreateServer {
 
         if (this.isWorker) {
             this.workerId = this.workers.workerId;
-            await (0,_state_js__WEBPACK_IMPORTED_MODULE_10__/* .loadStateConfig */ .MX)();
+            await (0,_state_js__WEBPACK_IMPORTED_MODULE_9__/* .loadStateConfig */ .MX)();
 
             if (!this.isPrimary) {
                 console.log(`[@cocreate/cluster] [WORKER ${this.workerId}] running with PID: ${process.pid} (Server ID: ${this.id})`);
@@ -37867,9 +37877,8 @@ class CoCreateServer {
                 this.deployment.location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .getClientInfo */ .m4)(this.id);
             }
 
-            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .A.init(this);
+            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .A.init(this);
             await _http_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A.init(this);
-            if (!this.isPrimary) await _tcp_js__WEBPACK_IMPORTED_MODULE_9__/* ["default"] */ .Ay.init(this);
 
             // Publish worker active running state object to DB upon creation/startup
             await this.state.save('running');
@@ -38251,13 +38260,15 @@ function init(server) {
             let userId;
             if (name === 'decision' && request.body.approved === true) {
                 const sessionToken = cookieToken(req);
-                if (sessionToken && server.authenticate?.read) {
-                    const session = await server.authenticate.read({
+                if (sessionToken && server.authenticate?.execute) {
+                    const authPayload = {
                         organizationId: organization.uuid, host,
-                        userId: request.body.userId, clientId: request.body.clientId,
-                        token: sessionToken
-                    });
-                    if (session?.userId) userId = session.userId;
+                        userId: request.body.userId, clientId: request.body.clientId
+                    };
+                    try {
+                        await server.authenticate.execute(authPayload, sessionToken);
+                        if (authPayload.userId) userId = authPayload.userId;
+                    } catch { /* Invalid sessions remain anonymous. */ }
                 }
             }
             const payload = {
@@ -38265,7 +38276,7 @@ function init(server) {
                 oauth: { request },
                 organizationId: organization.uuid,
                 host,
-                ...(userId && { userId, key_id: userId })
+                ...(userId && { userId })
             };
             const result = await server.workflow.execute(payload);
             if (result?.error?.length || result?.success === false) {
@@ -39877,17 +39888,32 @@ async function applyTelemetryState(data = {}) {
     }
 
     const proxyPolicies = configuredPolicies(stateConfig.proxy);
-    if (server.isProxy === false) return;
-    const proxyOn = proxyPolicies.some(rule => {
-        const value = telemetryMetric(data, rule.metric).max;
-        return Number.isFinite(value) && value >= rule.on;
-    });
-    const proxyOff = proxyPolicies.length > 0 && proxyPolicies.every(rule => {
-        const value = telemetryMetric(data, rule.metric).min;
-        return Number.isFinite(value) && value <= rule.off;
-    });
-    if (!server.state.isProxy && proxyOn) await proxy(true);
-    else if (server.state.isProxy && proxyOff) await proxy(false);
+    if (server.isDNS !== false) {
+        const dnsPolicies = configuredPolicies(stateConfig.dns);
+        const dnsOn = dnsPolicies.some(rule => {
+            const value = telemetryMetric(data, rule.metric).max;
+            return Number.isFinite(value) && value >= rule.on;
+        });
+        const dnsOff = dnsPolicies.length > 0 && dnsPolicies.every(rule => {
+            const value = telemetryMetric(data, rule.metric).min;
+            return Number.isFinite(value) && value <= rule.off;
+        });
+        if (!server.state.isDNS && dnsOn) await dns(true);
+        else if (server.state.isDNS && dnsOff) await dns(false);
+    }
+
+    if (server.isProxy !== false) {
+        const proxyOn = proxyPolicies.some(rule => {
+            const value = telemetryMetric(data, rule.metric).max;
+            return Number.isFinite(value) && value >= rule.on;
+        });
+        const proxyOff = proxyPolicies.length > 0 && proxyPolicies.every(rule => {
+            const value = telemetryMetric(data, rule.metric).min;
+            return Number.isFinite(value) && value <= rule.off;
+        });
+        if (!server.state.isProxy && proxyOn) await proxy(true);
+        else if (server.state.isProxy && proxyOff) await proxy(false);
+    }
 }
 
 /**
@@ -40100,18 +40126,17 @@ async function cordon(value = true, internalCall = false) {
         server.state.isCordon = isCordon;
     }
 
-    if (!server.isPrimary) {
+    if (server.isWorker) {
         if (isCordon) {
             server.closeEdgeListeners();
         } else {
             server.restoreEdgeListeners();
         }
-        if (server.send) {
+        if (!server.isPrimary && server.send) {
             server.send({ execute: 'worker_state_change', isCordoned: isCordon });
         }
-    } else {
-        evaluatePrimaryFallback();
     }
+    if (server.isPrimary) evaluatePrimaryFallback();
 
     if (server.isPrimary && !internalCall) {
         await save();
@@ -40156,7 +40181,7 @@ async function shed(arg, internalCall = false) {
 
     if (isShedding) {
         await cordon(true, true);
-        if (!server.isPrimary && organizations.length > 0 && server.socket) {
+        if (server.isWorker && organizations.length > 0 && server.socket) {
             console.log(`[@cocreate/cluster] Selective eviction of org IDs:`, organizations);
             server.socket.destroyOrganizations(organizations);
         }
@@ -40164,7 +40189,7 @@ async function shed(arg, internalCall = false) {
         await cordon(false, true);
     }
 
-    if (!server.isPrimary && server.send) {
+    if (server.isWorker && !server.isPrimary && server.send) {
         server.send({ execute: 'worker_state_change', isShedding: server?.state?.isShedding });
     }
 
@@ -40199,7 +40224,7 @@ async function drain(value = true, internalCall = false) {
 
     if (isDraining) {
         await cordon(true, true);
-        if (!server.isPrimary && server.socket) {
+        if (server.isWorker && server.socket) {
             console.log(`[@cocreate/cluster] Worker drain triggered. Purging websocket connections.`);
             server.socket.destroyAll();
         }
@@ -40207,7 +40232,7 @@ async function drain(value = true, internalCall = false) {
         await cordon(false, true);
     }
 
-    if (!server.isPrimary && server.send) {
+    if (server.isWorker && !server.isPrimary && server.send) {
         server.send({ execute: 'worker_state_change', isDraining: server?.state?.isDraining });
     }
 
@@ -40240,6 +40265,7 @@ async function dns(value = true, internalCall = false) {
     const isDNS = typeof value === 'boolean'
         ? value
         : Boolean(value && value.value !== undefined ? value.value : true);
+    if (isDNS && server?.isDNS === false) return;
     if (!server?.state || server.state.isDNS === isDNS) return;
     server.state.isDNS = isDNS;
     if (!internalCall && server.send) {
@@ -40442,6 +40468,17 @@ async function triggerGlobalShutdown(reason, completionCallback) {
  */
 function evaluatePrimaryFallback() {
     if (!server?.isPrimary) return;
+    if (server.isWorker) {
+        if (fallbackHttpServer) {
+            fallbackHttpServer.close();
+            fallbackHttpServer = null;
+            if (fallbackHttpsServer) {
+                fallbackHttpsServer.close();
+                fallbackHttpsServer = null;
+            }
+        }
+        return;
+    }
 
     const workersList = server.workers ? Array.from(server.workers.values()) : [];
     const allWorkersDown = workersList.length === 0 || workersList.every(w => w.isListening === false);
@@ -40524,7 +40561,7 @@ async function init(serverInstance) {
     server.on('drain', payload => drain(payload));
     server.on('proxy', payload => proxy(payload, true));
     server.on('dns', payload => dns(payload, true));
-    if (!server.isPrimary) {
+    if (server.isWorker) {
         server.on('telemetry', payload => {
             applyTelemetryState(payload?.data || payload).catch(error => {
                 console.error('[@cocreate/cluster] Failed to apply telemetry state policy:', error.message);
@@ -40568,388 +40605,6 @@ async function init(serverInstance) {
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
     init
 });
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 17775
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony exports parseClientHelloServerName, readClientHelloServerName, resolveOrganizationForHost, inspectOrganizationAffinity */
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(23458);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(68038);
-/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(58299);
-
-
-
-const HTTP_PORT = Number(process.env.HTTP_PORT || 80);
-const HTTPS_PORT = Number(process.env.HTTPS_PORT || 443);
-const BIND_IP = process.env.BIND_IP || '0.0.0.0';
-const CONNECT_TIMEOUT = 5000;
-const CLIENT_HELLO_TIMEOUT = 5000;
-const CLIENT_HELLO_MAX_BYTES = 64 * 1024;
-const DEFAULT_TCP_CONFIG = {
-    affinity: null,
-    filter: {
-        query: { 'primary.status': 'running' },
-        sort: [{ key: 'uuid', direction: 'asc' }],
-        limit: 0
-    }
-};
-
-/** Read an unsigned 16-bit integer if the requested range is available. */
-function readUInt16(buffer, offset) {
-    return offset + 2 <= buffer.length ? buffer.readUInt16BE(offset) : null;
-}
-
-/** Parse the SNI name from a complete TLS ClientHello handshake message. */
-function parseClientHello(handshake) {
-    if (handshake.length < 4 || handshake[0] !== 1) return { complete: true, serverName: null };
-    const bodyLength = handshake.readUIntBE(1, 3);
-    if (handshake.length < 4 + bodyLength) return { complete: false, serverName: null };
-
-    const body = handshake.subarray(4, 4 + bodyLength);
-    let offset = 34; // legacy_version and random
-    if (offset >= body.length) return { complete: true, serverName: null };
-
-    const sessionIdLength = body[offset++];
-    offset += sessionIdLength;
-    const cipherLength = readUInt16(body, offset);
-    if (cipherLength === null) return { complete: true, serverName: null };
-    offset += 2 + cipherLength;
-
-    if (offset >= body.length) return { complete: true, serverName: null };
-    const compressionLength = body[offset++];
-    offset += compressionLength;
-    const extensionsLength = readUInt16(body, offset);
-    if (extensionsLength === null) return { complete: true, serverName: null };
-    offset += 2;
-    const extensionsEnd = Math.min(offset + extensionsLength, body.length);
-
-    while (offset + 4 <= extensionsEnd) {
-        const type = readUInt16(body, offset);
-        const length = readUInt16(body, offset + 2);
-        if (type === null || length === null || offset + 4 + length > extensionsEnd) break;
-        offset += 4;
-        const extensionEnd = offset + length;
-
-        if (type === 0 && offset + 2 <= extensionEnd) {
-            const namesLength = readUInt16(body, offset);
-            let nameOffset = offset + 2;
-            const namesEnd = namesLength === null ? offset : Math.min(nameOffset + namesLength, extensionEnd);
-            while (nameOffset + 3 <= namesEnd) {
-                const nameType = body[nameOffset++];
-                const nameLength = readUInt16(body, nameOffset);
-                if (nameLength === null) break;
-                nameOffset += 2;
-                if (nameOffset + nameLength > namesEnd) break;
-                if (nameType === 0 && nameLength > 0) {
-                    const serverName = body.toString('utf8', nameOffset, nameOffset + nameLength)
-                        .trim().toLowerCase().replace(/\.$/, '');
-                    return { complete: true, serverName: serverName || null };
-                }
-                nameOffset += nameLength;
-            }
-        }
-
-        offset = extensionEnd;
-    }
-
-    return { complete: true, serverName: null };
-}
-
-/** Extract SNI from a TLS record stream without terminating or changing TLS. */
-function parseClientHelloServerName(input) {
-    const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input);
-    const handshakeChunks = [];
-    let handshakeLength = 0;
-    let offset = 0;
-
-    while (offset < buffer.length) {
-        if (buffer.length - offset < 5) return { complete: false, serverName: null };
-        if (buffer[offset] !== 22) return { complete: true, serverName: null };
-        const recordLength = readUInt16(buffer, offset + 3);
-        if (recordLength === null || recordLength > 18432) return { complete: true, serverName: null };
-        if (buffer.length - offset < 5 + recordLength) return { complete: false, serverName: null };
-
-        const record = buffer.subarray(offset + 5, offset + 5 + recordLength);
-        handshakeChunks.push(record);
-        handshakeLength += record.length;
-        if (handshakeLength > CLIENT_HELLO_MAX_BYTES) return { complete: true, serverName: null };
-        const handshake = Buffer.concat(handshakeChunks, handshakeLength);
-        if (handshake.length >= 4) {
-            const parsed = parseClientHello(handshake);
-            if (parsed.complete) return parsed;
-        }
-        offset += 5 + recordLength;
-    }
-
-    return { complete: false, serverName: null };
-}
-
-/** Peek at the ClientHello and put every consumed byte back for the HTTPS server. */
-function readClientHelloServerName(socket, { timeoutMs = CLIENT_HELLO_TIMEOUT, maxBytes = CLIENT_HELLO_MAX_BYTES } = {}) {
-    socket.pause();
-    return new Promise(resolve => {
-        const chunks = [];
-        let size = 0;
-        let settled = false;
-        const timer = setTimeout(() => finish(null), timeoutMs);
-        timer.unref?.();
-
-        const cleanup = () => {
-            clearTimeout(timer);
-            socket.off('data', onData);
-            socket.off('error', onEnd);
-            socket.off('close', onEnd);
-        };
-        const finish = serverName => {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            socket.pause();
-            const initialBytes = Buffer.concat(chunks, size);
-            if (initialBytes.length && !socket.destroyed) socket.unshift(initialBytes);
-            resolve(serverName);
-        };
-        const onEnd = () => finish(null);
-        const onData = chunk => {
-            const bytes = Buffer.from(chunk);
-            chunks.push(bytes);
-            size += bytes.length;
-            if (size > maxBytes) return finish(null);
-            const parsed = parseClientHelloServerName(Buffer.concat(chunks, size));
-            if (parsed.complete) finish(parsed.serverName);
-        };
-
-        socket.on('data', onData);
-        socket.once('error', onEnd);
-        socket.once('close', onEnd);
-        socket.resume();
-    });
-}
-
-/** Resolve an SNI hostname through the existing organization CRUD helper. */
-async function resolveOrganizationForHost(server, host) {
-    if (!host || typeof server?.db?.getOrganization !== 'function') return null;
-    try {
-        let organization = await server.db.getOrganization({ host });
-        if (organization?.object) {
-            organization = Array.isArray(organization.object) ? organization.object[0] : organization.object;
-        } else if (Array.isArray(organization)) {
-            organization = organization[0];
-        }
-        return organization?.uuid ? { host, organizationId: String(organization.uuid) } : null;
-    } catch (error) {
-        console.error('[@cocreate/cluster] Failed to resolve organization for TCP affinity:', error.message);
-        return null;
-    }
-}
-
-/** Resolve organization context only for locally accepted affinity connections. */
-async function inspectOrganizationAffinity(server, socket, config = server.tcp) {
-    if ((server.isProxy !== false && server.state?.isProxy) || config?.affinity !== 'organization') return null;
-    const host = await readClientHelloServerName(socket);
-    if (!host) return null;
-    const organization = await resolveOrganizationForHost(server, host);
-    if (organization) server.tcp.organizationBySocket.set(socket, organization);
-    return organization;
-}
-
-function resolveTcpConfig(server, staticConfig) {
-    const config = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(structuredClone(staticConfig), { ...DEFAULT_TCP_CONFIG });
-    return server.config.query('tcp').then(dynamic => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(dynamic || {}, config));
-}
-
-async function loadPeers(server, filter) {
-    const response = await server.db.execute({
-        execute: 'db.object.read',
-        array: 'servers',
-        filter,
-        organizationId: server.organizationId,
-        host: server.host
-    });
-    const peers = response?.object;
-    return peers
-        .filter(peer => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(peer) && (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(peer) !== server.id && peer.ip &&
-            !peer.state?.isDNS && !peer.state?.isProxy)
-        .map(peer => ({ uuid: peer.uuid, ip: peer.ip }));
-}
-
-function forwardConnection(server, client, port, peers) {
-    let index = 0;
-    let activeUpstream;
-
-    client.once('close', () => activeUpstream?.destroy());
-    client.on('error', () => activeUpstream?.destroy());
-
-    const tryNextPeer = () => {
-        if (client.destroyed) return;
-        const peer = peers[index++];
-        if (!peer) {
-            client.destroy();
-            return;
-        }
-
-        const upstream = node_net__WEBPACK_IMPORTED_MODULE_2__["default"].connect(port, peer.ip);
-        activeUpstream = upstream;
-        let connected = false;
-        let failed = false;
-        const timeout = setTimeout(() => upstream.destroy(new Error('Peer connection timed out.')), CONNECT_TIMEOUT);
-        timeout.unref?.();
-
-        const failAttempt = () => {
-            if (connected || failed) return;
-            failed = true;
-            clearTimeout(timeout);
-            upstream.destroy();
-            tryNextPeer();
-        };
-
-        upstream.once('connect', () => {
-            connected = true;
-            clearTimeout(timeout);
-            if (client.destroyed) {
-                upstream.destroy();
-                return;
-            }
-            client.pipe(upstream);
-            upstream.pipe(client);
-        });
-
-        upstream.on('error', () => {
-            clearTimeout(timeout);
-            if (!connected) {
-                failAttempt();
-            } else {
-                client.destroy();
-            }
-        });
-
-        upstream.once('close', () => {
-            clearTimeout(timeout);
-            if (!connected && !client.destroyed) failAttempt();
-        });
-
-    };
-
-    tryNextPeer();
-}
-
-function createListener(server, application, port) {
-    return node_net__WEBPACK_IMPORTED_MODULE_2__["default"].createServer(socket => {
-        socket.pause();
-        const onError = () => {};
-        socket.on('error', onError);
-        const isAvailable = () => !socket.destroyed && !socket.readableEnded && !socket.writableEnded;
-        const release = () => socket.off('error', onError);
-
-        void (async () => {
-            try {
-                const config = await resolveTcpConfig(server, server.tcp.config);
-                if (!isAvailable()) return;
-
-                if (server.isProxy !== false && server.state?.isProxy) {
-                    const peers = await loadPeers(server, config.filter);
-                    if (!isAvailable()) return;
-                    release();
-                    forwardConnection(server, socket, port, peers);
-                    return;
-                }
-
-                if (port === HTTPS_PORT && config.affinity === 'organization') {
-                    await inspectOrganizationAffinity(server, socket, config);
-                    if (!isAvailable()) return;
-                }
-                release();
-                application.emit('connection', socket);
-            } catch (error) {
-                console.error('[@cocreate/cluster] TCP connection setup failed:', error.message);
-                if (isAvailable()) socket.destroy();
-            } finally {
-                if (!isAvailable()) release();
-            }
-        })();
-    });
-}
-
-/** Creates public TCP listeners and routes accepted sockets locally or to peers. */
-async function init(server) {
-    if (!server) throw new TypeError('TCP.init requires a server instance.');
-    if (server.isPrimary) throw new Error('TCP listeners can only be initialized in worker processes.');
-
-    const staticConfig = server.config.get('tcp') || {};
-    server.tcp = {
-        config: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(staticConfig, { ...DEFAULT_TCP_CONFIG }),
-        affinity: staticConfig.affinity ?? null,
-        organizationBySocket: new WeakMap(),
-        http: null,
-        https: null,
-        listen,
-        close
-    };
-    if (!server.http || !server.https) {
-        throw new Error('TCP.init requires initialized HTTP and HTTPS application servers.');
-    }
-
-    server.tcp.http = createListener(server, server.http, HTTP_PORT);
-    server.tcp.https = createListener(server, server.https, HTTPS_PORT);
-
-    const reportReadiness = () => {
-        const listening = server.tcp.http.listening && server.tcp.https.listening;
-        if (listening === server.tcp.reportedListening) return;
-        // The first listener can open before the second during worker startup.
-        if (!listening && server.tcp.reportedListening === undefined) return;
-        server.tcp.reportedListening = listening;
-        if (process.connected && server.send) {
-            Promise.resolve(server.send({ execute: 'worker.listening', state: listening }))
-                .catch(error => console.error('[@cocreate/cluster] Failed to report worker listener state:', error.message));
-        }
-    };
-    server.tcp.http.on('listening', reportReadiness);
-    server.tcp.https.on('listening', reportReadiness);
-    server.tcp.http.on('close', reportReadiness);
-    server.tcp.https.on('close', reportReadiness);
-    server.tcp.http.on('error', error => console.error('[@cocreate/cluster] HTTP TCP listener error:', error.message));
-    server.tcp.https.on('error', error => console.error('[@cocreate/cluster] HTTPS TCP listener error:', error.message));
-
-    if (!server.state?.isCordon && !server.state?.isDraining && !server.state?.isShuttingDown) {
-        await listen();
-    }
-    return server.tcp;
-
-    function listen() {
-        const listeners = [server.tcp.http, server.tcp.https];
-        return Promise.all(listeners.map(listener => {
-            if (listener.listening) return Promise.resolve();
-            return new Promise((resolve, reject) => {
-                const onError = error => {
-                    listener.off('listening', onListening);
-                    reject(error);
-                };
-                const onListening = () => {
-                    listener.off('error', onError);
-                    resolve();
-                };
-                listener.once('error', onError);
-                listener.once('listening', onListening);
-                listener.listen(listener === server.tcp.http ? HTTP_PORT : HTTPS_PORT, BIND_IP);
-            });
-        })).then(() => server.tcp);
-    }
-
-    function close() {
-        for (const listener of [server.tcp.http, server.tcp.https]) {
-            if (listener?.listening) listener.close();
-        }
-    }
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
@@ -44596,7 +44251,8 @@ class DB {
         if (typeof this.#server.on !== 'function' || this.#requestListener) return
         this.#requestListener = request => {
             if (typeof request?.execute !== 'string' || !request.execute.startsWith(requestPrefix) ||
-                request.response === true || typeof request.success === 'boolean') return request
+                request.response === true || request[Symbol.for('cocreate.socket.routed')] ||
+                typeof request.success === 'boolean') return request
             return this.send(request)
         }
         this.#server.on(requestEvent, this.#requestListener)
@@ -49795,7 +49451,7 @@ function hostnameRecords(read, scoped = false) {
         const databases = await read('database', {
             filter: { query: { name: { $in: candidates } }, limit: 0 } });
         const found = new Set(databases.map(database => database.name));
-        const hosted = await Promise.all(candidates.map(async owner => {
+        const hosted = await Promise.all(candidates.map(async (owner, index) => {
             if (!found.has(owner)) {
                 if (!catalogs.has(owner)) catalogs.set(owner, Promise.resolve([]));
                 return false;
@@ -54460,7 +54116,10 @@ async function dispatch(event, payload) {
         }
     }
     const replies = await Promise.all(calls);
-    return replies.find(reply => reply?.uuid === payload?.uuid) || payload;
+    const requestUUID = payload?.uuid;
+    if (typeof requestUUID !== "string" || requestUUID.length === 0) return payload;
+    return replies.find(reply =>
+        typeof reply?.uuid === "string" && reply.uuid === requestUUID) || payload;
 }
 
 function emit(event, payload) {
@@ -54469,8 +54128,14 @@ function emit(event, payload) {
     const task = dispatch(event, payload);
     if (payload?.await === true) return task;
     task.catch(error => {
-        if (typeof globalThis.reportError === "function") globalThis.reportError(error);
-        else queueMicrotask(() => { throw error; });
+        try {
+            if (typeof globalThis.reportError === "function") globalThis.reportError(error);
+            else if (typeof globalThis.CoCreate?.onEventError === "function")
+                globalThis.CoCreate.onEventError(error, event, payload);
+            else console.error("[@cocreate/events] Listener dispatch failed:", error);
+        } catch (reportingError) {
+            console.error("[@cocreate/events] Error handler failed:", reportingError);
+        }
     });
     return hadListeners;
 }
@@ -54672,13 +54337,13 @@ async function createRequestSession(req, organizationId, hostname, userId, clien
             try { token = decodeURIComponent(cookie.slice(6)); } catch { /* Invalid cookie. */ }
         }
     }
-    let session = {};
-    if (token && server?.authenticate) {
+    const payload = { organizationId, host: hostname, userId, clientId };
+    if (token && server?.authenticate?.execute) {
         try {
-            session = await server.authenticate.read({ organizationId, host: hostname, userId, clientId, token });
-        } catch { /* Invalid sessions remain anonymous. */ }
-    }
-    return { userId: session.userId || null, expires: session.expires ? Date.parse(session.expires) : null, policies: [] };
+            await server.authenticate.execute(payload, token);
+        } catch { delete payload.userId; /* Invalid sessions remain anonymous. */ }
+    } else delete payload.userId;
+    return { userId: payload.userId || null, policies: [] };
 }
 
 /**
@@ -54857,7 +54522,7 @@ async function resolveFile({ pathname, hostname, organizationId, db, session, re
 
     let cachePolicy = (0,_cachePolicy_js__WEBPACK_IMPORTED_MODULE_2__/* .getCachePolicy */ .Nq)(file, { headers: request?.headers, method: request?.method, recursive });
     if (statusCode === 200 && cachePolicy.policy !== "public") {
-        if (!file?.uuid || !session?.userId || session.expires <= Date.now()) {
+        if (!file?.uuid || !session?.userId) {
             statusCode = 403;
         } else if (cachePolicy.policy === "authorize") {
             const authorizationRequest = {
@@ -67672,18 +67337,12 @@ async function execute(data, { send = false } = {}) {
  * @environment server
  */
 async function init(serverInstance) {
-    if (!serverInstance?.db?.execute || typeof serverInstance.on !== 'function') {
-        throw new Error('[@cocreate/notification] init requires a server with db.execute() and on().');
+    if (!serverInstance?.db?.execute) {
+        throw new Error('[@cocreate/notification] init requires a server with db.execute().');
     }
 
     server = serverInstance;
     const processor = await (0,_processor_js__WEBPACK_IMPORTED_MODULE_0__/* .initProcessor */ .j)(server);
-    for (const name of handlers.keys()) {
-        server.on(name, data => {
-            void execute({ ...data, execute: name }, { send: name === 'notification.publicKey' })
-                .catch(error => console.error('[@cocreate/notification] Socket response failed:', error.message));
-        });
-    }
 
     return { create: (data, options) => (0,_create_js__WEBPACK_IMPORTED_MODULE_2__/* .createNotifications */ .$q)(serverInstance, data, options), execute, addUser, publicKey, subscription, unsubscribe, stop: processor.stop };
 }
@@ -69480,6 +69139,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _cocreate_coson__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(89032);
 /* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(99683);
 /* harmony import */ var _transport_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(42852);
+/* harmony import */ var _receive_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(20436);
 /********************************************************************************
  * Copyright (C) 2023 CoCreate and Contributors.
  *
@@ -69503,6 +69163,7 @@ __webpack_require__.r(__webpack_exports__);
  * you must obtain a commercial license from CoCreate LLC.
  * For details, visit <https://CoCreateJS.com/licenses/> or contact us at sales@CoCreateJS.com.
  */
+
 
 
 
@@ -69618,7 +69279,7 @@ const CoCreateSocketClient = {
  * @environment client
  * @environment server
  */
-    messageEvents: {},
+    pendingRequests: new Map(),
     /**
      *
  * @public
@@ -69626,8 +69287,6 @@ const CoCreateSocketClient = {
  * @environment server
  */
     messageQueue: new Map(),
-    messageRejects: {},
-    messageEventHandlers: {},
     pendingMessages: new Map(),
     deferredMessages: new Map(),
     deferredBytes: 0,
@@ -69873,9 +69532,6 @@ const CoCreateSocketClient = {
                 this.handleDefer(message);
                 return;
             }
-            if (message.uuid && this.messageEvents[message.uuid] && this.deferActive) {
-                this.resumeDeferred(message.uuid);
-            }
             // Transport open precedes server authentication and message setup.
             // Flush requests only after the server confirms it is ready.
             if (message.execute === "connect") {
@@ -69935,53 +69591,62 @@ const CoCreateSocketClient = {
             }
         }
 
-        if (message.broadcastClient && isBrowser)
-            this.broadcastLocalMessage(message).catch((error) => {
-                console.error("Failed to broadcast local socket message", error);
-            });
-
-        const hasUuidEvent = Boolean(message?.uuid && this.messageEvents[message.uuid]);
-        if (message && message.uuid) {
-            if (isBrowser) {
-                const event = new window.CustomEvent(
-                    message.uuid,
-                    {
-                        detail: message
-                    }
-                );
-                window.dispatchEvent(event);
-            } else {
-                process.emit(message.uuid, message);
-            }
-        }
-
-        const isSender =
-            message.clientId === this.clientId &&
-            message.frameId === this.frameId;
-        if (
-            message.execute === "connect" ||
-            !isSender ||
-            message.broadcastSender !== false
-        ) {
-            const emitted = this.emit(message.execute, message);
-            if (!hasUuidEvent && !emitted) {
-                await this.dispatchModule(message);
-            }
-        }
+        await (0,_receive_js__WEBPACK_IMPORTED_MODULE_7__/* .receiveMessage */ .V)(message, {
+            pendingRequests: this.pendingRequests,
+            emit: (event, payload) => this.emit(event, payload),
+            onCorrelated: uuid => {
+                if (this.deferActive) this.resumeDeferred(uuid);
+            },
+            beforeProcess: payload => {
+                if (payload.broadcastClient && isBrowser)
+                    return this.broadcastLocalMessage(payload).catch(error => {
+                        console.error("Failed to broadcast local socket message", error);
+                    });
+            },
+            shouldProcess: payload => payload.execute === "connect" ||
+                payload.clientId !== this.clientId ||
+                payload.frameId !== this.frameId ||
+                payload.broadcastSender !== false,
+            execute: async (moduleName, payload) => {
+                return this.dispatchModule(payload, moduleName);
+            },
+            respond: response => this.sendResponse(socket, response)
+        });
     },
 
-    async dispatchModule(message) {
-        if (typeof message?.execute !== "string") return;
-        const moduleName = message.execute.split(".")[0];
+    async dispatchModule(message, moduleName = message?.execute?.split(".")[0]) {
+        if (typeof moduleName !== "string") return undefined;
         const CoCreate = isBrowser ? window.CoCreate : globalThis.CoCreate;
         const module = CoCreate?.[moduleName];
-        if (!module) return;
+        if (!module) {
+            if (message?.uuid) throw new Error(`No CoCreate module handles ${message.execute}.`);
+            return undefined;
+        }
 
         if (typeof module.execute === "function") {
-            await module.execute(message, { send: true });
+            return module.execute(message, { send: true });
         } else if (typeof module.send === "function") {
-            await module.send(message);
+            return module.send(message);
         }
+        if (message?.uuid) throw new Error(`CoCreate module ${moduleName} cannot execute messages.`);
+        return undefined;
+    },
+
+    async sendResponse(socket, response) {
+        if (!socket || socket.readyState !== 1) throw new Error("Socket connection is not open for the response.");
+        const payload = {
+            ...response,
+            clientId: this.clientId,
+            frameId: this.frameId
+        };
+        delete payload.status;
+        delete payload.receiverFrameId;
+        delete payload.broadcast;
+        delete payload.broadcastClient;
+        delete payload.broadcastSender;
+        await (0,_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .sendSocketSegments */ .Ad)(socket, (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_4__/* .encodeSegments */ .Lf)(payload, { operators: true }), {
+            frameSize: (0,_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .getSocketFrameSize */ .Au)(_cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("socket.chunkSize"))
+        });
     },
 
     emit(event, data) {
@@ -70041,13 +69706,13 @@ const CoCreateSocketClient = {
         }
     },
 
-    send(data = {}) {
+    send(data = {}, options = {}) {
         return new Promise((resolve, reject) => {
-            this.prepareAndSend(data, resolve, reject).catch(reject);
+            this.prepareAndSend(data, resolve, reject, options).catch(reject);
         });
     },
 
-    async prepareAndSend(data, resolve, reject) {
+    async prepareAndSend(data, resolve, reject, options = {}) {
         data.clientId = this.clientId;
         data.frameId = this.frameId;
 
@@ -70069,7 +69734,11 @@ const CoCreateSocketClient = {
         if (!data.room) delete data.room;
 
         const UUID = data.uuid;
-        if (!this.messageEvents[UUID]) this.addListener(UUID, resolve, reject);
+        if (this.pendingRequests.has(UUID)) {
+            reject(new Error(`A Socket request with UUID ${UUID} is already pending.`));
+            return;
+        }
+        this.addListener(UUID, resolve, reject, options.timeoutMs);
         this.pendingMessages.set(UUID, data);
         if (this.deferActive && isApplicationMessage(data)) {
             delete data.status;
@@ -70087,6 +69756,7 @@ const CoCreateSocketClient = {
             this.rejectPendingMessage(UUID, error);
             return;
         }
+        if (!this.pendingRequests.has(UUID)) return;
         if (!sent) {
             data.status = "queued";
             this.messageQueue.set(UUID, data);
@@ -70247,38 +69917,37 @@ const CoCreateSocketClient = {
     },
 
     rejectPendingMessage(uuid, error) {
-        const handler = this.messageEventHandlers[uuid];
-        if (handler) {
-            if (isBrowser) window.removeEventListener(uuid, handler);
-            else process.off(uuid, handler);
-        }
-        const reject = this.messageRejects[uuid];
-        delete this.messageEvents[uuid];
-        delete this.messageRejects[uuid];
-        delete this.messageEventHandlers[uuid];
+        const pending = this.pendingRequests.get(uuid);
+        const handler = pending?.listener;
+        if (handler) this.off(uuid, handler);
+        clearTimeout(pending?.timer);
+        const reject = pending?.reject;
+        this.pendingRequests.delete(uuid);
         this.pendingMessages.delete(uuid);
         this.messageQueue.delete(uuid);
         this.removeDeferred(uuid);
         reject?.(error);
     },
 
-    addListener(UUID, resolve, reject) {
-        this.messageEvents[UUID] = resolve;
-        this.messageRejects[UUID] = reject;
+    addListener(UUID, resolve, reject, timeoutMs = 0) {
+        if (this.pendingRequests.has(UUID))
+            throw new Error(`A Socket request with UUID ${UUID} is already pending.`);
+        let timer;
         const listener = data => {
-            delete this.messageEvents[UUID];
-            delete this.messageRejects[UUID];
-            delete this.messageEventHandlers[UUID];
+            clearTimeout(timer);
+            this.pendingRequests.delete(UUID);
             this.pendingMessages.delete(UUID);
             resolve(data);
         };
-        this.messageEventHandlers[UUID] = listener;
-        if (isBrowser) {
-            const eventListener = event => listener(event.detail);
-            this.messageEventHandlers[UUID] = eventListener;
-            window.addEventListener(UUID, eventListener, { once: true });
-        } else {
-            process.once(UUID, listener);
+        this.pendingRequests.set(UUID, { resolve, reject, listener, timer: null });
+        this.once(UUID, listener);
+        if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+            timer = setTimeout(() => {
+                this.rejectPendingMessage(UUID, new Error(
+                    `Socket request ${UUID} timed out after ${timeoutMs} ms.`
+                ));
+            }, timeoutMs);
+            this.pendingRequests.get(UUID).timer = timer;
         }
     },
 
@@ -70583,18 +70252,97 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
+/***/ 20436
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   V: () => (/* binding */ receiveMessage)
+/* harmony export */ });
+const hasUUID = payload =>
+    typeof payload?.uuid === "string" && payload.uuid.length > 0;
+
+function errorResult(payload, error) {
+    return {
+        ...payload,
+        success: false,
+        error: [error?.message || String(error)]
+    };
+}
+
+/**
+ * Process one decoded CoCreate message: correlate a response, otherwise execute
+ * the destination module, publish the complete path, then answer a request.
+ */
+async function receiveMessage(payload, {
+    pendingRequests,
+    emit,
+    onCorrelated,
+    beforeProcess,
+    execute,
+    respond,
+    shouldProcess
+}) {
+    const uuid = hasUUID(payload) ? payload.uuid : null;
+    const pending = uuid && pendingRequests.get(uuid);
+    if (pending) {
+        if (typeof pending.accept === "function" && !pending.accept(payload))
+            return { correlated: false, ignored: true, uuid, payload };
+        emit(uuid, payload);
+        onCorrelated?.(uuid, payload);
+        return { correlated: true, uuid, payload };
+    }
+    if (payload?.response === true)
+        return { correlated: false, ignored: true, uuid, payload };
+    if (shouldProcess && !shouldProcess(payload))
+        return { correlated: false, uuid, filtered: true, payload };
+    await beforeProcess?.(payload);
+
+    const moduleName = typeof payload?.execute === "string"
+        ? payload.execute.split(".")[0]
+        : null;
+    let result;
+    let error;
+    try {
+        result = moduleName ? await execute(moduleName, payload) : undefined;
+    } catch (cause) {
+        error = cause;
+        result = errorResult(payload, cause);
+    }
+
+    if (typeof payload?.execute === "string") emit(payload.execute, payload);
+    if (uuid && (result !== undefined || error)) {
+        let response = result && typeof result === "object"
+            ? { ...payload, ...result }
+            : { ...payload, ...(result === undefined ? {} : { result }) };
+        if (error) response = errorResult(response, error);
+        response.uuid = uuid;
+        response.execute = payload.execute;
+        response.response = true;
+        await respond(response);
+    }
+
+    return { correlated: false, uuid, moduleName, result, error };
+}
+
+/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (receiveMessage)));
+
+
+/***/ },
+
 /***/ 97013
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   $: () => (/* binding */ SocketServer)
 /* harmony export */ });
-/* harmony import */ var node_events__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2849);
-/* harmony import */ var ws__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(81276);
-/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(39061);
+/* harmony import */ var ws__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(81276);
+/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(39061);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(76628);
 /* harmony import */ var _cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(88152);
 /* harmony import */ var _cocreate_coson__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(89032);
 /* harmony import */ var _transport_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(42852);
+/* harmony import */ var _cocreate_events_core__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(5670);
+/* harmony import */ var _receive_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(20436);
 /********************************************************************************
  * Copyright (C) 2023 CoCreate and Contributors.
  *
@@ -70616,6 +70364,8 @@ __webpack_require__.r(__webpack_exports__);
 // For commercial use of this software without the copyleft provisions of the AGPLv3,
 // you must obtain a commercial license from CoCreate LLC.
 // For details, visit <https://CoCreateJS.com/licenses/> or contact us at sales@CoCreateJS.com.
+
+
 
 
 
@@ -70646,13 +70396,12 @@ function isApplicationMessage(data) {
  * @public
  * @environment server
  */
-class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter {
+class SocketServer {
     constructor(server, socketConfig = defaultSocketConfig) {
-        super();
-
         // Cache reference to primary server process manager - Must be defined
         this.server = server;
         this.serverId = server.id;
+        this.pendingRequests = new Map();
         this.config = socketConfig;
         this.deferConfig = socketConfig.defer || {};
         this.isDeferActive = false;
@@ -70675,7 +70424,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 
         server.config.prompt({ organizationId: { prompt: "Enter your organizationId: " } });
 
-        this.wss = new ws__WEBPACK_IMPORTED_MODULE_1__.WebSocketServer({ noServer: true });
+        this.wss = new ws__WEBPACK_IMPORTED_MODULE_0__.WebSocketServer({ noServer: true });
 
         // We use bound prototype methods instead of inline closures to prevent scope leakage
         this.wss.on("headers", this._handleHeaders.bind(this));
@@ -70708,7 +70457,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
                 }
                 socket.isAlive = false;
                 try {
-                    if (socket.readyState === ws__WEBPACK_IMPORTED_MODULE_1__.WebSocket.OPEN) {
+                    if (socket.readyState === ws__WEBPACK_IMPORTED_MODULE_0__.WebSocket.OPEN) {
                         socket.ping();
                     } else {
                         socket.terminate();
@@ -70720,6 +70469,11 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             });
         }, 30000);
     }
+
+    on(event, listener) { ;(0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_6__.on)(event, listener); return this; }
+    once(event, listener) { ;(0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_6__/* .once */ .Oo)(event, listener); return this; }
+    off(event, listener) { ;(0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_6__/* .off */ .AU)(event, listener); return this; }
+    emit(event, payload) { return (0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_6__/* .emit */ .Ic)(event, payload); }
 
     close() {
         clearInterval(this.heartbeatInterval);
@@ -70794,7 +70548,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         const self = this;
 
         const host = request.headers.host || "localhost";
-        const parsedUrl = new node_url__WEBPACK_IMPORTED_MODULE_2__.URL(request.url, `http://${host}`);
+        const parsedUrl = new node_url__WEBPACK_IMPORTED_MODULE_1__.URL(request.url, `http://${host}`);
 
         // .filter(Boolean) removes empty strings, protecting against trailing slashes!
         const paths = parsedUrl.pathname.split("/").filter(Boolean);
@@ -70857,7 +70611,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 
                 if (!socket.host && socket.origin && socket.origin !== "null") {
                     if (socket.origin.includes("://"))
-                        socket.host = new node_url__WEBPACK_IMPORTED_MODULE_2__.URL(socket.origin).host;
+                        socket.host = new node_url__WEBPACK_IMPORTED_MODULE_1__.URL(socket.origin).host;
                     else socket.host = socket.origin;
                 }
 
@@ -70870,25 +70624,27 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
                 ) {
                     const authService = self.authenticate;
                     if (authService) {
-                        const { userId, expires } =
-                            await authService.read({
-                                organizationId, host: socket.host,
-                                userId: options.userId,
-                                clientId: socket.clientId, token: options.token
-                            });
+                        const payload = {
+                            ...options,
+                            organizationId,
+                            host: socket.host,
+                            userId: options.userId,
+                            clientId: socket.clientId,
+                            socketId: socket.id
+                        };
+                        delete payload.token;
+                        await authService.execute(payload, options.token, socket);
                         const userStatus = {
                             socket,
                             execute: "userStatus",
                             host: socket.host,
-                            userId: options.userId,
-                            clientId: options.clientId,
+                            clientId: socket.clientId,
                             userStatus: "off",
                             organizationId
                         };
-                        if (userId) {
-                            options.userId = userId;
-                            socket.userId = userId;
-                            socket.expires = Date.parse(expires);
+                        if (payload.userId) {
+                            options.userId = payload.userId;
+                            userStatus.userId = payload.userId;
                             userStatus.userStatus = "on";
                             self.server.emit("notification.user", socket);
                         }
@@ -71107,6 +70863,18 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         } catch (error) {
             console.error("[SocketServer] Error in get execute:", error);
             return new Map();
+        }
+    }
+
+    invalidateClientSession({ organizationId, clientId, userId, preserveSocketId, clearPreservedSocket = false } = {}) {
+        const sockets = this.organizations.get(organizationId)?.clients?.get(clientId);
+        for (const socket of [...(sockets?.values() || [])]) {
+            if (userId && socket.userId !== userId) continue;
+            if (socket.id === preserveSocketId) {
+                if (clearPreservedSocket) socket.userId = socket.expires = null;
+                continue;
+            }
+            if (socket.userId) this.delete(socket.id);
         }
     }
 
@@ -71411,6 +71179,7 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 
     async Message(socket, data) {
         try {
+            this.pendingRequests ||= new Map();
             const organizationId = socket.organizationId;
 
 
@@ -71495,30 +71264,111 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
                 if (authorized.authorized) data = authorized.authorized;
             } // End of Authorization Block
 
-            const moduleName = data.execute?.split(".")[0];
-            // Dispatch built-in services directly; registered application execute operations use server.on().
-            if (this.server[moduleName]) {
-                if (typeof this.server[moduleName].execute === "function") {
-                    await this.server[moduleName].execute(data, { send: true });
-                } else if (typeof this.server[moduleName].send === "function") {
-                    await this.server[moduleName].send(data);
-                } else {
-                    this.server.emit(moduleName, data);
-                }
-            } else if (data.execute === "crdt" || data.execute === "cursor") {
-                this.server.send(data);
-            } else {
-                this.server.emit(data.execute, data);
-            }
+            Object.defineProperty(data, Symbol.for("cocreate.socket.routed"), { value: true });
+            await (0,_receive_js__WEBPACK_IMPORTED_MODULE_7__/* .receiveMessage */ .V)(data, {
+                pendingRequests: this.pendingRequests,
+                emit: (event, payload) => this.emit(event, payload),
+                execute: async (moduleName, payload) => {
+                    if (payload.execute === "crdt" || payload.execute === "cursor") {
+                        await this.server.send(payload);
+                        return undefined;
+                    }
+                    const module = this.server[moduleName];
+                    if (typeof module?.execute === "function") {
+                        // Agent's second argument is a callback, while DB,
+                        // Workflow and Notification use the send option object.
+                        if (moduleName === "agent") return module.execute(payload);
+                        return module.execute(payload, { send: false, socket });
+                    }
+                    if (typeof module?.send === "function")
+                        return module.send(payload);
+                    if (typeof module === "function")
+                        return module(payload, { socket });
+                    if (payload.uuid)
+                        throw new Error("No server module can execute " + payload.execute + ".");
+                    return undefined;
+                },
+                respond: response => this.send({
+                    ...response,
+                    socketId: socket.id,
+                    clientId: socket.clientId,
+                    organizationId: socket.organizationId,
+                    broadcast: false,
+                    broadcastClient: false,
+                    broadcastSender: false
+                })
+            });
 
         } catch (e) {
             console.log(e);
         }
     }
 
+    async request(data, { timeoutMs = 0, ...sendOptions } = {}) {
+        const payload = { ...data, uuid: data?.uuid || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .uuid */ .uR)() };
+        const { uuid } = payload;
+        if (this.pendingRequests.has(uuid))
+            throw new Error(`A Socket request with UUID ${uuid} is already pending.`);
+
+        let timer;
+        let cleanup;
+        const response = new Promise((resolve, reject) => {
+            const listener = value => {
+                cleanup();
+                resolve(value);
+            };
+            const expectedSocketId = payload.socketId;
+            const expectedClientId = payload.clientId;
+            this.pendingRequests.set(uuid, {
+                listener,
+                accept: value =>
+                    (!expectedSocketId || value.socketId === expectedSocketId) &&
+                    (!expectedClientId ||
+                        (Array.isArray(expectedClientId)
+                            ? expectedClientId.includes(value.clientId)
+                            : value.clientId === expectedClientId))
+            });
+            this.once(uuid, listener);
+            cleanup = () => {
+                clearTimeout(timer);
+                (0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_6__/* .off */ .AU)(uuid, listener);
+                this.pendingRequests.delete(uuid);
+            };
+            if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+                timer = setTimeout(() => {
+                    cleanup();
+                    reject(new Error(`Socket request ${uuid} timed out after ${timeoutMs} ms.`));
+                }, timeoutMs);
+            }
+        });
+        // The timeout can fire while transport writes are still pending.
+        response.catch(() => {});
+
+        const sent = Symbol("socket-request-sent");
+        const transmission = Promise.resolve()
+            .then(() => this.send(payload, { ...sendOptions, returnRecipients: true }))
+            .then(recipients => {
+                if (!recipients?.length)
+                    throw new Error("No Socket recipients for request " + uuid + ".");
+                return sent;
+            });
+        try {
+            await Promise.race([transmission, response.then(() => sent)]);
+        } catch (error) {
+            cleanup();
+            throw error;
+        }
+        return response;
+    }
+
     async send(data, options = { operators: false }) {
         data = { ...data };
         this.registerAwareness(data);
+
+        if (data.execute === 'socket.session.invalidate') {
+            this.invalidateClientSession(data);
+            return;
+        }
 
         if (data.execute === 'organization.balance') {
             this.setOrganizationBalance(data, { propagate: false });
@@ -71648,12 +71498,13 @@ class SocketServer extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         }
 
         this.server.emit("notification", { sent });
+        return options.returnRecipients ? sent : undefined;
     }
 
     // Helper to send payloads safely on valid connections without throwing frame failures
     async _safeSend(socket, payload, options = { operators: false }) {
         try {
-            if (socket && socket.readyState === ws__WEBPACK_IMPORTED_MODULE_1__.WebSocket.OPEN) {
+            if (socket && socket.readyState === ws__WEBPACK_IMPORTED_MODULE_0__.WebSocket.OPEN) {
                 return await (0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .sendSocketSegments */ .Ad)(socket, (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_4__/* .encodeSegments */ .Lf)(payload, options), {
                     frameSize: (0,_transport_js__WEBPACK_IMPORTED_MODULE_5__/* .getSocketFrameSize */ .Au)(this.server.config.get('socket.chunkSize'))
                 });
@@ -71782,6 +71633,390 @@ function clearSocketSegments(state) {
     state?.segmentAssembler?.clear();
     if (state) delete state.segmentAssembler;
 }
+
+
+/***/ },
+
+/***/ 43661
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* unused harmony exports parseClientHelloServerName, readClientHelloServerName, resolveOrganizationForHost, inspectOrganizationAffinity */
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(23458);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(68038);
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(58299);
+
+
+
+const HTTP_PORT = Number(process.env.HTTP_PORT || 80);
+const HTTPS_PORT = Number(process.env.HTTPS_PORT || 443);
+const BIND_IP = process.env.BIND_IP || '0.0.0.0';
+const CONNECT_TIMEOUT = 5000;
+const CLIENT_HELLO_TIMEOUT = 5000;
+const CLIENT_HELLO_MAX_BYTES = 64 * 1024;
+const DEFAULT_TCP_CONFIG = {
+    affinity: null,
+    filter: {
+        query: { 'primary.status': 'running' },
+        sort: [{ key: 'uuid', direction: 'asc' }],
+        limit: 0
+    }
+};
+
+/** Read an unsigned 16-bit integer if the requested range is available. */
+function readUInt16(buffer, offset) {
+    return offset + 2 <= buffer.length ? buffer.readUInt16BE(offset) : null;
+}
+
+/** Parse the SNI name from a complete TLS ClientHello handshake message. */
+function parseClientHello(handshake) {
+    if (handshake.length < 4 || handshake[0] !== 1) return { complete: true, serverName: null };
+    const bodyLength = handshake.readUIntBE(1, 3);
+    if (handshake.length < 4 + bodyLength) return { complete: false, serverName: null };
+
+    const body = handshake.subarray(4, 4 + bodyLength);
+    let offset = 34; // legacy_version and random
+    if (offset >= body.length) return { complete: true, serverName: null };
+
+    const sessionIdLength = body[offset++];
+    offset += sessionIdLength;
+    const cipherLength = readUInt16(body, offset);
+    if (cipherLength === null) return { complete: true, serverName: null };
+    offset += 2 + cipherLength;
+
+    if (offset >= body.length) return { complete: true, serverName: null };
+    const compressionLength = body[offset++];
+    offset += compressionLength;
+    const extensionsLength = readUInt16(body, offset);
+    if (extensionsLength === null) return { complete: true, serverName: null };
+    offset += 2;
+    const extensionsEnd = Math.min(offset + extensionsLength, body.length);
+
+    while (offset + 4 <= extensionsEnd) {
+        const type = readUInt16(body, offset);
+        const length = readUInt16(body, offset + 2);
+        if (type === null || length === null || offset + 4 + length > extensionsEnd) break;
+        offset += 4;
+        const extensionEnd = offset + length;
+
+        if (type === 0 && offset + 2 <= extensionEnd) {
+            const namesLength = readUInt16(body, offset);
+            let nameOffset = offset + 2;
+            const namesEnd = namesLength === null ? offset : Math.min(nameOffset + namesLength, extensionEnd);
+            while (nameOffset + 3 <= namesEnd) {
+                const nameType = body[nameOffset++];
+                const nameLength = readUInt16(body, nameOffset);
+                if (nameLength === null) break;
+                nameOffset += 2;
+                if (nameOffset + nameLength > namesEnd) break;
+                if (nameType === 0 && nameLength > 0) {
+                    const serverName = body.toString('utf8', nameOffset, nameOffset + nameLength)
+                        .trim().toLowerCase().replace(/\.$/, '');
+                    return { complete: true, serverName: serverName || null };
+                }
+                nameOffset += nameLength;
+            }
+        }
+
+        offset = extensionEnd;
+    }
+
+    return { complete: true, serverName: null };
+}
+
+/** Extract SNI from a TLS record stream without terminating or changing TLS. */
+function parseClientHelloServerName(input) {
+    const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input);
+    const handshakeChunks = [];
+    let handshakeLength = 0;
+    let offset = 0;
+
+    while (offset < buffer.length) {
+        if (buffer.length - offset < 5) return { complete: false, serverName: null };
+        if (buffer[offset] !== 22) return { complete: true, serverName: null };
+        const recordLength = readUInt16(buffer, offset + 3);
+        if (recordLength === null || recordLength > 18432) return { complete: true, serverName: null };
+        if (buffer.length - offset < 5 + recordLength) return { complete: false, serverName: null };
+
+        const record = buffer.subarray(offset + 5, offset + 5 + recordLength);
+        handshakeChunks.push(record);
+        handshakeLength += record.length;
+        if (handshakeLength > CLIENT_HELLO_MAX_BYTES) return { complete: true, serverName: null };
+        const handshake = Buffer.concat(handshakeChunks, handshakeLength);
+        if (handshake.length >= 4) {
+            const parsed = parseClientHello(handshake);
+            if (parsed.complete) return parsed;
+        }
+        offset += 5 + recordLength;
+    }
+
+    return { complete: false, serverName: null };
+}
+
+/** Peek at the ClientHello and put every consumed byte back for the HTTPS server. */
+function readClientHelloServerName(socket, { timeoutMs = CLIENT_HELLO_TIMEOUT, maxBytes = CLIENT_HELLO_MAX_BYTES } = {}) {
+    socket.pause();
+    return new Promise(resolve => {
+        const chunks = [];
+        let size = 0;
+        let settled = false;
+        const timer = setTimeout(() => finish(null), timeoutMs);
+        timer.unref?.();
+
+        const cleanup = () => {
+            clearTimeout(timer);
+            socket.off('data', onData);
+            socket.off('error', onEnd);
+            socket.off('close', onEnd);
+        };
+        const finish = serverName => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            socket.pause();
+            const initialBytes = Buffer.concat(chunks, size);
+            if (initialBytes.length && !socket.destroyed) socket.unshift(initialBytes);
+            resolve(serverName);
+        };
+        const onEnd = () => finish(null);
+        const onData = chunk => {
+            const bytes = Buffer.from(chunk);
+            chunks.push(bytes);
+            size += bytes.length;
+            if (size > maxBytes) return finish(null);
+            const parsed = parseClientHelloServerName(Buffer.concat(chunks, size));
+            if (parsed.complete) finish(parsed.serverName);
+        };
+
+        socket.on('data', onData);
+        socket.once('error', onEnd);
+        socket.once('close', onEnd);
+        socket.resume();
+    });
+}
+
+/** Resolve an SNI hostname through the existing organization CRUD helper. */
+async function resolveOrganizationForHost(server, host) {
+    if (!host || typeof server?.db?.getOrganization !== 'function') return null;
+    try {
+        let organization = await server.db.getOrganization({ host });
+        if (organization?.object) {
+            organization = Array.isArray(organization.object) ? organization.object[0] : organization.object;
+        } else if (Array.isArray(organization)) {
+            organization = organization[0];
+        }
+        return organization?.uuid ? { host, organizationId: String(organization.uuid) } : null;
+    } catch (error) {
+        console.error('[@cocreate/tcp] Failed to resolve organization for TCP affinity:', error.message);
+        return null;
+    }
+}
+
+/** Resolve organization context only for locally accepted affinity connections. */
+async function inspectOrganizationAffinity(server, socket, config = server.tcp) {
+    if ((server.isProxy !== false && server.state?.isProxy) || config?.affinity !== 'organization') return null;
+    const host = await readClientHelloServerName(socket);
+    if (!host) return null;
+    const organization = await resolveOrganizationForHost(server, host);
+    if (organization) server.tcp.organizationBySocket.set(socket, organization);
+    return organization;
+}
+
+function resolveTcpConfig(server, staticConfig) {
+    const config = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(structuredClone(staticConfig), { ...DEFAULT_TCP_CONFIG });
+    return server.config.query('tcp').then(dynamic => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(dynamic || {}, config));
+}
+
+async function loadPeers(server, filter) {
+    const response = await server.db.execute({
+        execute: 'db.object.read',
+        array: 'servers',
+        filter,
+        organizationId: server.organizationId,
+        host: server.host
+    });
+    const peers = response?.object;
+    return peers
+        .filter(peer => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(peer) && (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(peer) !== server.id && peer.ip &&
+            !peer.state?.isDNS && !peer.state?.isProxy)
+        .map(peer => ({ uuid: peer.uuid, ip: peer.ip }));
+}
+
+function forwardConnection(server, client, port, peers) {
+    let index = 0;
+    let activeUpstream;
+
+    client.once('close', () => activeUpstream?.destroy());
+    client.on('error', () => activeUpstream?.destroy());
+
+    const tryNextPeer = () => {
+        if (client.destroyed) return;
+        const peer = peers[index++];
+        if (!peer) {
+            client.destroy();
+            return;
+        }
+
+        const upstream = node_net__WEBPACK_IMPORTED_MODULE_2__["default"].connect(port, peer.ip);
+        activeUpstream = upstream;
+        let connected = false;
+        let failed = false;
+        const timeout = setTimeout(() => upstream.destroy(new Error('Peer connection timed out.')), CONNECT_TIMEOUT);
+        timeout.unref?.();
+
+        const failAttempt = () => {
+            if (connected || failed) return;
+            failed = true;
+            clearTimeout(timeout);
+            upstream.destroy();
+            tryNextPeer();
+        };
+
+        upstream.once('connect', () => {
+            connected = true;
+            clearTimeout(timeout);
+            if (client.destroyed) {
+                upstream.destroy();
+                return;
+            }
+            client.pipe(upstream);
+            upstream.pipe(client);
+        });
+
+        upstream.on('error', () => {
+            clearTimeout(timeout);
+            if (!connected) {
+                failAttempt();
+            } else {
+                client.destroy();
+            }
+        });
+
+        upstream.once('close', () => {
+            clearTimeout(timeout);
+            if (!connected && !client.destroyed) failAttempt();
+        });
+
+    };
+
+    tryNextPeer();
+}
+
+function createListener(server, application, port) {
+    return node_net__WEBPACK_IMPORTED_MODULE_2__["default"].createServer(socket => {
+        socket.pause();
+        const onError = () => {};
+        socket.on('error', onError);
+        const isAvailable = () => !socket.destroyed && !socket.readableEnded && !socket.writableEnded;
+        const release = () => socket.off('error', onError);
+
+        void (async () => {
+            try {
+                const config = await resolveTcpConfig(server, server.tcp.config);
+                if (!isAvailable()) return;
+
+                if (server.isProxy !== false && server.state?.isProxy) {
+                    const peers = await loadPeers(server, config.filter);
+                    if (!isAvailable()) return;
+                    release();
+                    forwardConnection(server, socket, port, peers);
+                    return;
+                }
+
+                if (port === HTTPS_PORT && config.affinity === 'organization') {
+                    await inspectOrganizationAffinity(server, socket, config);
+                    if (!isAvailable()) return;
+                }
+                release();
+                application.emit('connection', socket);
+            } catch (error) {
+                console.error('[@cocreate/tcp] TCP connection setup failed:', error.message);
+                if (isAvailable()) socket.destroy();
+            } finally {
+                if (!isAvailable()) release();
+            }
+        })();
+    });
+}
+
+/** Creates public TCP listeners and routes accepted sockets locally or to peers. */
+async function init(server) {
+    if (!server) throw new TypeError('TCP.init requires a server instance.');
+
+    const staticConfig = server.config.get('tcp') || {};
+    server.tcp = {
+        config: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(staticConfig, { ...DEFAULT_TCP_CONFIG }),
+        affinity: staticConfig.affinity ?? null,
+        organizationBySocket: new WeakMap(),
+        http: null,
+        https: null,
+        listen,
+        close
+    };
+    if (!server.http || !server.https) {
+        throw new Error('TCP.init requires initialized HTTP and HTTPS application servers.');
+    }
+
+    server.tcp.http = createListener(server, server.http, HTTP_PORT);
+    server.tcp.https = createListener(server, server.https, HTTPS_PORT);
+
+    const reportReadiness = () => {
+        const listening = server.tcp.http.listening && server.tcp.https.listening;
+        if (listening === server.tcp.reportedListening) return;
+        // The first listener can open before the second during worker startup.
+        if (!listening && server.tcp.reportedListening === undefined) return;
+        server.tcp.reportedListening = listening;
+        if (process.connected && server.send) {
+            Promise.resolve(server.send({ execute: 'worker.listening', state: listening }))
+                .catch(error => console.error('[@cocreate/tcp] Failed to report worker listener state:', error.message));
+        }
+    };
+    server.tcp.http.on('listening', reportReadiness);
+    server.tcp.https.on('listening', reportReadiness);
+    server.tcp.http.on('close', reportReadiness);
+    server.tcp.https.on('close', reportReadiness);
+    server.tcp.http.on('error', error => console.error('[@cocreate/tcp] HTTP TCP listener error:', error.message));
+    server.tcp.https.on('error', error => console.error('[@cocreate/tcp] HTTPS TCP listener error:', error.message));
+
+    let listenPromise = null;
+    if (!server.state?.isCordon && !server.state?.isDraining && !server.state?.isShuttingDown) {
+        await listen();
+    }
+    return server.tcp;
+
+    function listen() {
+        if (listenPromise) return listenPromise;
+        const listeners = [server.tcp.http, server.tcp.https];
+        listenPromise = Promise.all(listeners.map(listener => {
+            if (listener.listening) return Promise.resolve();
+            return new Promise((resolve, reject) => {
+                const onError = error => {
+                    listener.off('listening', onListening);
+                    reject(error);
+                };
+                const onListening = () => {
+                    listener.off('error', onError);
+                    resolve();
+                };
+                listener.once('error', onError);
+                listener.once('listening', onListening);
+                listener.listen(listener === server.tcp.http ? HTTP_PORT : HTTPS_PORT, BIND_IP);
+            });
+        })).then(() => server.tcp).finally(() => { listenPromise = null; });
+        return listenPromise;
+    }
+
+    function close() {
+        for (const listener of [server.tcp.http, server.tcp.https]) {
+            if (listener?.listening) listener.close();
+        }
+    }
+}
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */ ]);
 
 
 /***/ },
@@ -75082,6 +75317,14 @@ function connectionFields(data) {
     };
 }
 
+async function retireClientSockets(organizationId, clientId, userId, preserveSocketId, clearPreservedSocket = false) {
+    const invalidation = {
+        execute: 'socket.session.invalidate', organizationId, clientId,
+        userId, preserveSocketId, clearPreservedSocket, log: false
+    };
+    await server?.send?.(invalidation);
+}
+
 // Credential operations are private CRUD work. Only the final application response
 // carries the requesting client's delivery and correlation fields.
 function privateRequest(data) {
@@ -75356,9 +75599,11 @@ async function signIn(data) {
                 }
                 const token = generated.apiKey;
                 const socket = server.socket?.get(data.socketId);
-                if (!socket) throw new Error("Unable to find the active socket for sign-in");
-                socket.userId = userId;
-                socket.expires = Date.parse(expires);
+                await retireClientSockets(data.organizationId, data.clientId, undefined, data.socketId);
+                if (socket) {
+                    socket.userId = userId;
+                    socket.expires = Date.parse(expires);
+                }
                 response.success = true;
                 response.message = "signIn successful";
                 response.userStatus = "online";
@@ -75382,29 +75627,34 @@ async function signIn(data) {
 }
 
 async function signOut(data) {
-    if (!server?.db || !isClientId(data?.clientId) || !data?.userId || typeof data.token !== "string") return;
-    const session = await server.authenticate?.read({
+    if (!server?.db || !server.authenticate?.execute || !isClientId(data?.clientId) || !data?.userId || typeof data.token !== "string") return;
+    const socket = server.socket?.get(data.socketId);
+    const authPayload = {
         organizationId: data.organizationId, host: data.host,
-        userId: data.userId, clientId: data.clientId, token: data.token
-    });
-    if (!session?.userId) return;
-    const userId = session.userId;
+        userId: data.userId, clientId: data.clientId
+    };
+    await server.authenticate.execute(authPayload, data.token, socket);
+    if (!authPayload.userId) return;
+    const userId = authPayload.userId;
     const result = await server.db.execute({
         execute: "db.object.update", host: data.host,
         organizationId: data.organizationId, array: "keys",
         object: { uuid: userId, $update: { $unset: { [`clients.${data.clientId}.session`]: true } } },
         filter: { query: { uuid: userId, type: "user" }, limit: 1 }
     });
-    const socket = server.socket?.get(data.socketId);
-    if (socket?.userId === userId) {
-        socket.userId = null;
-        socket.expires = null;
+    const success = result?.success !== false && !result?.error;
+    if (success) {
+        await retireClientSockets(data.organizationId, data.clientId, userId, data.socketId, true);
+        if (socket?.userId === userId) {
+            socket.userId = null;
+            socket.expires = null;
+        }
+        server.send({
+            ...connectionFields(data), execute: "updateUserStatus",
+            userId, userStatus: "offline", organizationId: data.organizationId
+        });
     }
-    server.send({
-        ...connectionFields(data), execute: "updateUserStatus",
-        userId, userStatus: "offline", organizationId: data.organizationId
-    });
-    server.send({ ...connectionFields(data), execute: "signOut", success: result?.success !== false && !result?.error });
+    server.send({ ...connectionFields(data), execute: "signOut", success });
 }
 
 /**
@@ -75827,20 +76077,34 @@ async function resetPassword(data) {
  * @environment server
  */
 function init(serverInstance) {
-    if (!serverInstance?.db?.execute || !serverInstance?.on) {
-        throw new Error("[@cocreate/users] init requires a server with db.execute() and on().");
+    if (!serverInstance?.db?.execute) {
+        throw new Error("[@cocreate/users] init requires a server with db.execute().");
     }
 
     server = serverInstance;
-    server.on("signUp", (data) => signUp(data));
-    server.on("signIn", (data) => signIn(data));
-    server.on("signOut", (data) => signOut(data));
-    server.on("userStatus", (data) => userStatus(data));
-    server.on("checkSession", (data) => checkSession(data));
-    server.on("inviteUser", (data) => inviteUser(data));
-    server.on("acceptInvite", (data) => acceptInvite(data));
-    server.on("forgotPassword", (data) => forgotPassword(data));
-    server.on("resetPassword", (data) => resetPassword(data));
+    const operations = {
+        signUp,
+        signIn,
+        signOut,
+        userStatus,
+        checkSession,
+        inviteUser,
+        acceptInvite,
+        forgotPassword,
+        resetPassword
+    };
+    server.users = {
+        async execute(data) {
+            const [, operation] = String(data?.execute || "").split(".");
+            const handler = operations[operation];
+            if (!handler) throw new Error("Unknown users operation: " + data?.execute);
+            return handler(data);
+        }
+    };
+    // Keep existing top-level names routable while callers migrate to users.<operation>.
+    for (const [name, handler] of Object.entries(operations)) {
+        server[name] = { execute: payload => handler(payload) };
+    }
     return server;
 }
 
@@ -80693,6 +80957,7 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 /* harmony import */ var _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(67512);
 /* harmony import */ var _cocreate_log__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(89241);
 /* harmony import */ var _cocreate_worker__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(22979);
+/* harmony import */ var _cocreate_tcp__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(43661);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -80710,6 +80975,7 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *
  ********************************************************************************/
+
 
 
 
@@ -80778,6 +81044,12 @@ try {
     }
 
     await _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.init();
+
+    // HTTP application servers are created by Cluster.init; attach TCP listeners
+    // only after all server capabilities are ready.
+    if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.isWorker) {
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tcp = await _cocreate_tcp__WEBPACK_IMPORTED_MODULE_12__/* ["default"] */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+    }
 
 } catch (error) {
     console.error('[@cocreate/server] Critical error during server bootstrap:', error);

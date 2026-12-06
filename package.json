@@ -68,6 +68,7 @@
     "@cocreate/notification": "^2.0.3",
     "@cocreate/socket": "^4.0.0",
     "@cocreate/telemetry": "^2.0.3",
+    "@cocreate/tcp": "^1.0.0",
     "@cocreate/tls": "^2.0.2",
     "@cocreate/usage": "^2.0.3",
     "@cocreate/users": "^2.0.3",

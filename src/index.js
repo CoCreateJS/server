@@ -28,6 +28,7 @@ import workflow from '@cocreate/workflow';
 import evaluate from '@cocreate/evaluate';
 import log from '@cocreate/log';
 import worker from '@cocreate/worker';
+import TCP from '@cocreate/tcp';
 
 try {
     server.config = await config.init(server);
@@ -83,6 +84,12 @@ try {
     }
 
     await server.init();
+
+    // HTTP application servers are created by Cluster.init; attach TCP listeners
+    // only after all server capabilities are ready.
+    if (server.isWorker) {
+        server.tcp = await TCP.init(server);
+    }
 
 } catch (error) {
     console.error('[@cocreate/server] Critical error during server bootstrap:', error);
