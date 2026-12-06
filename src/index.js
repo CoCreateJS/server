@@ -71,6 +71,7 @@ try {
 
     if (server.isWorker) {
         server.dns = await (await import('@cocreate/dns')).default.init(server);
+        server.tcp = await TCP.init(server);
         server.cron = await (await import('@cocreate/cron')).default.init(server);
         server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
         server.usage = await (await import('@cocreate/usage')).default.init(server);
@@ -84,12 +85,6 @@ try {
     }
 
     await server.init();
-
-    // HTTP application servers are created by Cluster.init; attach TCP listeners
-    // only after all server capabilities are ready.
-    if (server.isWorker) {
-        server.tcp = await TCP.init(server);
-    }
 
 } catch (error) {
     console.error('[@cocreate/server] Critical error during server bootstrap:', error);

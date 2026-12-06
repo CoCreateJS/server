@@ -37400,6 +37400,12 @@ async function init(server) {
     });
 
     server.socket?.attach();
+
+    // TCP is initialized by CoCreateServer in the worker bootstrap. Its public
+    // listeners wait until these local HTTP application servers are available.
+    if (server.tcp && !server.state?.isCordon && !server.state?.isDraining && !server.state?.isShuttingDown) {
+        await server.tcp.listen();
+    }
 }
 
 /**
@@ -71901,7 +71907,7 @@ function forwardConnection(server, client, port, peers) {
     tryNextPeer();
 }
 
-function createListener(server, application, port) {
+function createListener(server, port) {
     return node_net__WEBPACK_IMPORTED_MODULE_2__["default"].createServer(socket => {
         socket.pause();
         const onError = () => {};
@@ -71927,6 +71933,11 @@ function createListener(server, application, port) {
                     if (!isAvailable()) return;
                 }
                 release();
+                const application = port === HTTP_PORT ? server.http : server.https;
+                if (!application) {
+                    socket.destroy();
+                    return;
+                }
                 application.emit('connection', socket);
             } catch (error) {
                 console.error('[@cocreate/tcp] TCP connection setup failed:', error.message);
@@ -71952,12 +71963,8 @@ async function init(server) {
         listen,
         close
     };
-    if (!server.http || !server.https) {
-        throw new Error('TCP.init requires initialized HTTP and HTTPS application servers.');
-    }
-
-    server.tcp.http = createListener(server, server.http, HTTP_PORT);
-    server.tcp.https = createListener(server, server.https, HTTPS_PORT);
+    server.tcp.http = createListener(server, HTTP_PORT);
+    server.tcp.https = createListener(server, HTTPS_PORT);
 
     const reportReadiness = () => {
         const listening = server.tcp.http.listening && server.tcp.https.listening;
@@ -71978,12 +71985,16 @@ async function init(server) {
     server.tcp.https.on('error', error => console.error('[@cocreate/tcp] HTTPS TCP listener error:', error.message));
 
     let listenPromise = null;
-    if (!server.state?.isCordon && !server.state?.isDraining && !server.state?.isShuttingDown) {
+    // Defer binding until the local application servers exist.
+    if (server.http && server.https && !server.state?.isCordon && !server.state?.isDraining && !server.state?.isShuttingDown) {
         await listen();
     }
     return server.tcp;
 
     function listen() {
+        if (!server.http || !server.https) {
+            return Promise.reject(new Error('TCP listeners require initialized HTTP and HTTPS application servers.'));
+        }
         if (listenPromise) return listenPromise;
         const listeners = [server.tcp.http, server.tcp.https];
         listenPromise = Promise.all(listeners.map(listener => {
@@ -81031,6 +81042,7 @@ try {
 
     if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.isWorker) {
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.dns = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(93833)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tcp = await _cocreate_tcp__WEBPACK_IMPORTED_MODULE_12__/* ["default"] */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.cron = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(58076)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.telemetry = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(14989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.usage = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(23989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
@@ -81044,12 +81056,6 @@ try {
     }
 
     await _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.init();
-
-    // HTTP application servers are created by Cluster.init; attach TCP listeners
-    // only after all server capabilities are ready.
-    if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.isWorker) {
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tcp = await _cocreate_tcp__WEBPACK_IMPORTED_MODULE_12__/* ["default"] */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    }
 
 } catch (error) {
     console.error('[@cocreate/server] Critical error during server bootstrap:', error);
