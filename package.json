@@ -57,6 +57,7 @@
     "@cocreate/authorize": "^2.1.2",
     "@cocreate/autoscaler": "^2.1.2",
     "@cocreate/cluster": "^4.0.0",
+    "@cocreate/fetch": "^1.0.0",
     "@cocreate/cron": "^2.0.1",
     "@cocreate/db": "^1.1.0",
     "@cocreate/dns": "^1.0.0",

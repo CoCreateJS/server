@@ -92,6 +92,11 @@ export default {
             path: "../modules/fetch",
             repo: "github.com/CoCreateJS/fetch.git"
         },
+        fetch: {
+            import: "@cocreate/fetch",
+            path: "../modules/fetch",
+            repo: "github.com/CoCreateJS/fetch.git"
+        },
         dns: {
             import: "@cocreate/dns",
             path: "../modules/dns",

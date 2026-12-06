@@ -17,6 +17,7 @@
  ********************************************************************************/
 
 import server from '@cocreate/cluster';
+import fetch from '@cocreate/fetch';
 import config from '@cocreate/config';
 import { uuid } from '@cocreate/utils';
 import db from '@cocreate/db';
@@ -63,6 +64,7 @@ try {
     server.authorize = authorize.init(server);
     server.api = await api.init(server);
     server.workflow = await workflow.init(server);
+    server.fetch = fetch;
 
     if (server.isPrimary) {
         server.autoscaler = await (await import('@cocreate/autoscaler')).default.init(server);
