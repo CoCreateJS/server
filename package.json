@@ -69,8 +69,10 @@
     "@cocreate/notification": "^2.0.3",
     "@cocreate/socket": "^4.0.0",
     "@cocreate/telemetry": "^2.0.3",
+    "@cocreate/tcp": "^1.0.0",
     "@cocreate/tls": "^2.0.2",
     "@cocreate/usage": "^2.0.3",
+    "@cocreate/udp": "^1.0.0",
     "@cocreate/users": "^2.0.3",
     "@cocreate/worker": "^2.0.0",
     "@cocreate/workflow": "^1.1.1"
@@ -79,8 +81,5 @@
     "@cocreate/cli": "^2.1.2",
     "webpack": "^5.101.3",
     "webpack-cli": "^6.0.1"
-  },
-  "optionalDependencies": {
-    "@cocreate/tcp": "^1.0.0"
   }
 }

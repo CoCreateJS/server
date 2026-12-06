@@ -69,6 +69,7 @@ try {
     }
 
     if (server.isWorker) {
+        server.udp = await (await import('@cocreate/udp')).default.init(server);
         if (server.config.get('tcp.enabled') !== false) {
             try {
                 server.tcp = await (await import('@cocreate/tcp')).default.init(server);
