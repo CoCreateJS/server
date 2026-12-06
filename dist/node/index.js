@@ -6,7 +6,6 @@ import * as __WEBPACK_EXTERNAL_MODULE_node_buffer_75dc2e86__ from "node:buffer";
 import * as __WEBPACK_EXTERNAL_MODULE_node_child_process_7aa195c7__ from "node:child_process";
 import * as __WEBPACK_EXTERNAL_MODULE_node_cluster_b8256ecf__ from "node:cluster";
 import * as __WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__ from "node:crypto";
-import * as __WEBPACK_EXTERNAL_MODULE_node_dgram_e29e7104__ from "node:dgram";
 import * as __WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__ from "node:dns/promises";
 import * as __WEBPACK_EXTERNAL_MODULE_node_events_819cca76__ from "node:events";
 import * as __WEBPACK_EXTERNAL_MODULE_node_fs_75ed2103__ from "node:fs";
@@ -31117,17 +31116,6 @@ module.exports = x({ ["X509Certificate"]: () => (__WEBPACK_EXTERNAL_MODULE_node_
 
 /***/ },
 
-/***/ 37203
-(module, __unused_webpack_exports, __webpack_require__) {
-
-const x = (y) => {
-	const x = {}; __webpack_require__.d(x, y); return x
-} 
-const y = (x) => (() => (x))
-module.exports = x({ ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dgram_e29e7104__["default"]) });
-
-/***/ },
-
 /***/ 23538
 (module, __unused_webpack_exports, __webpack_require__) {
 
@@ -34063,6 +34051,7 @@ function createEvaluationPayload(context) {
         response: context.response,
         header: context.request?.headers || context.header || {},
         searchParams: context.searchParams,
+        rawBody: context.rawBody,
         organization: context.organization,
         organizationId: context.organizationId,
         host: context.host,
@@ -34297,10 +34286,14 @@ async function send(data, parentContext = null) {
  * @public
  * @environment server
  */
-async function webhook(req, res) {
+async function webhook(req, res, requestContext = {}) {
     try {
         const urlObject = new node_url__WEBPACK_IMPORTED_MODULE_0__.URL(`http://${req.headers.host}${req.url}`);
         const hostname = urlObject.hostname;
+        const rawBody = await readRawRequestBody(req, requestContext.rawBody);
+        req.rawBody = rawBody;
+        const body = requestContext.payload ?? req.body ?? parseWebhookBody(rawBody, req.headers['content-type']);
+        req.body ??= body;
 
         let organization;
         try {
@@ -34347,10 +34340,13 @@ async function webhook(req, res) {
         }
 
         const context = {
-            payload: { data: req.body },
+            payload: { data: body },
             request: req,
             response: res,
-            searchParams: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .searchParamsToObject */ .f)(urlObject.searchParams),
+            searchParams: requestContext.searchParams
+                ? (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .searchParamsToObject */ .f)(requestContext.searchParams)
+                : requestContext.query || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .searchParamsToObject */ .f)(urlObject.searchParams),
+            rawBody,
             host: hostname,
             organization,
             organizationId: organization.uuid,
@@ -34377,6 +34373,29 @@ async function webhook(req, res) {
             res.end(JSON.stringify({ error: "Invalid webhook request format", message: error.message }));
         }
     }
+}
+
+async function readRawRequestBody(req, rawBody) {
+    if (rawBody !== undefined && rawBody !== null) {
+        return Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody);
+    }
+    if (req.rawBody !== undefined && req.rawBody !== null) {
+        return Buffer.isBuffer(req.rawBody) ? req.rawBody : Buffer.from(req.rawBody);
+    }
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.from(chunk));
+    return Buffer.concat(chunks);
+}
+
+function parseWebhookBody(rawBody, contentType = '') {
+    const type = String(contentType).split(';')[0].trim().toLowerCase();
+    if (type === 'application/json' && rawBody.length) {
+        return JSON.parse(rawBody.toString('utf8'));
+    }
+    if (type === 'application/x-www-form-urlencoded' && rawBody.length) {
+        return (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .searchParamsToObject */ .f)(new URLSearchParams(rawBody.toString('utf8')));
+    }
+    return rawBody;
 }
 
 /**
@@ -36913,61 +36932,6 @@ async function init(server) {
 
 /***/ },
 
-/***/ 58312
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   A: () => (/* binding */ Fetch)
-/* harmony export */ });
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(33357);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(74109);
-
-
-async function readResponseData(response) {
-    const contentType = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .getContentType */ .gt)({ contentType: response.headers.get('content-type') });
-    const value = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .decodeContent */ .K)({ value: await response.arrayBuffer(), contentType });
-    if (!/[/+]json$/.test(contentType) || typeof value !== 'string' || !value) return value;
-    try { return JSON.parse(value); }
-    catch { return value; }
-}
-
-/** Fetch with a default timeout and optional parsed HTTP errors; success returns a native Response. */
-async function Fetch(input, init = {}) {
-    const { timeout = 15000, throwHttpErrors = false, signal, ...options } = init;
-    const timeoutSignal = Number.isFinite(timeout) && timeout > 0 ? AbortSignal.timeout(timeout) : undefined;
-    const requestSignal = signal && timeoutSignal
-        ? AbortSignal.any([signal, timeoutSignal])
-        : signal || timeoutSignal;
-
-    let response;
-    try {
-        response = await globalThis.fetch(input, { ...options, ...(requestSignal && { signal: requestSignal }) });
-    } catch (error) {
-        if (timeoutSignal?.aborted && !signal?.aborted) {
-            throw new Error(`HTTP request timed out after ${timeout} ms.`, { cause: error });
-        }
-        throw error;
-    }
-
-    if (!throwHttpErrors || response.ok) return response;
-
-    const data = await readResponseData(response.clone());
-    const detail = typeof data === 'string' ? data.trim() : data?.message;
-    const error = new Error(detail || `HTTP request failed (${response.status} ${response.statusText}).`);
-    error.name = 'FetchError';
-    error.response = {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-        url: response.url,
-        data
-    };
-    throw error;
-}
-
-
-/***/ },
-
 /***/ 50463
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -37371,7 +37335,7 @@ async function getDeployment(fallbackId, existing = {}) {
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(23458);
 /* harmony import */ var _getDeployment_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(50463);
 /* harmony import */ var _manager_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(41995);
-/* harmony import */ var _fetch_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(58312);
+/* harmony import */ var _cocreate_fetch__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(2487);
 /* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(23521);
 /* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(76209);
 /* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(76763);
@@ -37405,6 +37369,12 @@ async function getDeployment(fallbackId, existing = {}) {
 
 
 
+function nativeServers(registry) {
+    return Object.entries(registry || {})
+        .filter(([key, value]) => /^\d+$/.test(key) && value && typeof value.listen === 'function')
+        .map(([key, listener]) => [Number(key), listener]);
+}
+;
 
 
 const optionalBoolean = value => value === undefined
@@ -37427,11 +37397,8 @@ class CoCreateServer {
             this.isDNS = optionalBoolean(process.env.SERVER_IS_DNS);
         if (process.env.SERVER_IS_PROXY !== undefined)
             this.isProxy = optionalBoolean(process.env.SERVER_IS_PROXY);
-        this.fetch = _fetch_js__WEBPACK_IMPORTED_MODULE_7__/* ["default"] */ .A;
+        this.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_7__/* ["default"] */ .A;
         this.responseListeners = new Map();
-
-        // Dynamic route registry (Map key: route path, value: request handler callback)
-        this.routes = new Map();
 
         // The local worker collection also owns its process lifecycle.
         this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"] */ .A(this);
@@ -37460,12 +37427,13 @@ class CoCreateServer {
 
     #closeEdgeListeners() {
         if (!this.isWorker) return Promise.resolve();
-        if (this.tcp) {
-            return this.tcp.close();
-        }
-        const listeners = [this.http, this.https].filter(listener => listener?.listening);
+        this.udp?.cordon?.(true);
+        const listeners = nativeServers(this.tcp || this.http)
+            .map(([, listener]) => listener)
+            .filter(listener => listener.listening);
+        if (!listeners.length) return Promise.resolve();
         for (const listener of listeners) listener.close();
-        if (listeners.length && this.isWorker && !this.isPrimary && process.connected && this.send) {
+        if (!this.tcp && this.isWorker && !this.isPrimary && process.connected && this.send) {
             return this.send({ execute: 'worker.listening', state: false });
         }
         return Promise.resolve();
@@ -37478,6 +37446,7 @@ class CoCreateServer {
     #restoreEdgeListeners() {
         const isCordoned = this.state?.isCordon || this.state?.isCordoned;
         if (!this.isWorker || this.state?.isDraining || isCordoned || this.state?.isShuttingDown) return;
+        this.udp?.restore?.();
         return this.startEdgeListeners().catch(error => {
             console.error(`[@cocreate/${this.tcp ? 'tcp' : 'cluster'}] Failed to restore edge listeners:`, error.message);
         });
@@ -37488,14 +37457,11 @@ class CoCreateServer {
     }
 
     async startEdgeListeners() {
-        if (this.tcp) return this.tcp.listen();
-        const ports = this.config.get('ports') || {};
-        const HTTP_PORT = Number(ports.http ?? 80);
-        const HTTPS_PORT = Number(ports.https ?? 443);
+        const registry = this.tcp || this.http;
         const BIND_IP = process.env.BIND_IP || '0.0.0.0';
-        const listeners = [[this.http, HTTP_PORT], [this.https, HTTPS_PORT]];
-        await Promise.all(listeners.map(([listener, port]) => {
-            if (!listener) throw new Error('HTTP and HTTPS application servers must be initialized before listeners start.');
+        const listeners = nativeServers(registry);
+        if (!listeners.length) throw new Error('No HTTP or TCP server instances have been created.');
+        await Promise.all(listeners.map(([port, listener]) => {
             if (listener.listening) return Promise.resolve();
             return new Promise((resolve, reject) => {
                 const onError = error => {
@@ -37511,10 +37477,10 @@ class CoCreateServer {
                 listener.listen(port, BIND_IP);
             });
         }));
-        if (this.isWorker && !this.isPrimary && process.connected && this.send) {
+        if (!this.tcp && this.isWorker && !this.isPrimary && process.connected && this.send) {
             await this.send({ execute: 'worker.listening', state: true });
         }
-        return { http: this.http, https: this.https };
+        return registry;
     }
 
     async init() {
@@ -37891,7 +37857,7 @@ function sendWorkflowResponse(res, result) {
 }
 
 /**
- * Registers CoCreate's fixed OAuth protocol routes on the server instance.
+ * Initializes CoCreate's fixed OAuth protocol handler.
  * Protocol callbacks normalize HTTP into named workflow envelopes. Workflows
  * set `payload.httpResponse` for the adapter to write to the client.
  * @param {object} server - Initialized CoCreate server context.
@@ -37900,19 +37866,10 @@ function sendWorkflowResponse(res, result) {
  * @environment server
  */
 function init(server) {
-    if (!server?.routes || typeof server.routes.set !== 'function') {
-        throw new TypeError('CoCreate OAuth requires the server route registry.');
-    }
+    if (!server) throw new TypeError('CoCreate OAuth requires a server context.');
     if (!server.workflow || typeof server.workflow.execute !== 'function') {
         throw new TypeError('CoCreate OAuth requires the server workflow service.');
     }
-
-    const routes = new Map();
-    const route = (path, handler) => {
-        // OAuth owns these fixed protocol paths.
-        routes.set(path, handler);
-        server.routes.set(path, handler);
-    };
 
     const metadata = async (req, res) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -38055,14 +38012,7 @@ function init(server) {
 
     const unknownEndpoint = async (_req, res) => sendJson(res, 404, { error: 'not_found' });
 
-    route(WELL_KNOWN_AUTHORIZATION_SERVER, metadata);
-    route(WELL_KNOWN_PROTECTED_RESOURCE, protectedResourceMetadata);
-    route(`${WELL_KNOWN_PROTECTED_RESOURCE}*`, protectedResourceMetadata);
-    for (const [path, name] of workflowRoutes) route(path, workflowHandler(name));
-    route('/oauth/*', unknownEndpoint);
-
-    server.oauth = {
-        routes: [...routes.keys()],
+    const oauth = {
         authenticate,
         isReservedPath(path) {
             return path === WELL_KNOWN_AUTHORIZATION_SERVER ||
@@ -38070,23 +38020,24 @@ function init(server) {
                 path.startsWith(`${WELL_KNOWN_PROTECTED_RESOURCE}/`) ||
                 path.startsWith('/oauth/');
         },
-        handlerFor(path) {
-            const exact = routes.get(path);
-            if (exact) return exact;
-            for (const [routePath, handler] of routes) {
-                if (routePath.endsWith('*') && path.startsWith(routePath.slice(0, -1))) return handler;
+        handleRequest(req, res) {
+            const pathname = (req.url || '/').split('?')[0];
+            if (pathname === WELL_KNOWN_AUTHORIZATION_SERVER) return metadata(req, res);
+            if (pathname === WELL_KNOWN_PROTECTED_RESOURCE ||
+                pathname.startsWith(`${WELL_KNOWN_PROTECTED_RESOURCE}/`)) {
+                return protectedResourceMetadata(req, res);
             }
-            return null;
+            const workflow = workflowRoutes.get(pathname);
+            if (workflow) return workflowHandler(workflow)(req, res);
+            return unknownEndpoint(req, res);
         },
         close() {
-            for (const [path, handler] of routes) {
-                if (server.routes.get(path) === handler) server.routes.delete(path);
-            }
-            if (server.oauth === this) delete server.oauth;
+            if (server.oauth === oauth) delete server.oauth;
         }
     };
 
-    return server.oauth;
+    server.oauth = oauth;
+    return oauth;
 }
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
@@ -39531,8 +39482,14 @@ class SocketMeshOutbound {
 
 
 let server = null;
-let fallbackHttpServer = null;
-let fallbackHttpsServer = null;
+let fallbackServers = new Map();
+
+function closeFallbackServers() {
+    for (const listener of fallbackServers.values()) {
+        if (listener.listening) listener.close();
+    }
+    fallbackServers.clear();
+}
 
 let stateConfig = {
     shutdownTimeoutMs: 15000,
@@ -40231,14 +40188,7 @@ async function triggerGlobalShutdown(reason, completionCallback) {
 function evaluatePrimaryFallback() {
     if (!server?.isPrimary) return;
     if (server.isWorker) {
-        if (fallbackHttpServer) {
-            fallbackHttpServer.close();
-            fallbackHttpServer = null;
-            if (fallbackHttpsServer) {
-                fallbackHttpsServer.close();
-                fallbackHttpsServer = null;
-            }
-        }
+        closeFallbackServers();
         return;
     }
 
@@ -40247,10 +40197,8 @@ function evaluatePrimaryFallback() {
     const isCordoned = Boolean(server.state?.isCordon || server.state?.isCordoned);
 
     if (allWorkersDown || isCordoned) {
-        if (!fallbackHttpServer) {
+        if (!fallbackServers.size) {
             const ports = server.config.get('ports') || {};
-            const HTTP_PORT = Number(ports.http ?? 80);
-            const HTTPS_PORT = Number(ports.https ?? 443);
             const BIND_IP = process.env.BIND_IP || '0.0.0.0';
 
             const handleFallback = (req, res) => {
@@ -40261,25 +40209,24 @@ function evaluatePrimaryFallback() {
                 res.end("Service Unavailable: All workers cordoned or inactive");
             };
             
-            fallbackHttpServer = node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer(handleFallback);
-            fallbackHttpServer.listen(HTTP_PORT, BIND_IP);
-
-            if (server.tls && typeof server.tls.createHttpsOptions === 'function') {
-                const httpsOptions = server.tls.createHttpsOptions(server);
-                fallbackHttpsServer = node_https__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(httpsOptions, handleFallback);
-                fallbackHttpsServer.listen(HTTPS_PORT, BIND_IP);
+            const configured = new Map([
+                [Number(ports.http ?? 80), false],
+                [Number(ports.https ?? 443), true]
+            ]);
+            for (const [port, secure] of configured) {
+                if (secure && (!server.tls || typeof server.tls.createHttpsOptions !== 'function')) continue;
+                const listener = secure
+                    ? node_https__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(server.tls.createHttpsOptions(server), handleFallback)
+                    : node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer(handleFallback);
+                fallbackServers.set(port, listener);
+                listener.listen(port, BIND_IP);
             }
             
             console.log(`[@cocreate/cluster] [PRIMARY] All workers cordoned/down. Primary fallback active (500 mode).`);
         }
     } else {
-        if (fallbackHttpServer) {
-            fallbackHttpServer.close();
-            fallbackHttpServer = null;
-            if (fallbackHttpsServer) {
-                fallbackHttpsServer.close();
-                fallbackHttpsServer = null;
-            }
+        if (fallbackServers.size) {
+            closeFallbackServers();
             console.log(`[@cocreate/cluster] [PRIMARY] Workers active. Deactivating Primary fallback.`);
         }
     }
@@ -48177,18 +48124,17 @@ class Leaves extends Map {
 
 /***/ },
 
-/***/ 72774
+/***/ 93833
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
+__webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   D4: () => (/* binding */ decode),
-/* harmony export */   Y8: () => (/* binding */ decodeMessage),
-/* harmony export */   lF: () => (/* binding */ encode)
+/* harmony export */   DNS: () => (/* binding */ DNS),
+/* harmony export */   decode: () => (/* binding */ decode),
+/* harmony export */   decodeMessage: () => (/* binding */ decodeMessage),
+/* harmony export */   encode: () => (/* binding */ encode)
 /* harmony export */ });
-/* unused harmony export DNS */
-/* harmony import */ var node_dgram__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(37203);
-/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(58299);
-
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(58299);
 
 
 
@@ -48264,7 +48210,7 @@ function characterString(w, value) {
 }
 
 function addressBytes(ip, family) {
-    if (node_net__WEBPACK_IMPORTED_MODULE_1__["default"].isIP(ip) !== family || ip.includes('%')) throw Error('Invalid DNS address');
+    if (node_net__WEBPACK_IMPORTED_MODULE_0__["default"].isIP(ip) !== family || ip.includes('%')) throw Error('Invalid DNS address');
     if (family === 4) return Buffer.from(ip.split('.').map(Number));
     if (ip.includes('.')) {
         const split = ip.lastIndexOf(':') + 1;
@@ -48281,7 +48227,7 @@ function addressBytes(ip, family) {
 }
 
 function addressKey(ip) {
-    const family = node_net__WEBPACK_IMPORTED_MODULE_1__["default"].isIP(ip);
+    const family = node_net__WEBPACK_IMPORTED_MODULE_0__["default"].isIP(ip);
     if (!family) return null;
     return family === 4 ? `4:${ip}` : `6:${addressBytes(ip, 6).toString('hex')}`;
 }
@@ -49733,6 +49679,8 @@ async function DNS(server) {
     async function close() {
         for (const socket of connections) socket.destroy();
         await Promise.all(listeners.splice(0).map(listener => new Promise(done => listener.close(() => done()))));
+        const udp = server.udp?.[Number(config.port)];
+        if (udp && !udp.closed) await new Promise(done => { try { udp.close(done); } catch { done(); } });
     }
 
     function start() {
@@ -49744,9 +49692,9 @@ async function DNS(server) {
                 throw Error('DNS requires a platform organization');
             let port = Number(config.port);
             for (const host of addresses) {
-                const family = node_net__WEBPACK_IMPORTED_MODULE_1__["default"].isIP(host);
+                const family = node_net__WEBPACK_IMPORTED_MODULE_0__["default"].isIP(host);
                 if (!family) throw Error('DNS listening addresses must be IPv4 or IPv6 addresses');
-                const tcp = node_net__WEBPACK_IMPORTED_MODULE_1__["default"].createServer({ allowHalfOpen: true }, connection => {
+                const tcp = node_net__WEBPACK_IMPORTED_MODULE_0__["default"].createServer({ allowHalfOpen: true }, connection => {
                     connections.add(connection);
                     connection.once('close', () => connections.delete(connection));
                     serveTCP(connection, respond).catch(error => {
@@ -49760,23 +49708,30 @@ async function DNS(server) {
                 tcp.on('error', onError);
                 port = tcp.address().port;
 
-                const udp = node_dgram__WEBPACK_IMPORTED_MODULE_0__["default"].createSocket({ type: family === 6 ? 'udp6' : 'udp4', ipv6Only: family === 6 });
-                let pending = 0;
-                let listening = true;
-                udp.once('close', () => { listening = false; });
-                udp.on('message', (packet, client) => {
-                    if (pending >= 256) return;
-                    pending++;
-                    respond(packet, 'udp', client).then(body => {
-                        if (body && listening && !stopping)
-                            udp.send(body, client.port, client.address, error => { if (error) onError(error); });
-                    }).catch(onError).finally(() => { pending--; });
-                });
-                try { await bind(udp, () => udp.bind(port, host)); }
-                catch (error) { udp.close(); throw error; }
-                listeners.push(udp);
-                udp.on('error', onError);
             }
+            if (!server.udp?.createServer) throw Error('DNS requires the CoCreate UDP module');
+            const udpHost = addresses.some(address => node_net__WEBPACK_IMPORTED_MODULE_0__["default"].isIP(address) === 6) ? '::' : addresses[0];
+            const family = node_net__WEBPACK_IMPORTED_MODULE_0__["default"].isIP(udpHost);
+            const registeredUdp = server.udp[port];
+            const udp = registeredUdp || server.udp.createServer(port, { type: family === 6 ? 'udp6' : 'udp4', ipv6Only: family === 6 && udpHost !== '::' });
+            let pending = 0;
+            let listening = true;
+            udp.once('close', () => { listening = false; });
+            udp.on('message', (packet, client) => {
+                if (pending >= 256) return;
+                pending++;
+                respond(packet, 'udp', client).then(body => {
+                    if (body && listening && !stopping)
+                        udp.send(body, client.port, client.address, error => { if (error) onError(error); });
+                }).catch(onError).finally(() => { pending--; });
+            });
+            let alreadyBound = false;
+            try { alreadyBound = udp.address().port !== 0; } catch {}
+            try {
+                if (!alreadyBound) await bind(udp, () => udp.bind(port, { address: udpHost, ipv6Only: family === 6 && udpHost !== '::' }));
+            }
+            catch (error) { try { udp.close(); } catch {} throw error; }
+            udp.on('error', onError);
             return api;
         })().catch(async error => { await close(); throw error; }).finally(() => { starting = undefined; });
         return starting;
@@ -49796,33 +49751,7 @@ async function DNS(server) {
     return api;
 }
 
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (DNS);
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 93833
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   DNS: () => (/* reexport safe */ _dns_js__WEBPACK_IMPORTED_MODULE_0__.Ay),
-/* harmony export */   decode: () => (/* reexport safe */ _dns_js__WEBPACK_IMPORTED_MODULE_0__.D4),
-/* harmony export */   decodeMessage: () => (/* reexport safe */ _dns_js__WEBPACK_IMPORTED_MODULE_0__.Y8),
-/* harmony export */   encode: () => (/* reexport safe */ _dns_js__WEBPACK_IMPORTED_MODULE_0__.lF)
-/* harmony export */ });
-/* harmony import */ var _dns_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(72774);
-
-
-
-
-
-/** Initialize CoCreate DNS with the shared CoCreate server context. */
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init: _dns_js__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay });
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init: DNS });
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "default", 0, __WEBPACK_DEFAULT_EXPORT__
@@ -53914,6 +53843,61 @@ const api = { on, once, off, emit };
 
 /***/ },
 
+/***/ 2487
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   A: () => (/* binding */ Fetch)
+/* harmony export */ });
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(33357);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(74109);
+
+
+async function readResponseData(response) {
+    const contentType = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .getContentType */ .gt)({ contentType: response.headers.get('content-type') });
+    const value = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .decodeContent */ .K)({ value: await response.arrayBuffer(), contentType });
+    if (!/[/+]json$/.test(contentType) || typeof value !== 'string' || !value) return value;
+    try { return JSON.parse(value); }
+    catch { return value; }
+}
+
+/** Fetch with a default timeout and optional parsed HTTP errors; success returns a native Response. */
+async function Fetch(input, init = {}) {
+    const { timeout = 15000, throwHttpErrors = false, signal, ...options } = init;
+    const timeoutSignal = Number.isFinite(timeout) && timeout > 0 ? AbortSignal.timeout(timeout) : undefined;
+    const requestSignal = signal && timeoutSignal
+        ? AbortSignal.any([signal, timeoutSignal])
+        : signal || timeoutSignal;
+
+    let response;
+    try {
+        response = await globalThis.fetch(input, { ...options, ...(requestSignal && { signal: requestSignal }) });
+    } catch (error) {
+        if (timeoutSignal?.aborted && !signal?.aborted) {
+            throw new Error(`HTTP request timed out after ${timeout} ms.`, { cause: error });
+        }
+        throw error;
+    }
+
+    if (!throwHttpErrors || response.ok) return response;
+
+    const data = await readResponseData(response.clone());
+    const detail = typeof data === 'string' ? data.trim() : data?.message;
+    const error = new Error(detail || `HTTP request failed (${response.status} ${response.statusText}).`);
+    error.name = 'FetchError';
+    error.response = {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+        url: response.url,
+        data
+    };
+    throw error;
+}
+
+
+/***/ },
+
 /***/ 51036
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -54118,14 +54102,36 @@ async function createRequestSession(req, organizationId, hostname, userId, clien
  * @private
  * @environment server
  */
-async function send(req, res) {
+async function send(req, res, requestContext = {}) {
     try {
         const activeDb = server ? server.db : null;
 
         // Parse the URL structure internally from the incoming request
         const urlObject = new URL(`http://${req.headers.host || 'localhost'}${req.url}`);
         const hostname = urlObject.hostname;
-        let pathname = urlObject.pathname;
+        let pathname = requestContext.pathname || urlObject.pathname;
+        requestContext = {
+            ...requestContext,
+            pathname,
+            method: requestContext.method || req.method,
+            headers: requestContext.headers || req.headers,
+            query: requestContext.query || Object.fromEntries(urlObject.searchParams),
+            searchParams: requestContext.searchParams || urlObject.searchParams,
+            payload: requestContext.payload ?? req.body ?? req.payload,
+            rawBody: requestContext.rawBody ?? req.rawBody
+        };
+
+        // Protocol handlers are dispatched by File Server so all named paths
+        // enter through the database-backed file request boundary.
+        if (server?.oauth?.isReservedPath(pathname)) {
+            return server.oauth.handleRequest(req, res, requestContext);
+        }
+        if (server?.mcp?.path === pathname && typeof server.mcp.handle === 'function') {
+            return server.mcp.handle(req, res, requestContext);
+        }
+        if (pathname.startsWith('/webhooks/')) {
+            return server?.api?.webhook?.(req, res, requestContext);
+        }
 
         // Resolve the organization through DB
         let organization = null;
@@ -54190,7 +54196,7 @@ async function send(req, res) {
             organizationId,
             db: activeDb,
             session,
-            request: req
+            request: requestContext
         });
 
         if (statusCode === 304) {
@@ -54655,34 +54661,54 @@ const hasDestinationExpression = value => (Array.isArray(value) ? value : [value
     .some(item => typeof item === 'string' && item.includes('$'));
 
 /**
- * Creates HTTP and HTTPS application servers for a CoCreate server context.
+ * Creates port-keyed HTTP and HTTPS application servers for a CoCreate server context.
  * @param {object} server - CoCreate server instance.
- * @returns {Promise<{http: import('node:http').Server, https: import('node:https').Server}>}
+ * @returns {Promise<object>} Port-keyed native HTTP and HTTPS servers with a createServer factory.
  * @public
  * @environment server
  */
 async function init(server) {
     const ports = server.config.get('ports') || {};
-    const HTTPS_PORT = Number(ports.https ?? 443);
-    const httpsOptions = server.tls.createHttpsOptions(server);
-    const https = node_https__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(httpsOptions, (req, res) => handleRequest(server, req, res));
-
-    const http = node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer((req, res) => {
-        const requestUrl = req.url || '/';
-
-        if (requestUrl.startsWith('/.well-known/acme-challenge/')) {
-            return handleRequest(server, req, res);
+    const http = {
+        createServer(port, secure = false) {
+            const serverPort = Number(port);
+            if (!Number.isInteger(serverPort) || serverPort < 0 || serverPort > 65535) {
+                throw new RangeError(`Invalid HTTP server port: ${port}`);
+            }
+            if (http[serverPort]) {
+                if (http[serverPort].secure !== Boolean(secure)) {
+                    throw new Error(`HTTP port ${serverPort} is already registered with a different security mode.`);
+                }
+                return http[serverPort];
+            }
+            const listener = secure
+                ? node_https__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(server.tls.createHttpsOptions(server), (req, res) => handleRequest(server, req, res))
+                : node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer((req, res) => {
+                    const requestUrl = req.url || '/';
+                    if (requestUrl.startsWith('/.well-known/acme-challenge/')) {
+                        return handleRequest(server, req, res);
+                    }
+                    const rawHost = req.headers.host || 'localhost';
+                    const host = rawHost.split(':')[0];
+                    const httpsPort = Number(ports.https ?? 443);
+                    const portSuffix = httpsPort !== 443 ? `:${httpsPort}` : '';
+                    res.writeHead(301, { Location: `https://${host}${portSuffix}${requestUrl}` });
+                    res.end();
+                });
+            listener.port = serverPort;
+            listener.secure = Boolean(secure);
+            http[serverPort] = listener;
+            if (server.http === http) server.socket?.attach();
+            return listener;
         }
+    };
 
-        const rawHost = req.headers.host || 'localhost';
-        const host = rawHost.split(':')[0];
-        const portSuffix = (HTTPS_PORT && String(HTTPS_PORT) !== '443') ? `:${HTTPS_PORT}` : '';
-
-        res.writeHead(301, { Location: `https://${host}${portSuffix}${requestUrl}` });
-        res.end();
-    });
-
-    return { http, https };
+    const configured = [
+        [Number(ports.http ?? 80), false],
+        [Number(ports.https ?? 443), true]
+    ];
+    for (const [port, secure] of configured) http.createServer(port, secure);
+    return http;
 }
 
 /**
@@ -54719,47 +54745,22 @@ async function handleRequest(server, req, res) {
             }
         }
 
-        // OAuth protocol paths are reserved and dispatched before user routes.
-        if (server.oauth?.isReservedPath(reqPath)) {
-            const handler = server.oauth.handlerFor(reqPath);
-            if (!handler) return sendJson(res, 404, { error: 'not_found' });
-            await handler(req, res);
-            if (res.writableEnded || res.headersSent) return;
-        }
-
-        // Match registered exact or wildcard routes first.
-        let handler = server.routes.get(reqPath);
-
-        if (!handler) {
-            for (const [routePath, routeHandler] of server.routes.entries()) {
-                if (routePath === '*' || (routePath.endsWith('*') && reqPath.startsWith(routePath.slice(0, -1)))) {
-                    handler = routeHandler;
-                    break;
-                }
-            }
-        }
-
-        if (typeof handler === 'function') {
-            await handler(req, res);
-            if (res.writableEnded || res.headersSent) return;
-        }
-
-        // Webhooks keep their dedicated request contract.
-        if (reqPath.startsWith('/webhooks/')) {
-            return server.api.webhook(req, res);
-        }
-
-        if (req.method === 'POST') {
+        if (reqPath === '/' && req.method === 'POST') {
             return handleTransport(server, req, res);
         }
 
-        if (['PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-            return sendJson(res, 405, {
-                error: 'Use POST with a CoCreate payload object containing an execute operation, such as db.object.read. GET and HEAD requests are handled as files.'
-            }, { Allow: 'GET, HEAD, POST' });
-        }
-
-        return server.files.send(req, res);
+        const url = new URL(rawUrl, `https://${req.headers.host || 'localhost'}`);
+        const rawBody = req.rawBody ?? (req.method === 'GET' || req.method === 'HEAD' ? undefined : await readRequestBody(req));
+        if (rawBody !== undefined) req.rawBody = rawBody;
+        return server.files.send(req, res, {
+            pathname: reqPath,
+            method: req.method,
+            headers: req.headers,
+            query: Object.fromEntries(url.searchParams),
+            searchParams: url.searchParams,
+            payload: req.body ?? req.payload,
+            rawBody
+        });
     } catch (error) {
         console.error('[@cocreate/http] Edge request routing error:', error);
         if (!res.headersSent) {
@@ -54767,6 +54768,12 @@ async function handleRequest(server, req, res) {
         }
         res.end('Internal Error: Request routing failed');
     }
+}
+
+async function readRequestBody(req) {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.from(chunk));
+    return Buffer.concat(chunks);
 }
 
 async function handleTransport(server, req, res) {
@@ -54839,21 +54846,25 @@ async function handleTransport(server, req, res) {
             return sendJson(res, 409, { error: 'A request with this UUID is already being handled.' });
         }
 
-        server.responseListeners.set(request.uuid, response => {
-            const failed = response?.success === false || hasErrors(response?.error);
-            sendJson(res, failed ? 400 : 200, response);
-        });
-        responseUuid = request.uuid;
-        res.once('close', () => server.responseListeners.delete(request.uuid));
-
         try {
+            const response = new Promise(resolve => {
+                server.responseListeners.set(request.uuid, result => {
+                    const failed = result?.success === false || hasErrors(result?.error);
+                    sendJson(res, failed ? 400 : 200, result);
+                    resolve(result);
+                });
+            });
+            responseUuid = request.uuid;
+            res.once('close', () => server.responseListeners.delete(request.uuid));
+
             const dispatch = await dispatchPayload(server, request);
             if (!dispatch.emitted && server.responseListeners.has(request.uuid)) {
-                const response = dispatch.result && typeof dispatch.result === 'object'
-                    ? { ...dispatch.result, uuid: request.uuid }
-                    : request;
-                await server.send(response);
+                const result = dispatch.result && typeof dispatch.result === 'object'
+                    ? { ...request, ...dispatch.result, uuid: request.uuid }
+                    : { ...request, ...(dispatch.result === undefined ? {} : { result: dispatch.result }) };
+                await server.send(result);
             }
+            await response;
         } catch (error) {
             if (server.responseListeners.has(request.uuid)) {
                 await server.send({ ...request, success: false, error: error.message });
@@ -54882,16 +54893,25 @@ function getCookieToken(cookieHeader = '') {
 
 async function dispatchPayload(server, payload) {
     const moduleName = payload.execute.split('.')[0];
-
-    if (moduleName === 'api') return { result: await server.api.send(payload), emitted: false };
-    if (moduleName === 'db') {
-        return { result: await server.db.execute(payload), emitted: false };
+    if (payload.execute === 'crdt' || payload.execute === 'cursor') {
+        await server.send(payload);
+        return { result: undefined, emitted: false };
     }
-    if (moduleName === 'workflow') {
-        return { result: await server.workflow.execute(payload), emitted: false };
+    const module = server[moduleName];
+    if (typeof module?.execute === 'function') {
+        const result = moduleName === 'agent'
+            ? await module.execute(payload)
+            : await module.execute(payload, { send: false });
+        return { result, emitted: false };
+    }
+    if (typeof module?.send === 'function') {
+        return { result: await module.send(payload), emitted: false };
+    }
+    if (typeof module === 'function') {
+        return { result: await module(payload, {}), emitted: false };
     }
 
-    if (!server.emit(payload.execute, payload)) {
+    if (typeof server.emit !== 'function' || !server.emit(payload.execute, payload)) {
         throw Object.assign(new Error(`No handler is registered for '${payload.execute}'.`), { code: 'HTTP_HANDLER_NOT_FOUND' });
     }
     return { emitted: true };
@@ -65254,16 +65274,13 @@ function authenticationRequired(id, metadata, description = 'A valid OAuth acces
 
 /** Attach the MCP protocol adapter to an initialized CoCreate server. */
 function init(server, options = {}) {
-    if (!server?.routes || typeof server.routes.set !== 'function')
-        throw new TypeError('An initialized CoCreate server with a route registry is required.');
+    if (!server || server.mcp)
+        throw new TypeError('An initialized CoCreate server without an MCP handler is required.');
     if (typeof server.agent?.execute !== 'function' ||
         typeof server.agent?.tools?.read !== 'function')
         throw new TypeError('CoCreate Agent must be initialized before MCP.');
 
     const path = options.path || DEFAULT_PATH;
-    if (server.routes.has(path))
-        throw new Error(`CoCreate route is already registered: ${path}`);
-
     const allowedOrigins = new Set(options.allowedOrigins || []);
 
     async function toolsForContext(context) {
@@ -65272,7 +65289,7 @@ function init(server, options = {}) {
         return response.data || [];
     }
 
-    const route = async (req, res) => {
+    const handle = async (req, res) => {
         const origin = req.headers.origin;
         if (origin && !allowedOrigins.has(origin))
             return sendJson(res, 403, { error: 'Origin is not allowed.' });
@@ -65461,9 +65478,9 @@ function init(server, options = {}) {
         }
     };
 
-    server.routes.set(path, route);
-
-    return {
+    const mcp = {
+        path,
+        handle,
         tools: {
             list: async context => (await toolsForContext(context || {
                 organizationId: server.organizationId,
@@ -65471,10 +65488,11 @@ function init(server, options = {}) {
             })).map(mcpTool).sort((a, b) => a.name.localeCompare(b.name))
         },
         close() {
-            if (server.routes.get(path) === route)
-                server.routes.delete(path);
+            if (server.mcp === mcp) delete server.mcp;
         }
     };
+    server.mcp = mcp;
+    return mcp;
 }
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
@@ -70475,8 +70493,7 @@ class SocketServer {
 
         this.upgradeWss = this._upgradeWss.bind(this);
         this.upgradeWs = this._upgradeWs.bind(this);
-        this.attachedHttp = null;
-        this.attachedHttps = null;
+        this.attachedServers = new Map();
         if (!deferAttach) this.attach();
 
         // Hook up process-level events to allow other modules (Telemetry, CoCreateServer) to invoke evictions
@@ -70520,17 +70537,18 @@ class SocketServer {
 
     close() {
         clearInterval(this.heartbeatInterval);
+        for (const [listener, handler] of this.attachedServers) listener.off('upgrade', handler);
+        this.attachedServers.clear();
         this.wss.close();
     }
 
     attach() {
-        if (this.server.https && this.attachedHttps !== this.server.https) {
-            this.server.https.on("upgrade", this.upgradeWss);
-            this.attachedHttps = this.server.https;
-        }
-        if (this.server.http && this.attachedHttp !== this.server.http) {
-            this.server.http.on("upgrade", this.upgradeWs);
-            this.attachedHttp = this.server.http;
+        for (const [port, listener] of Object.entries(this.server.http || {})) {
+            if (!/^\d+$/.test(port) || typeof listener?.on !== 'function') continue;
+            if (this.attachedServers.has(listener)) continue;
+            const handler = listener.secure ? this.upgradeWss : this.upgradeWs;
+            listener.on('upgrade', handler);
+            this.attachedServers.set(listener, handler);
         }
         return this;
     }
@@ -71859,12 +71877,12 @@ async function resolveOrganizationForHost(server, host) {
 }
 
 /** Resolve organization context only for locally accepted affinity connections. */
-async function inspectOrganizationAffinity(server, socket, config = server.tcp) {
+async function inspectOrganizationAffinity(server, socket, config = server.tcp, tcp = server.tcp) {
     if ((server.isProxy !== false && server.state?.isProxy) || config?.affinity !== 'organization') return null;
     const host = await readClientHelloServerName(socket);
     if (!host) return null;
     const organization = await resolveOrganizationForHost(server, host);
-    if (organization) server.tcp.organizationBySocket.set(socket, organization);
+    if (organization) tcp?.organizationBySocket?.set(socket, organization);
     return organization;
 }
 
@@ -71948,7 +71966,7 @@ function forwardConnection(server, client, port, peers) {
     tryNextPeer();
 }
 
-function createListener(server, port, isHttps) {
+function createListener(server, tcp, port, secure) {
     return node_net__WEBPACK_IMPORTED_MODULE_2__["default"].createServer(socket => {
         socket.pause();
         const onError = () => {};
@@ -71958,7 +71976,7 @@ function createListener(server, port, isHttps) {
 
         void (async () => {
             try {
-                const config = await resolveTcpConfig(server, server.tcp.config);
+                const config = await resolveTcpConfig(server, tcp.config);
                 if (!isAvailable()) return;
 
                 if (server.isProxy !== false && server.state?.isProxy) {
@@ -71969,12 +71987,12 @@ function createListener(server, port, isHttps) {
                     return;
                 }
 
-                if (isHttps && config.affinity === 'organization') {
-                    await inspectOrganizationAffinity(server, socket, config);
+                if (secure && config.affinity === 'organization') {
+                    await inspectOrganizationAffinity(server, socket, config, tcp);
                     if (!isAvailable()) return;
                 }
                 release();
-                const application = isHttps ? server.https : server.http;
+                const application = server.http?.[port];
                 if (!application) {
                     socket.destroy();
                     return;
@@ -71990,81 +72008,63 @@ function createListener(server, port, isHttps) {
     });
 }
 
-/** Creates public TCP listeners and routes accepted sockets locally or to peers. */
+/** Creates port-keyed public TCP listeners and routes accepted sockets locally or to peers. */
 async function init(server) {
     if (!server) throw new TypeError('TCP.init requires a server instance.');
 
     const ports = server.config.get('ports') || {};
-    const HTTP_PORT = Number(ports.http ?? 80);
-    const HTTPS_PORT = Number(ports.https ?? 443);
     const staticConfig = server.config.get('tcp') || {};
-    server.tcp = {
+    const tcp = {
         config: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(staticConfig, { ...DEFAULT_TCP_CONFIG }),
         affinity: staticConfig.affinity ?? null,
         organizationBySocket: new WeakMap(),
-        http: null,
-        https: null,
-        listen,
-        close
+        createServer(port, secure = Number(port) === Number(ports.https ?? 443)) {
+            const serverPort = Number(port);
+            if (!Number.isInteger(serverPort) || serverPort < 0 || serverPort > 65535) {
+                throw new RangeError(`Invalid TCP server port: ${port}`);
+            }
+            if (tcp[serverPort]) {
+                if (tcp[serverPort].secure !== Boolean(secure)) {
+                    throw new Error(`TCP port ${serverPort} is already registered with a different security mode.`);
+                }
+                return tcp[serverPort];
+            }
+            const listener = createListener(server, tcp, serverPort, Boolean(secure));
+            listener.port = serverPort;
+            listener.secure = Boolean(secure);
+            tcp[serverPort] = listener;
+            listener.on('listening', reportReadiness);
+            listener.on('close', reportReadiness);
+            listener.on('error', error => console.error(`[@cocreate/tcp] Listener on ${serverPort} failed:`, error.message));
+            return listener;
+        }
     };
-    server.tcp.http = createListener(server, HTTP_PORT, false);
-    server.tcp.https = createListener(server, HTTPS_PORT, true);
 
     const reportReadiness = () => {
-        const listening = server.tcp.http.listening && server.tcp.https.listening;
-        if (listening === server.tcp.reportedListening) return;
+        const listeners = getNativeServers(tcp);
+        if (!listeners.length) return;
+        const listening = listeners.every(listener => listener.listening);
+        if (listening === tcp.reportedListening) return;
         // The first listener can open before the second during worker startup.
-        if (!listening && server.tcp.reportedListening === undefined) return;
-        server.tcp.reportedListening = listening;
+        if (!listening && tcp.reportedListening === undefined) return;
+        tcp.reportedListening = listening;
         if (process.connected && server.send) {
             Promise.resolve(server.send({ execute: 'worker.listening', state: listening }))
                 .catch(error => console.error('[@cocreate/tcp] Failed to report worker listener state:', error.message));
         }
     };
-    server.tcp.http.on('listening', reportReadiness);
-    server.tcp.https.on('listening', reportReadiness);
-    server.tcp.http.on('close', reportReadiness);
-    server.tcp.https.on('close', reportReadiness);
-    server.tcp.http.on('error', error => console.error('[@cocreate/tcp] HTTP TCP listener error:', error.message));
-    server.tcp.https.on('error', error => console.error('[@cocreate/tcp] HTTPS TCP listener error:', error.message));
+    const configured = new Map([
+        [Number(ports.http ?? 80), false],
+        [Number(ports.https ?? 443), true]
+    ]);
+    for (const [port, secure] of configured) tcp.createServer(port, secure);
+    return tcp;
+}
 
-    let listenPromise = null;
-    // Defer binding until the local application servers exist.
-    if (server.http && server.https && !server.state?.isCordon && !server.state?.isDraining && !server.state?.isShuttingDown) {
-        await listen();
-    }
-    return server.tcp;
-
-    function listen() {
-        if (!server.http || !server.https) {
-            return Promise.reject(new Error('TCP listeners require initialized HTTP and HTTPS application servers.'));
-        }
-        if (listenPromise) return listenPromise;
-        const listeners = [server.tcp.http, server.tcp.https];
-        listenPromise = Promise.all(listeners.map(listener => {
-            if (listener.listening) return Promise.resolve();
-            return new Promise((resolve, reject) => {
-                const onError = error => {
-                    listener.off('listening', onListening);
-                    reject(error);
-                };
-                const onListening = () => {
-                    listener.off('error', onError);
-                    resolve();
-                };
-                listener.once('error', onError);
-                listener.once('listening', onListening);
-                listener.listen(listener === server.tcp.http ? HTTP_PORT : HTTPS_PORT, BIND_IP);
-            });
-        })).then(() => server.tcp).finally(() => { listenPromise = null; });
-        return listenPromise;
-    }
-
-    function close() {
-        for (const listener of [server.tcp.http, server.tcp.https]) {
-            if (listener?.listening) listener.close();
-        }
-    }
+function getNativeServers(registry) {
+    return Object.entries(registry || {})
+        .filter(([key, value]) => /^\d+$/.test(key) && value && typeof value.listen === 'function')
+        .map(([, value]) => value);
 }
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
@@ -81083,7 +81083,13 @@ try {
     }
 
     if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.isWorker) {
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.udp = await (await Promise.resolve().then(function webpackMissingModule() { const e = new Error("Cannot find module '@cocreate/udp'"); e.code = 'MODULE_NOT_FOUND'; throw e; })).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.dns = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(93833)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.cron = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(58076)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.telemetry = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(14989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.usage = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(23989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tls = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(66931)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.http = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(42360)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.config.get('tcp.enabled') !== false) {
             try {
                 const TCP = (await Promise.resolve(/* import() */).then(() => (__webpack_require__(43661)))).default;
@@ -81092,13 +81098,6 @@ try {
                 if (error.code !== 'ERR_MODULE_NOT_FOUND' || !error.message.includes("'@cocreate/tcp'")) throw error;
             }
         }
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.cron = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(58076)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.telemetry = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(14989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.usage = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(23989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tls = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(66931)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        const { http, https } = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(42360)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.http = http;
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.https = https;
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.files = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(49264)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket = new (await Promise.resolve(/* import() */).then(() => (__webpack_require__(17177)))).SocketServer(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay, undefined, { deferAttach: true });
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.notification = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(72675)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);

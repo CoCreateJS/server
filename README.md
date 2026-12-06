@@ -251,7 +251,6 @@ if (server.isPrimary) {
 
 if (server.isWorker) {
   await import('@cocreate/users');
-  await import('@cocreate/organizations');
 }
 ```
 
@@ -1155,7 +1154,6 @@ CoCreateServer is designed to be extended through JavaScript modules.
 
 ```javascript
 await import('@cocreate/users');
-await import('@cocreate/organizations');
 await import('@cocreate/notification');
 ```
 

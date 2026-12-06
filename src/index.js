@@ -33,7 +33,7 @@ import worker from '@cocreate/worker';
 try {
     server.config = await config.init(server);
 
-    const { serverId, host, organizationId, isDNS, isProxy } = await server.config.prompt({
+    const { serverId, host, organizationId } = await server.config.prompt({
         organizationId: '',
         host: '',
         serverId: '',
@@ -44,13 +44,6 @@ try {
     server.id = serverId || uuid();
     server.host = host || null;
     server.organizationId = organizationId || null;
-    const configuredDNS = isDNS ?? server.config.get('isDNS');
-    const configuredProxy = isProxy ?? server.config.get('isProxy');
-    if (configuredDNS !== undefined && configuredDNS !== null)
-        server.isDNS = configuredDNS === true || configuredDNS === 'true';
-    if (configuredProxy !== undefined && configuredProxy !== null)
-        server.isProxy = configuredProxy === true || configuredProxy === 'true';
-
     // Resolve both process responsibilities before initializing modules.
     server.workers.configureWorkers(server.config.get('workers'));
 
@@ -72,23 +65,18 @@ try {
 
     if (server.isWorker) {
         server.udp = await (await import('@cocreate/udp')).default.init(server);
-        if (server.config.get('tcp.enabled') !== false) {
-            try {
-                server.tcp = await (await import('@cocreate/tcp')).default.init(server);
-            } catch (error) {
-                if (error.code !== 'ERR_MODULE_NOT_FOUND' || !error.message.includes("'@cocreate/tcp'")) throw error;
-            }
-        }
+        server.tcp = await (await import('@cocreate/tcp')).default.init(server);
         server.dns = await (await import('@cocreate/dns')).default.init(server);
-        server.cron = await (await import('@cocreate/cron')).default.init(server);
-        server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
-        server.usage = await (await import('@cocreate/usage')).default.init(server);
         server.tls = await (await import('@cocreate/tls')).default.init(server);
+        server.quic = await (await import('@cocreate/quic')).default.init(server);
         server.http = await (await import('@cocreate/http')).default.init(server);
         server.files = await (await import('@cocreate/file/server')).default.init(server);
         server.socket = new (await import('@cocreate/socket')).SocketServer(server, undefined, { deferAttach: true });
+        server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
+        server.usage = await (await import('@cocreate/usage')).default.init(server);
         server.notification = await (await import('@cocreate/notification')).default.init(server);
         server.agent = await (await import('@cocreate/agent')).default.init(server);
+        server.cron = await (await import('@cocreate/cron')).default.init(server);
         server.mcp = await (await import('@cocreate/mcp')).default.init(server);
         await (await import('@cocreate/users')).init(server);
     }

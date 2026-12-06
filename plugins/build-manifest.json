@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "builtAt": "2026-12-03T02:30:28.772Z",
+  "builtAt": "2026-12-06T03:18:00.866Z",
   "node": "v24.18.0",
   "platform": "linux",
   "arch": "x64",
@@ -8,7 +8,7 @@
     "ai": {
       "package": "@cocreate/ai",
       "version": "1.1.0",
-      "commit": "5c1730837283d2f1d40b328c508f8455fecfc7a0",
+      "commit": "85fdf9973d37f2d1f305c3665fc3fc2770d58fc0",
       "sourceDirty": true,
       "files": {
         "bootstrap.js": {
@@ -24,16 +24,16 @@
           "sha256": "5ffc36e7c41adebc28791d8edf4934f90656a0f25e62006bd0d71039ae42f9a2"
         },
         "index.js": {
-          "bytes": 11154,
-          "sha256": "865ce7af77dd5ddbc0e8e6e110771714fbdee5fa4e10c0f357d7fbcca944016f"
+          "bytes": 12331,
+          "sha256": "0afa3785fbf620fe04715f6f233f87b77ff684b6cba0097b5328630b97c174a1"
         },
         "package.json": {
           "bytes": 42,
           "sha256": "609158e6c5fbc237939fa3ddf7faab80ab690bdc0c8d584414a885130103c4e8"
         },
         "runtime.js": {
-          "bytes": 644176,
-          "sha256": "e6fd393311052a400dba303f3ca297a86a0b276fbd2304c1f86f87a706494a82"
+          "bytes": 646999,
+          "sha256": "6f7535f59ecb330d16af91c348fbfac9f0b6c421b1e5dfc697bb99cacece5546"
         }
       }
     }
