@@ -224,12 +224,5 @@ export default {
             path: "../modules/cli",
             repo: "github.com/cocreatejs/cli.git"
         }
-    },
-    plugins: {
-        ai: {
-            import: "@cocreate/ai",
-            path: "../plugins/server-ai",
-            repo: "github.com/frankpagan/server-ai.git"
-        }
     }
 };
