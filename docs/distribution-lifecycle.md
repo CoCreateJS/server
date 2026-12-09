@@ -8,6 +8,8 @@ Compile and bundle the Server runtime from the development source with `yarn bui
 
 A source or dependency change requires a new development build. Test and production do not install dependencies, run Webpack, invoke the package scripts, or generate tar archives.
 
+The local `release:dev` helper may publish a dated development snapshot for inspection. It does not update `dev-latest`; that promotable channel has one writer, the `dev-bundle` workflow.
+
 ## Promotion
 
 - `test` downloads the archives and manifest from `dev-latest`, checks their checksums and source ancestry, and copies those archive bytes to `test-latest`.
