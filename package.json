@@ -43,7 +43,6 @@
   "type": "module",
   "main": "./src/index.js",
   "scripts": {
-    "build:ai": "node scripts/build-plugins.js ai",
     "build:plugins": "node scripts/build-plugins.js",
     "verify:plugins": "node scripts/verify-plugins.js",
     "build": "webpack --config webpack.config.js",
@@ -59,7 +58,6 @@
   },
   "dependencies": {
     "@cocreate/agent": "^1.0.0",
-    "@cocreate/ai": "^1.0.0",
     "@cocreate/api": "^2.1.3",
     "@cocreate/authenticate": "^3.0.0",
     "@cocreate/authorize": "^2.1.2",
