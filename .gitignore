@@ -12,6 +12,7 @@
 !/scripts/build-node-dev.sh
 !/scripts/release-node-dev.sh
 !/scripts/package-node-archive.sh
+!/scripts/package-no-node-archive.sh
 node_modules/
 jspm_packages/
 .pnp/

@@ -49,6 +49,7 @@
     "verify:node": "node scripts/verify-node.js",
     "verify:node:artifact": "node scripts/verify-node-artifact.js",
     "package:node": "yarn build && yarn verify:node && bash scripts/package-node-archive.sh",
+    "package:no-node": "bash scripts/package-no-node-archive.sh",
     "build:local": "yarn package:node",
     "build:dev": "bash scripts/build-node-dev.sh",
     "release:dev": "bash scripts/release-node-dev.sh",
