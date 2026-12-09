@@ -37,6 +37,9 @@
     "url": "https://github.com/CoCreateJS/server/issues"
   },
   "homepage": "https://CoCreateJS.com/docs/server",
+  "engines": {
+    "node": ">=26.15.0"
+  },
   "type": "module",
   "main": "./src/index.js",
   "scripts": {

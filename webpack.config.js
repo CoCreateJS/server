@@ -26,7 +26,7 @@ class RuntimeAssetsPlugin {
 
 export default {
     mode: "production",
-    target: "node18",
+    target: "node26",
     entry: "./src/index.js",
     experiments: {
         outputModule: true
