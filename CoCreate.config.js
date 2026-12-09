@@ -209,7 +209,7 @@ export default {
             repo: "github.com/CoCreateJS/workflow.git"
         },
         worker: {
-            path: "./modules/worker",
+            path: "../modules/worker",
             repo: "https://github.com/CoCreateJS/worker.git"
         },
         utils: {
