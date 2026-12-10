@@ -1,6 +1,6 @@
 {
   "name": "@cocreate/server",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "A composable, declarative, data-driven and AI-native distributed JavaScript runtime for building, deploying and operating real-time, collaborative and agentic applications. Unifies databases, networking, security, workflows, distributed computing, autoscaling and multi-cloud infrastructure orchestration.",
   "keywords": [
     "cocreatejs",

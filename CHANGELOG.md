@@ -1,3 +1,60 @@
+# [3.0.0](https://github.com/CoCreateJS/server/compare/v2.0.0...v3.0.0) (2026-12-10)
+
+* feat!: use camelCase identity fields ([5d908aa](https://github.com/CoCreateJS/server/commit/5d908aa68adadaea46a98b97db18d04bac52e1c8))
+
+### Bug Fixes
+
+* align CRUD methods with DB namespace ([62f7294](https://github.com/CoCreateJS/server/commit/62f7294e6519d48840b4ed2df8ee919c365afe21))
+* align polyrepo clones with configured paths ([73079e7](https://github.com/CoCreateJS/server/commit/73079e7e70e981fe131d9f43a4aad4e5694a90d0))
+* bootstrap server with low-port capability ([d1dcb0e](https://github.com/CoCreateJS/server/commit/d1dcb0e0140e95b6864b632a5147b87cedb0fcd0))
+* build server bundles from published packages ([8a23408](https://github.com/CoCreateJS/server/commit/8a23408b988f2a9441d13e1c942d6d3bd4a0e0b2))
+* bump CoCreate dependency versions ([fdc0a77](https://github.com/CoCreateJS/server/commit/fdc0a77b461d741a90393d174faeb0207972a034))
+* complete unified socket package migration ([4f8aa3d](https://github.com/CoCreateJS/server/commit/4f8aa3d9006858eae9ed0fc4bba9ca268afea617))
+* consolidate CRUD client and server packages ([06a1f94](https://github.com/CoCreateJS/server/commit/06a1f942ae16ed375c5cd4c34b1dcf18c621968f))
+* correct crud-server clone URL ([1ecafd9](https://github.com/CoCreateJS/server/commit/1ecafd90a85b27cb60b52f67536ae2c5a4fd305d))
+* enforce platform-only access in bundled AI runtime ([1773777](https://github.com/CoCreateJS/server/commit/17737776aea1c3e0e084aa28c287986a88780309))
+* expose socket send on server runtime ([fb98ffb](https://github.com/CoCreateJS/server/commit/fb98ffb00b210783e43fa95b02751c3aa49088ce))
+* fetch history for Dev artifact verification ([82080ef](https://github.com/CoCreateJS/server/commit/82080efea4e97f539dbc655cd19fcfa258cb73bf))
+* package locally built Server distribution on dev ([5009601](https://github.com/CoCreateJS/server/commit/50096017e32f0137918ee08638650e0f35228ec4))
+* rebuild committed Server runtime for dependency updates ([78ee419](https://github.com/CoCreateJS/server/commit/78ee4190b32af377b56385f77576acaee3dcf8aa))
+* refresh server runtime distributions ([9d6e7b5](https://github.com/CoCreateJS/server/commit/9d6e7b580bc93de89235c19cf0c2c05e19e8924f))
+* **release:** reserve dev-latest for the bundle workflow ([c6c7361](https://github.com/CoCreateJS/server/commit/c6c7361ebce6f9cda63f0e00532038985f9033d7))
+* **server:** resolve worker module for build verification ([92d0aa3](https://github.com/CoCreateJS/server/commit/92d0aa36eeaef76279396f96b3e696becb38ba6b))
+* **server:** store global config in .cocreate ([328a7f5](https://github.com/CoCreateJS/server/commit/328a7f59934cee4039b51e3f5b8c2e09ad6fe612))
+* **server:** update worker initialization ([99123cc](https://github.com/CoCreateJS/server/commit/99123cc2ea9c6821da6089635922f9082395f6b2))
+* standardize execute database payloads ([8b906e3](https://github.com/CoCreateJS/server/commit/8b906e364227dc9178d97bb123d5c32b8a6863ec))
+* update dependencies and release automation ([e09b422](https://github.com/CoCreateJS/server/commit/e09b422ade16c92d0cd8d8294596a41b7bc9d0e1))
+* update description in package.json for clarity ([f88c676](https://github.com/CoCreateJS/server/commit/f88c676459664d7e63e18f4d2d887228693800e8))
+* update runtime startup and Linux archive packaging ([7e40d98](https://github.com/CoCreateJS/server/commit/7e40d983317beccdcd0f79f258de2ce099049966))
+* update server persistence and runtime configuration ([c76c640](https://github.com/CoCreateJS/server/commit/c76c640b23e9161a9c8f2b96dc0f94d8f2b2adc0))
+* upgrade CoCreate dependencies to v2 ([188e313](https://github.com/CoCreateJS/server/commit/188e313d3ebcfd7e972dff73387eb19e1ffe9029))
+* use unified server send in AI runtime ([611fedc](https://github.com/CoCreateJS/server/commit/611fedc5d8045eeebc168d4bf4cb7fd2da87f8ef))
+
+### Features
+
+* bind socket communication on primary ([f5cdad9](https://github.com/CoCreateJS/server/commit/f5cdad9105addf836a3058c3019dca1af8a5df1d))
+* configure Agent and MCP in Server ([247d2a8](https://github.com/CoCreateJS/server/commit/247d2a89c74ed825e8951e9b3076fd81c201c292))
+* initialize Agent before MCP ([d6cd78e](https://github.com/CoCreateJS/server/commit/d6cd78edfd84fff3fde46b36703b7228f7a86e1d))
+* initialize DNS workers ([7d6a13d](https://github.com/CoCreateJS/server/commit/7d6a13da9dbdb3054a1bd7babb69796ece2c355b))
+* initialize HTTP and optional TCP in workers ([5995cb5](https://github.com/CoCreateJS/server/commit/5995cb54762b45a5a059c8c7240c55f2e7e09043))
+* initialize standalone TCP module on workers ([7d195a6](https://github.com/CoCreateJS/server/commit/7d195a6ea6a0824ed827c9bac2b2de19a91a9c89))
+* publish Linux x86_64 and ARM64 bundles ([f868d72](https://github.com/CoCreateJS/server/commit/f868d72c1ed8181449b3ce8b43b75299667a3074))
+* **server:** configure standalone Fetch module ([870dcef](https://github.com/CoCreateJS/server/commit/870dcef37ca6740c88e9209717ac14ebb72b87cf))
+* **server:** coordinate listeners and managed endpoints ([14216ee](https://github.com/CoCreateJS/server/commit/14216ee287a8d2eef344a512962498844443a6d9))
+* **server:** enable socket defer and worker proxy ([92ef073](https://github.com/CoCreateJS/server/commit/92ef073e770b92abc7f33bdc1d8cb204a5b35c59))
+* **server:** initialize mesh TLS identity ([2bd5565](https://github.com/CoCreateJS/server/commit/2bd5565f1be5229058f860c45496dd6443672bd3))
+* **server:** initialize notification processing in workers ([1f12883](https://github.com/CoCreateJS/server/commit/1f1288382c407a73306e408cc9d0dd946f7e9cdf))
+* **server:** initialize UDP before DNS ([059a325](https://github.com/CoCreateJS/server/commit/059a3252eeb41090da11bd34aa1377b7a2a39614))
+* **server:** register SMTP and update Node runtime ([eedc961](https://github.com/CoCreateJS/server/commit/eedc961fb91bd9a06761209ec077ad3b654f3be2))
+* **server:** register SMTP transport ([672ed9f](https://github.com/CoCreateJS/server/commit/672ed9fb005919403376a6fe0f7445c5a0e0b172))
+* **server:** verify bundle promotion and enable worker DNS ([9141197](https://github.com/CoCreateJS/server/commit/9141197c1d16fe1b9d735c25cad622b3269b8c61))
+* unify authentication session contract ([9f746f1](https://github.com/CoCreateJS/server/commit/9f746f1991c32b2e9994cf7ef1fc2d664a11b87f))
+* wire AST into server startup ([9bc6d0b](https://github.com/CoCreateJS/server/commit/9bc6d0b9d9a53a77263cbd74cb3e7441a9e989f9))
+
+### BREAKING CHANGES
+
+* Replace organization_id and user_id contracts with organizationId and userId.
+
 # [2.0.0](https://github.com/CoCreateJS/CoCreate-server/compare/v1.6.0...v2.0.0) (2026-11-02)
 
 
