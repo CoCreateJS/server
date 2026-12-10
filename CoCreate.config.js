@@ -198,6 +198,11 @@ export default {
             path: "../modules/notification",
             repo: "github.com/cocreatejs/notification.git"
         },
+        smtp: {
+            import: "@cocreate/smtp",
+            path: "../modules/smtp",
+            repo: "github.com/CoCreateJS/smtp.git"
+        },
         users: {
             import: "@cocreate/users",
             path: "../modules/users",

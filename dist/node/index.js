@@ -15,8 +15,10 @@ import * as __WEBPACK_EXTERNAL_MODULE_node_os_e12349cb__ from "node:os";
 import * as __WEBPACK_EXTERNAL_MODULE_node_path_02319fef__ from "node:path";
 import * as __WEBPACK_EXTERNAL_MODULE_node_process_8d178d73__ from "node:process";
 import * as __WEBPACK_EXTERNAL_MODULE_node_readline_153c82ca__ from "node:readline";
+import * as __WEBPACK_EXTERNAL_MODULE_node_sqlite_efe1107b__ from "node:sqlite";
 import * as __WEBPACK_EXTERNAL_MODULE_node_stream_62980834__ from "node:stream";
 import * as __WEBPACK_EXTERNAL_MODULE_node_stream_promises_ac36a5c9__ from "node:stream/promises";
+import * as __WEBPACK_EXTERNAL_MODULE_node_timers_promises_eb16eb97__ from "node:timers/promises";
 import * as __WEBPACK_EXTERNAL_MODULE_node_tls_c49a8b7e__ from "node:tls";
 import * as __WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__ from "node:url";
 import * as __WEBPACK_EXTERNAL_MODULE_node_util_1f093676__ from "node:util";
@@ -79,7 +81,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["X509Certificate"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.X509Certificate), ["constants"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.constants), ["createCipheriv"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createCipheriv), ["createDecipheriv"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createDecipheriv), ["createECDH"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createECDH), ["createHash"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createHash), ["createHmac"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createHmac), ["createPrivateKey"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createPrivateKey), ["createPublicKey"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createPublicKey), ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__["default"]), ["randomBytes"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.randomBytes), ["randomUUID"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.randomUUID), ["timingSafeEqual"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.timingSafeEqual), ["verify"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.verify), ["webcrypto"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.webcrypto) });
+module.exports = x({ ["X509Certificate"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.X509Certificate), ["constants"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.constants), ["createCipheriv"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createCipheriv), ["createDecipheriv"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createDecipheriv), ["createECDH"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createECDH), ["createHash"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createHash), ["createHmac"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createHmac), ["createPrivateKey"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createPrivateKey), ["createPublicKey"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createPublicKey), ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__["default"]), ["hkdfSync"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.hkdfSync), ["randomBytes"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.randomBytes), ["randomUUID"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.randomUUID), ["timingSafeEqual"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.timingSafeEqual), ["verify"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.verify), ["webcrypto"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.webcrypto) });
 
 /***/ },
 
@@ -101,7 +103,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__["default"]), ["lookup"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__.lookup) });
+module.exports = x({ ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__["default"]), ["lookup"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__.lookup), ["resolve4"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__.resolve4), ["resolve6"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__.resolve6), ["resolveMx"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__.resolveMx), ["resolveTxt"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__.resolveTxt), ["reverse"]: () => (__WEBPACK_EXTERNAL_MODULE_node_dns_promises_80e36b12__.reverse) });
 
 /***/ },
 
@@ -178,7 +180,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_net_4372f4b2__["default"]), ["isIP"]: () => (__WEBPACK_EXTERNAL_MODULE_node_net_4372f4b2__.isIP) });
+module.exports = x({ ["BlockList"]: () => (__WEBPACK_EXTERNAL_MODULE_node_net_4372f4b2__.BlockList), ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_net_4372f4b2__["default"]), ["isIP"]: () => (__WEBPACK_EXTERNAL_MODULE_node_net_4372f4b2__.isIP) });
 
 /***/ },
 
@@ -189,7 +191,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_os_e12349cb__["default"]), ["homedir"]: () => (__WEBPACK_EXTERNAL_MODULE_node_os_e12349cb__.homedir), ["tmpdir"]: () => (__WEBPACK_EXTERNAL_MODULE_node_os_e12349cb__.tmpdir) });
+module.exports = x({ ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_os_e12349cb__["default"]), ["homedir"]: () => (__WEBPACK_EXTERNAL_MODULE_node_os_e12349cb__.homedir) });
 
 /***/ },
 
@@ -226,6 +228,17 @@ module.exports = x({ ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_readline
 
 /***/ },
 
+/***/ 8548
+(module, __unused_webpack_exports, __webpack_require__) {
+
+const x = (y) => {
+	const x = {}; __webpack_require__.d(x, y); return x
+} 
+const y = (x) => (() => (x))
+module.exports = x({ ["DatabaseSync"]: () => (__WEBPACK_EXTERNAL_MODULE_node_sqlite_efe1107b__.DatabaseSync) });
+
+/***/ },
+
 /***/ 9068
 (module, __unused_webpack_exports, __webpack_require__) {
 
@@ -248,6 +261,17 @@ module.exports = x({ ["finished"]: () => (__WEBPACK_EXTERNAL_MODULE_node_stream_
 
 /***/ },
 
+/***/ 7309
+(module, __unused_webpack_exports, __webpack_require__) {
+
+const x = (y) => {
+	const x = {}; __webpack_require__.d(x, y); return x
+} 
+const y = (x) => (() => (x))
+module.exports = x({ ["setTimeout"]: () => (__WEBPACK_EXTERNAL_MODULE_node_timers_promises_eb16eb97__.setTimeout) });
+
+/***/ },
+
 /***/ 7893
 (module, __unused_webpack_exports, __webpack_require__) {
 
@@ -255,7 +279,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_tls_c49a8b7e__["default"]) });
+module.exports = x({ ["TLSSocket"]: () => (__WEBPACK_EXTERNAL_MODULE_node_tls_c49a8b7e__.TLSSocket), ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_tls_c49a8b7e__["default"]) });
 
 /***/ },
 
@@ -266,7 +290,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["URL"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.URL) });
+module.exports = x({ ["URL"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.URL), ["domainToASCII"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.domainToASCII) });
 
 /***/ },
 
@@ -22462,8 +22486,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var node_http2__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5198);
 /* harmony import */ var node_stream__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9068);
 /* harmony import */ var node_stream_promises__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(9715);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(2561);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(6628);
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(8299);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(2561);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(6628);
+
 
 
 
@@ -22533,6 +22559,7 @@ function adaptHttp2Request(req, res) {
  */
 async function init(server) {
     const ports = server.config.get('ports') || {};
+    let http3Identities = new Map();
     const http = {
         createServer(port, secure = false) {
             const serverPort = Number(port);
@@ -22551,11 +22578,14 @@ async function init(server) {
                     allowHTTP1: true
                 }, (req, res) => {
                     if (req.httpVersionMajor === 2) adaptHttp2Request(req, res);
-                    if (server.quic?.[serverPort]?.listening) {
+                    const authority = req.headers[':authority'] ?? req.headers.host;
+                    if (server.quic?.[serverPort]?.listening &&
+                        (!req.headers.host || sameAuthority(authority, req.headers.host)) &&
+                        supportsHttp3Origin(http3Identities, authority, listener.address()?.port)) {
                         const quicPort = server.quic[serverPort].port ?? serverPort;
                         res.setHeader('Alt-Svc', `h3=":${quicPort}"; ma=86400`);
                     } else {
-                        res.setHeader('Alt-Svc', 'clear');
+                        res.setHeader?.('Alt-Svc', 'clear');
                     }
                     return handleRequest(server, req, res);
                 })
@@ -22589,12 +22619,14 @@ async function init(server) {
     if (http3Enabled && server.quic?.available === true && server.quic?.createServer) {
         const port = Number(ports.https ?? 443);
         try {
-            const { sni, identities } = await resolveHttp3Identities(server, http3Config, port);
+            const { sni, identities } = await loadHttp3Identities(server, http3Config, port);
             const { enabled: _enabled, hosts: _hosts, host: _host, ...options } = http3Config;
-            const listener = server.quic.createServer(port, { ...options, sni });
+            const listener = server.quic.createServer(port, { ...options, alpn: 'h3', sni });
             listener.handle({ onheaders: function onheaders(headers) {
-                return handleHttp3Request(server, this, headers);
+                return handleHttp3Request(server, this, headers,
+                    authority => supportsHttp3Origin(identities, authority, http[port].address()?.port, this.session?.servername));
             } });
+            http3Identities = identities;
             installCertificateRenewalHook(server, identities);
         } catch (error) {
             console.error('[@cocreate/http] HTTP/3 listener is unavailable:', error.message);
@@ -22602,10 +22634,6 @@ async function init(server) {
     }
     return http;
 }
-
-const http3ForbiddenHeaders = new Set([
-    'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te'
-]);
 
 function normalizeHttp3Hosts(config, server) {
     const hosts = config.hosts;
@@ -22624,11 +22652,60 @@ function normalizeHttp3Hosts(config, server) {
     return host ? [{ host, organizationId: server.organizationId }] : [];
 }
 
+const fieldName = /^[!#$%&'*+.^_`|~0-9a-z-]+$/i;
+const dnsName = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+function parseAuthority(authority) {
+    if (typeof authority !== 'string') return;
+    const match = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?$/i.exec(authority);
+    if (!match || match[0] !== authority) return;
+    const [, name, port] = match;
+    const bracketed = name.startsWith('[');
+    const host = (bracketed ? name.slice(1, -1) : name).toLowerCase();
+    if (bracketed ? (0,node_net__WEBPACK_IMPORTED_MODULE_4__.isIP)(host) !== 6 : !dnsName.test(host)) return;
+    const originPort = port === undefined ? 443 : Number(port);
+    if (originPort < 1 || originPort > 65535) return;
+    try {
+        const url = new URL(`https://${authority}`);
+        if (!bracketed && url.hostname !== host) return;
+        return { host: bracketed ? url.hostname.slice(1, -1) : host, port: originPort, explicitPort: port !== undefined };
+    } catch {
+        return undefined;
+    }
+}
+
+function sameAuthority(first, second) {
+    const a = parseAuthority(first);
+    const b = parseAuthority(second);
+    return Boolean(a && b && a.host === b.host && a.port === b.port);
+}
+
 function normalizeSniHost(host) {
-    const value = String(host || '').trim().toLowerCase();
-    return value.startsWith('[') && value.includes(']:')
-        ? value.slice(1, value.indexOf(']:'))
-        : value.replace(/:\d+$/, '');
+    const name = String(host || '').trim().toLowerCase();
+    if (name === '*' || name.startsWith('*.') && dnsName.test(name.slice(2))) return name;
+    if ((0,node_net__WEBPACK_IMPORTED_MODULE_4__.isIP)(name) === 6) return parseAuthority(`[${name}]`)?.host;
+    return parseAuthority(name)?.host;
+}
+
+function certificateCovers(certificate, host) {
+    const now = Date.now();
+    if (now < certificate.validFromDate.getTime() || now >= certificate.validToDate.getTime()) return false;
+    return Boolean((0,node_net__WEBPACK_IMPORTED_MODULE_4__.isIP)(host) ? certificate.checkIP(host)
+        : certificate.checkHost(host, { subject: 'never', partialWildcards: false }));
+}
+
+function supportsHttp3Origin(identities, authority, boundPort, servername) {
+    const origin = parseAuthority(authority);
+    if (!origin) return false;
+    const { host, port } = origin;
+    const dot = host.indexOf('.');
+    const identity = identities.get(host) || (dot > 0 ? identities.get('*' + host.slice(dot)) : undefined)
+        || identities.get('*');
+    if (!identity?.authoritative || port !== (identity.port || boundPort) ||
+        !certificateCovers(identity.certificate, host)) return false;
+    if (servername === undefined) return true;
+    const selected = identities.get(servername) || identities.values().find(entry => entry.fallback);
+    return Boolean(selected && (selected === identity || certificateCovers(selected.certificate, host)));
 }
 
 async function resolveHttp3Identity(server, host, organizationId) {
@@ -22644,32 +22721,86 @@ async function resolveHttp3Identity(server, host, organizationId) {
     if (!credentials?.valid || !credentials.cert || !credentials.key) {
         throw new Error(`No valid CoCreate TLS certificate is available for HTTP/3 host ${host}.`);
     }
+    const key = (0,node_crypto__WEBPACK_IMPORTED_MODULE_5__.createPrivateKey)(credentials.key);
+    const certificate = new node_crypto__WEBPACK_IMPORTED_MODULE_5__.X509Certificate(credentials.cert);
+    if (!certificate.checkPrivateKey(key)) {
+        throw new Error(`CoCreate TLS certificate and key do not match for HTTP/3 host ${host}.`);
+    }
     return {
-        key: (0,node_crypto__WEBPACK_IMPORTED_MODULE_4__.createPrivateKey)(credentials.key),
+        key,
         cert: Buffer.from(credentials.cert),
+        certificate,
+        certificateHost: normalizeSniHost(credentials.domain || host),
         organizationId: orgId
     };
 }
 
-async function resolveHttp3Identities(server, config, port) {
+async function loadHttp3Identities(server, config, port) {
+    let timer;
+    const controller = new AbortController();
+    const timeout = Number.isFinite(config.startTimeoutMs) &&
+        config.startTimeoutMs >= 0 && config.startTimeoutMs <= 2147483647
+        ? config.startTimeoutMs : 10000;
+    try {
+        return await Promise.race([
+            resolveHttp3Identities(server, config, port, controller.signal),
+            new Promise((_, reject) => {
+                timer = setTimeout(() => {
+                    const error = new Error('HTTP/3 certificate lookup timed out.');
+                    controller.abort(error);
+                    reject(error);
+                }, timeout);
+            })
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function resolveHttp3Identities(server, config, port, signal) {
     const hosts = normalizeHttp3Hosts(config, server);
     if (!hosts.length) throw new Error('Set http3.host or http3.hosts before enabling HTTP/3.');
-    const sni = {};
+    const sni = Object.create(null);
     const identities = new Map();
+    const certificates = new Map();
     for (const entry of hosts) {
+        signal.throwIfAborted();
         const host = normalizeSniHost(entry.host);
-        if (!host || host === '*' && !entry.certificateHost) {
+        const certificateHost = normalizeSniHost(entry.certificateHost || host);
+        if (!host || !certificateHost || certificateHost === '*') {
             throw new Error('Each HTTP/3 host entry must name a certificate host.');
         }
-        const certificateHost = entry.certificateHost || host;
-        const identity = await resolveHttp3Identity(server, certificateHost, entry.organizationId);
-        sni[host] = {
+        const key = JSON.stringify([certificateHost, entry.organizationId || server.organizationId]);
+        if (!certificates.has(key)) {
+            certificates.set(key, await resolveHttp3Identity(server, certificateHost, entry.organizationId));
+        }
+        const identity = certificates.get(key);
+        const authority = parseAuthority(entry.host);
+        const configuredPort = entry.port ?? (authority?.explicitPort ? authority.port : port);
+        const authoritative = entry.authoritative !== false;
+        const context = {
             keys: [identity.key],
             certs: [identity.cert],
-            port: Number(entry.port ?? port),
-            authoritative: entry.authoritative !== false
+            port: Number(configuredPort),
+            authoritative,
+            verifyPrivateKey: true,
+            certificateHost: identity.certificateHost,
+            organizationId: identity.organizationId
         };
-        identities.set(host, { ...identity, certificateHost });
+        if (!Number.isInteger(context.port) || context.port < 0 || context.port > 65535) {
+            throw new Error(`Invalid HTTP/3 origin port for ${host}.`);
+        }
+        const fallback = host.startsWith('*') || (0,node_net__WEBPACK_IMPORTED_MODULE_4__.isIP)(host) !== 0;
+        identities.set(host, { ...identity, port: context.port, authoritative, fallback });
+        if (fallback) {
+            // IP clients omit SNI. Native QUIC selects exact DNS names and one fallback identity.
+            if (sni['*'] && sni['*'].certs[0] !== identity.cert) {
+                throw new Error('Native QUIC supports one default certificate for wildcard and IP origins.');
+            }
+            sni['*'] = context;
+        } else {
+            sni[host] = context;
+        }
     }
     return { sni, identities };
 }
@@ -22677,13 +22808,31 @@ async function resolveHttp3Identities(server, config, port) {
 function installCertificateRenewalHook(server, identities) {
     const ingress = server.ingress ??= {};
     const previous = ingress.createServer;
+    const pending = new Map();
     const createServer = domain => {
         const result = previous?.call(ingress, domain);
         const host = normalizeSniHost(domain);
-        const known = identities.get(host);
-        void resolveHttp3Identity(server, host, known?.organizationId || server.organizationId)
-            .then(identity => server.quic?.refreshCertificate?.(host, identity))
-            .catch(error => console.error(`[@cocreate/http] Failed to refresh HTTP/3 certificate for ${host}:`, error.message));
+        const groups = new Map();
+        for (const identity of identities.values()) {
+            if (identity.certificateHost !== host) continue;
+            const group = groups.get(identity.organizationId) || [];
+            group.push(identity);
+            groups.set(identity.organizationId, group);
+        }
+        for (const [organizationId, group] of groups) {
+            const key = JSON.stringify([host, organizationId]);
+            if (pending.has(key)) continue;
+            const refresh = Promise.resolve()
+                .then(() => resolveHttp3Identity(server, host, organizationId))
+                .then(async identity => {
+                    if (await server.quic?.refreshCertificate?.(host, identity)) {
+                        for (const current of group) Object.assign(current, identity);
+                    }
+                })
+                .catch(error => console.error(`[@cocreate/http] Failed to refresh HTTP/3 certificate for ${host}:`, error.message))
+                .finally(() => pending.delete(key));
+            pending.set(key, refresh);
+        }
         return result;
     };
     ingress.createServer = createServer;
@@ -22696,19 +22845,21 @@ function installCertificateRenewalHook(server, identities) {
 }
 
 class Http3Response extends node_stream__WEBPACK_IMPORTED_MODULE_2__.Writable {
-    constructor(stream, method) {
+    constructor(stream, method, signal) {
         super();
         this.quicStream = stream;
         this.method = method;
+        this.signal = signal;
         this.statusCode = 200;
         this.headersSent = false;
         this.headers = new Map();
-        this.suppressBody = method === 'HEAD';
     }
 
     setHeader(name, value) {
         if (this.headersSent) throw new Error('Cannot set headers after they are sent.');
-        this.headers.set(String(name).toLowerCase(), Array.isArray(value) ? value.map(String) : String(value));
+        node_http__WEBPACK_IMPORTED_MODULE_0__["default"].validateHeaderName(name);
+        for (const item of Array.isArray(value) ? value : [value]) node_http__WEBPACK_IMPORTED_MODULE_0__["default"].validateHeaderValue(name, item);
+        this.headers.set(name.toLowerCase(), Array.isArray(value) ? value.map(String) : String(value));
         return this;
     }
 
@@ -22722,7 +22873,14 @@ class Http3Response extends node_stream__WEBPACK_IMPORTED_MODULE_2__.Writable {
 
     getHeader(name) { return this.headers.get(String(name).toLowerCase()); }
     getHeaderNames() { return [...this.headers.keys()]; }
-    removeHeader(name) { this.headers.delete(String(name).toLowerCase()); }
+    removeHeader(name) {
+        if (this.headersSent) throw new Error('Cannot remove headers after they are sent.');
+        this.headers.delete(String(name).toLowerCase());
+    }
+
+    writeContinue() { this.writeHead(100); }
+    writeProcessing() { this.writeHead(102); }
+    writeEarlyHints(headers) { this.writeHead(103, headers); }
 
     writeHead(statusCode, statusMessage, headers) {
         if (this.headersSent) throw new Error('Headers have already been sent.');
@@ -22731,110 +22889,192 @@ class Http3Response extends node_stream__WEBPACK_IMPORTED_MODULE_2__.Writable {
         if (!Number.isInteger(this.statusCode) || this.statusCode < 100 || this.statusCode > 599) {
             throw new RangeError(`Invalid HTTP status code: ${statusCode}`);
         }
-        if (headers && typeof headers === 'object') {
-            for (const [name, value] of Object.entries(headers)) this.setHeader(name, value);
+        if (this.statusCode === 101) throw new RangeError('HTTP/3 does not support status 101.');
+        if (this.statusCode < 200) {
+            try {
+                const fields = new Map();
+                for (const [name, value] of Object.entries(headers || {})) {
+                    node_http__WEBPACK_IMPORTED_MODULE_0__["default"].validateHeaderName(name);
+                    for (const item of Array.isArray(value) ? value : [value]) node_http__WEBPACK_IMPORTED_MODULE_0__["default"].validateHeaderValue(name, item);
+                    fields.set(name.toLowerCase(), value);
+                }
+                if (this.quicStream.sendInformationalHeaders(this.getWireHeaders(fields)) === false) {
+                    throw new Error('Native QUIC refused informational headers.');
+                }
+            } finally {
+                this.statusCode = 200;
+            }
+            return this;
         }
+        for (const [name, value] of Object.entries(headers || {})) this.setHeader(name, value);
         this.flushHeaders();
         return this;
     }
 
-    flushHeaders() {
-        if (this.headersSent) return;
-        if (this.statusCode === 101) this.statusCode = 501;
-        this.suppressBody ||= this.statusCode === 204 || this.statusCode === 304;
-        const headers = { ':status': String(this.statusCode) };
-        for (const [name, value] of this.headers) {
-            if (name.startsWith(':') || http3ForbiddenHeaders.has(name)) continue;
+    getWireHeaders(fields) {
+        const headers = { __proto__: null, ':status': String(this.statusCode) };
+        const connectionFields = String(fields.get('connection') || '').toLowerCase()
+            .split(',').map(name => name.trim());
+        for (const [name, value] of fields) {
+            if (http2ForbiddenHeaders.has(name) || connectionFields.includes(name)) continue;
+            if (name === 'content-length' && (this.statusCode < 200 || this.statusCode === 204 || this.statusCode === 205)) continue;
             headers[name] = value;
         }
-        this.quicStream.sendHeaders(headers, { terminal: this.suppressBody });
+        if (this.statusCode === 205) headers['content-length'] = '0';
+        return headers;
+    }
+
+    flushHeaders() {
+        if (this.headersSent) return;
+        if (!Number.isInteger(this.statusCode) || this.statusCode < 200 || this.statusCode > 599) {
+            throw new RangeError(`Invalid final HTTP/3 status code: ${this.statusCode}`);
+        }
+        this.suppressBody = this.method === 'HEAD' || [204, 205, 304].includes(this.statusCode);
+        if (this.quicStream.sendHeaders(this.getWireHeaders(this.headers), { terminal: this.suppressBody }) === false) {
+            throw new Error('Native QUIC refused response headers.');
+        }
         this.headersSent = true;
     }
 
     _write(chunk, _encoding, callback) {
-        if (this.suppressBody) return callback();
-        this.flushHeaders();
-        writeQuicChunk(this.quicStream.writer, chunk).then(() => callback(), callback);
+        try {
+            this.flushHeaders();
+            if (this.suppressBody) return callback();
+            this.quicStream.writer.write(chunk, { signal: this.signal }).then(() => callback(), callback);
+        } catch (error) {
+            callback(error);
+        }
     }
 
     _final(callback) {
         try {
             this.flushHeaders();
             if (this.suppressBody) return callback();
-            this.quicStream.writer.end().then(() => callback(), callback);
+            this.quicStream.writer.end({ signal: this.signal }).then(() => callback(), callback);
         } catch (error) {
             callback(error);
         }
     }
 
     _destroy(error, callback) {
-        if (error) this.quicStream.destroy?.(error);
+        try {
+            if (!this.writableFinished && !this.quicStream.destroyed) {
+                this.quicStream.destroy(error, this.signal.aborted ? { code: H3_REQUEST_CANCELLED } : undefined);
+            }
+        } catch (destroyError) {
+            error ??= destroyError;
+        }
         callback(error);
     }
 }
 
-async function writeQuicChunk(writer, chunk) {
-    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    while (!writer.writeSync(bytes)) {
-        const { ondrain } = await import(/* webpackIgnore: true */ 'node:stream/iter');
-        const drain = ondrain(writer);
-        if (!drain) throw new Error('Native QUIC stream closed while waiting for write capacity.');
-        await drain;
+const H3_NO_ERROR = 0x100n;
+const H3_REQUEST_CANCELLED = 0x10cn;
+const H3_MESSAGE_ERROR = 0x10en;
+const requestPseudoHeaders = new Set([':authority', ':method', ':scheme', ':path', ':protocol']);
+const singletonRequestHeaders = new Set(['host', 'authorization', 'content-length', 'content-type', 'x-api-key']);
+
+function parseHttp3Request(headers) {
+    if (!headers || typeof headers !== 'object') return;
+    const requestHeaders = Object.create(null);
+    for (const [name, value] of Object.entries(headers)) {
+        if (name.startsWith(':')) {
+            if (!requestPseudoHeaders.has(name) || typeof value !== 'string') return;
+            continue;
+        }
+        const values = Array.isArray(value) ? value : [value];
+        if (!fieldName.test(name) || name !== name.toLowerCase() || !values.length ||
+            values.some(item => typeof item !== 'string' || /[\x00-\x08\x0a-\x1f\x7f]|^[ \t]|[ \t]$/.test(item))) return;
+        if (http2ForbiddenHeaders.has(name) && !(name === 'te' && values.length === 1 && values[0].toLowerCase() === 'trailers')) return;
+        if (singletonRequestHeaders.has(name) && Array.isArray(value)) return;
+        requestHeaders[name] = name === 'cookie' ? values.join('; ') : values.join(', ');
+    }
+
+    const method = headers[':method'];
+    const authority = headers[':authority'] ?? requestHeaders.host;
+    const origin = parseAuthority(authority);
+    const path = headers[':path'];
+    const scheme = headers[':scheme'];
+    const protocol = headers[':protocol'];
+    if (!origin || typeof method !== 'string' || !fieldName.test(method) ||
+        (requestHeaders.host !== undefined && !sameAuthority(authority, requestHeaders.host)) ||
+        (requestHeaders['content-length'] !== undefined && !/^\d+$/.test(requestHeaders['content-length']))) return;
+    if (method === 'CONNECT' && protocol === undefined) {
+        if (!headers[':authority'] || !origin.explicitPort || path !== undefined || scheme !== undefined) return;
+    } else {
+        if (protocol !== undefined && (method !== 'CONNECT' || !fieldName.test(protocol) || !headers[':authority'])) return;
+        if (scheme !== 'https' || typeof path !== 'string' ||
+            !(method === 'OPTIONS' && path === '*' || path.startsWith('/') &&
+                !/[\x00-\x20\x7f#\\]/.test(path) && !/%(?![a-f0-9]{2})/i.test(path))) return;
+    }
+    requestHeaders.host = authority;
+    return { method, path, authority, requestHeaders };
+}
+
+async function handleHttp3Request(server, stream, headers = stream?.headers, supportsOrigin) {
+    const request = parseHttp3Request(headers);
+    if (!request) {
+        stream.closed?.catch(() => {});
+        stream.destroy(new Error('Malformed HTTP/3 request headers.'), { code: H3_MESSAGE_ERROR });
+        return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    const res = new Http3Response(stream, request.method, signal);
+    const abort = error => {
+        if (res.writableFinished || signal.aborted) return;
+        const reason = error instanceof Error ? error : new Error('Native QUIC request terminated.');
+        controller.abort(reason);
+        if (!res.destroyed) res.destroy(reason);
+    };
+    stream.onerror = abort;
+    stream.onreset = abort;
+    stream.onstopsending = abort;
+    stream.closed?.then(() => abort(), abort);
+    let requestBodyEnded = false;
+    res.once('finish', () => {
+        if (!requestBodyEnded && !stream.destroyed) stream.stopSending?.(H3_NO_ERROR);
+    });
+    const completed = (0,node_stream_promises__WEBPACK_IMPORTED_MODULE_3__.finished)(res, { cleanup: true });
+
+    const handling = Promise.resolve().then(async () => {
+        if (signal.aborted) return;
+        if (stream.early || request.requestHeaders['early-data'] !== undefined) return res.writeHead(425).end();
+        if (request.method === 'CONNECT') return res.writeHead(501).end();
+        if (supportsOrigin && !supportsOrigin(request.authority)) return res.writeHead(421).end();
+        const req = {
+            url: request.path,
+            method: request.method,
+            headers: request.requestHeaders,
+            httpVersion: '3.0',
+            httpVersionMajor: 3,
+            socket: { encrypted: true, alpnProtocol: 'h3' },
+            signal,
+            async *[Symbol.asyncIterator]() {
+                for await (const batch of stream) {
+                    signal.throwIfAborted();
+                    for (const chunk of batch) yield asBuffer(chunk);
+                }
+                requestBodyEnded = true;
+            }
+        };
+        await handleRequest(server, req, res);
+    }).catch(error => {
+        if (res.destroyed) return;
+        if (!res.headersSent) res.writeHead(500).end();
+        else res.destroy(error);
+    }).finally(() => { if (!res.writableEnded && !res.destroyed) res.end(); });
+    try {
+        await Promise.all([completed, handling]);
+    } catch (error) {
+        if (!signal.aborted) throw error;
     }
 }
 
-async function handleHttp3Request(server, stream, headers = stream?.headers) {
-    const authority = headers?.[':authority'] || headers?.host;
-    const path = headers?.[':path'] || '/';
-    const controller = new AbortController();
-    const requestHeaders = {};
-    for (const [name, value] of Object.entries(headers || {})) {
-        if (name.startsWith(':')) continue;
-        requestHeaders[name.toLowerCase()] = value;
-    }
-    if (authority) requestHeaders.host = authority;
-
-    const req = {
-        url: path,
-        method: headers?.[':method'] || 'GET',
-        headers: requestHeaders,
-        httpVersion: '3.0',
-        httpVersionMajor: 3,
-        socket: { encrypted: true, alpnProtocol: 'h3' },
-        signal: controller.signal,
-        async *[Symbol.asyncIterator]() {
-            for await (const batch of stream) {
-                for (const chunk of batch) yield Buffer.from(chunk);
-            }
-        }
-    };
-    const res = new Http3Response(stream, req.method);
-    const abort = error => controller.abort(error);
-    stream.onerror = abort;
-    stream.onreset = abort;
-    const completed = (0,node_stream_promises__WEBPACK_IMPORTED_MODULE_3__.finished)(res);
-    const requestHandler = req.method === 'CONNECT'
-        ? Promise.resolve().then(() => {
-            res.writeHead(501, { 'Content-Type': 'text/plain; charset=utf-8' });
-            res.end('HTTP/3 CONNECT is not supported by this server.');
-        })
-        : !authority || !headers?.[':method'] || !headers?.[':path']
-            ? Promise.resolve().then(() => {
-                res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-                res.end('Invalid HTTP/3 request headers.');
-            })
-            : handleRequest(server, req, res);
-    const handling = requestHandler
-        .catch(error => {
-            if (!res.headersSent) {
-                res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-                res.end('Internal Server Error');
-            } else if (!res.writableEnded) {
-                res.destroy(error);
-            }
-        })
-        .finally(() => { if (!res.writableEnded) res.end(); });
-    await Promise.all([completed, handling]);
+function asBuffer(chunk) {
+    if (Buffer.isBuffer(chunk)) return chunk;
+    if (ArrayBuffer.isView(chunk)) return Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+    return Buffer.from(chunk);
 }
 
 /**
@@ -22849,6 +23089,7 @@ async function handleRequest(server, req, res) {
     try {
         const rawUrl = req.url || '/';
         const [reqPath] = rawUrl.split('?');
+        if (req.headers['early-data'] !== undefined) return res.writeHead(425).end();
 
         if (
             !reqPath.startsWith('/.well-known/acme-challenge/') &&
@@ -22875,8 +23116,11 @@ async function handleRequest(server, req, res) {
             return handleTransport(server, req, res);
         }
 
+        req.signal?.throwIfAborted();
+        if (res.destroyed) return;
         const url = new URL(rawUrl, `https://${req.headers.host || 'localhost'}`);
         const rawBody = req.rawBody ?? (req.method === 'GET' || req.method === 'HEAD' ? undefined : await readRequestBody(req));
+        req.signal?.throwIfAborted();
         if (rawBody !== undefined) req.rawBody = rawBody;
         return server.files.send(req, res, {
             pathname: reqPath,
@@ -22888,6 +23132,7 @@ async function handleRequest(server, req, res) {
             rawBody
         });
     } catch (error) {
+        if (res.destroyed || req.signal?.aborted) return;
         console.error('[@cocreate/http] Edge request routing error:', error);
         if (!res.headersSent) {
             res.writeHead(500, { 'Content-Type': 'text/plain' });
@@ -22898,18 +23143,17 @@ async function handleRequest(server, req, res) {
 
 async function readRequestBody(req) {
     const chunks = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    return Buffer.concat(chunks);
+    for await (const chunk of req) chunks.push(asBuffer(chunk));
+    return chunks.length === 1 ? chunks[0] : Buffer.concat(chunks);
 }
 
 async function handleTransport(server, req, res) {
     let payload;
-    let responseUuid;
     try {
         const chunks = [];
         let size = 0;
         for await (const chunk of req) {
-            const buffer = Buffer.from(chunk);
+            const buffer = asBuffer(chunk);
             size += buffer.length;
             if (size > 1024 * 1024) {
                 return sendJson(res, 413, { error: 'Request body exceeds 1 MiB.' });
@@ -22925,7 +23169,7 @@ async function handleTransport(server, req, res) {
         if (hasDestinationExpression(payload.server) || hasDestinationExpression(payload.worker)) {
             return sendJson(res, 400, { error: 'Destination expressions require server code.' });
         }
-        payload.uuid ||= (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .uuid */ .uR)();
+        payload.uuid ||= (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .uuid */ .uR)();
     } catch {
         return sendJson(res, 400, { error: 'A valid JSON CoCreate payload is required.' });
     }
@@ -22971,37 +23215,50 @@ async function handleTransport(server, req, res) {
             throw Object.assign(new Error('Operation is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
         request.uuid = payload.uuid;
 
+        if (res.destroyed || res.writableEnded || req.signal?.aborted) return;
         if (server.responseListeners.has(request.uuid)) {
             return sendJson(res, 409, { error: 'A request with this UUID is already being handled.' });
         }
 
+        let complete;
+        const response = new Promise(resolve => { complete = resolve; });
+        const unregister = () => {
+            if (server.responseListeners.get(request.uuid) === respond) server.responseListeners.delete(request.uuid);
+            complete();
+        };
+        const respond = result => {
+            try {
+                const failed = result?.success === false || hasErrors(result?.error);
+                sendJson(res, failed ? 400 : 200, result);
+            } finally {
+                unregister();
+            }
+        };
+        server.responseListeners.set(request.uuid, respond);
+        res.once('close', unregister);
+        const dispatch = async () => {
+            try {
+                const { emitted, result } = await dispatchPayload(server, request);
+                if (!emitted && server.responseListeners.get(request.uuid) === respond) {
+                    const envelope = result && typeof result === 'object'
+                        ? { ...request, ...result, uuid: request.uuid }
+                        : { ...request, ...(result === undefined ? {} : { result }) };
+                    await server.send(envelope);
+                }
+            } catch (error) {
+                if (server.responseListeners.get(request.uuid) === respond) {
+                    await server.send({ ...request, success: false, error: error.message });
+                }
+            }
+        };
         try {
-            const response = new Promise(resolve => {
-                server.responseListeners.set(request.uuid, result => {
-                    const failed = result?.success === false || hasErrors(result?.error);
-                    sendJson(res, failed ? 400 : 200, result);
-                    resolve(result);
-                });
-            });
-            responseUuid = request.uuid;
-            res.once('close', () => server.responseListeners.delete(request.uuid));
-
-            const dispatch = await dispatchPayload(server, request);
-            if (!dispatch.emitted && server.responseListeners.has(request.uuid)) {
-                const result = dispatch.result && typeof dispatch.result === 'object'
-                    ? { ...request, ...dispatch.result, uuid: request.uuid }
-                    : { ...request, ...(dispatch.result === undefined ? {} : { result: dispatch.result }) };
-                await server.send(result);
-            }
-            await response;
-        } catch (error) {
-            if (server.responseListeners.has(request.uuid)) {
-                await server.send({ ...request, success: false, error: error.message });
-            }
+            await Promise.race([response, dispatch().then(() => response)]);
+        } finally {
+            unregister();
+            res.off?.('close', unregister);
         }
     } catch (error) {
-        if (responseUuid) server.responseListeners.delete(responseUuid);
-        if (res.writableEnded) return;
+        if (res.writableEnded || res.destroyed || req.signal?.aborted) return;
         if (error.code === 'AUTHORIZATION_DENIED') {
             return sendJson(res, 403, { error: error.message });
         }
@@ -23051,7 +23308,7 @@ function hasErrors(error) {
 }
 
 function sendJson(res, status, body, headers = {}) {
-    if (res.writableEnded) return;
+    if (res.writableEnded || res.destroyed) return;
     res.writeHead(status, {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -23105,7 +23362,8 @@ const instances = new WeakMap();
 const KEY_ARRAY = 'keys';
 const ENCRYPTION_PURPOSE = 'envelope-encryption';
 const security = Object.freeze(Object.fromEntries(
-    [...Object.entries(_node_kms_js__WEBPACK_IMPORTED_MODULE_1__/* .kms */ .iv).filter(([name, helper]) => name !== 'KMS' && typeof helper === 'function'), ['encryptWebPush', _server_web_push_js__WEBPACK_IMPORTED_MODULE_2__/* .encryptWebPush */ .y]]
+    Object.entries({ ..._node_kms_js__WEBPACK_IMPORTED_MODULE_1__/* .kms */ .iv, encryptWebPush: _server_web_push_js__WEBPACK_IMPORTED_MODULE_2__/* .encryptWebPush */ .y, validateWebPushPayload: _server_web_push_js__WEBPACK_IMPORTED_MODULE_2__/* .validateWebPushPayload */ .$ })
+        .filter(([name, helper]) => name !== 'KMS' && typeof helper === 'function')
 ));
 
 const error = message => new Error(`[CoCreateKMS] ${message}`);
@@ -23624,18 +23882,16 @@ function init(server) {
 /***/ 2355
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-/* unused harmony exports derLength, KMS, timingSafeEqual, base64urlEncode, base64urlDecode, base64UrlEncode, base64UrlDecode, base64Encode, hexEncode, hash, signHmac, generateKeyPair, generateApiKey, verifyApiKey, generateJWT, verifyJWT, decodeToken, verifyToken, generateToken, encrypt, decrypt, createCSR, readCertificateExpiry, parsePrivateKey, exportJwk, getJwkThumbprint, createJWS, generateVapidKeys, createVapidToken, createOAuthAssertion, createWebhookSignature, createAwsSigV4Token, transform */
+/* unused harmony exports derLength, derTag, derSetOf, derOID, KMS, timingSafeEqual, base64urlEncode, base64urlDecode, base64UrlEncode, base64UrlDecode, base64Encode, hexEncode, hash, signHmac, generateKeyPair, generateApiKey, verifyApiKey, generateJWT, verifyJWT, decodeToken, verifyToken, generateToken, encrypt, decrypt, createCSR, createSelfSignedCertificate, readCertificateExpiry, parsePrivateKey, exportJwk, getJwkThumbprint, createJWS, generateVapidKeys, createVapidToken, createOAuthAssertion, createWebhookSignature, createAwsSigV4Token, transform */
 /* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2561);
 /* harmony import */ var node_buffer__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1786);
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8299);
+/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(9061);
 
 
 
-/**
- * Packs a single ASN.1 tag and length wrapper around content bytes.
- * @param {number} tag - ASN.1 tag identifier byte
- * @param {Buffer} content - Raw content payload buffer
- * @returns {Buffer} DER-encoded tag-length-value structure
- */
+
+
 function derLength(len) {
     if (!Number.isSafeInteger(len) || len < 0) throw new RangeError("DER length must be a non-negative safe integer");
     if (len < 128) return node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([len]);
@@ -23646,6 +23902,10 @@ function derLength(len) {
 }
 
 function derTag(tag, content) {
+    // This helper accepts single-octet tags. DER has no end-of-contents marker.
+    if (!Number.isInteger(tag) || tag < 1 || tag > 255 || (tag & 0x1f) === 0x1f || tag === 0x20) {
+        throw new RangeError("Unsupported DER tag");
+    }
     if (!node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.isBuffer(content)) throw new TypeError("DER content must be a Buffer");
     return node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.concat([node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([tag]), derLength(content.length), content]);
 }
@@ -23659,35 +23919,116 @@ function derSequence(items) {
     return derTag(0x30, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.concat(items));
 }
 
-/**
- * Packs an array of ASN.1 DER elements into a DER Set (0x31).
- * @param {Buffer[]} items - Array of DER-encoded element buffers
- * @returns {Buffer} DER Set buffer
- */
-function derSet(items) {
-    return derTag(0x31, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.concat(items));
+function derSetOf(items, tag = 0x31) {
+    return derTag(tag, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.concat([...items].sort(node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.compare)));
 }
 
-/**
- * Encodes a dot-separated Object Identifier (OID) string into DER format.
- * @param {string} oidString - Dot-separated OID string (e.g. "2.5.4.3")
- * @returns {Buffer} DER OID buffer
- */
-function derOID(oidString) {
-    const parts = oidString.split(".").map(Number);
-    const bytes = [parts[0] * 40 + parts[1]];
-
-    for (let i = 2; i < parts.length; i++) {
-        let val = parts[i];
-        const stack = [];
-        stack.push(val & 0x7f);
-        while ((val >>= 7) > 0) {
-            stack.push((val & 0x7f) | 0x80);
-        }
-        bytes.push(...stack.reverse());
+function derOID(oid) {
+    if (typeof oid !== "string" || !/^[0-2](?:\.(?:0|[1-9][0-9]*))+$/.test(oid) || oid.trim() !== oid) {
+        throw new TypeError("Invalid object identifier");
     }
+    const [first, second, ...rest] = oid.split(".").map(BigInt);
+    if (first < 2n && second > 39n) throw new RangeError("Invalid second OID component");
 
+    const bytes = [];
+    for (let value of [first * 40n + second, ...rest]) {
+        const octets = [Number(value & 127n)];
+        while ((value >>= 7n) > 0n) octets.push(Number(value & 127n) | 128);
+        for (let i = octets.length - 1; i >= 0; i--) bytes.push(octets[i]);
+    }
     return derTag(0x06, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from(bytes));
+}
+
+function normalizeCertificateIdentity(identity) {
+    if (typeof identity !== "string") throw new TypeError("Expected a DNS name or IP address");
+    const host = identity.trim();
+    const ip = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+    if ((0,node_net__WEBPACK_IMPORTED_MODULE_2__.isIP)(ip) === 6 && !ip.includes("%")) return new URL(`http://[${ip}]`).hostname.slice(1, -1);
+    if ((0,node_net__WEBPACK_IMPORTED_MODULE_2__.isIP)(host) === 4) return host;
+
+    const wildcard = host.startsWith("*.") ? "*." : "";
+    const name = host.slice(wildcard.length);
+    if (!/^[a-z0-9.\-\u0080-\u{10ffff}]+$/iu.test(name)) throw new TypeError("Invalid certificate identity");
+    // The suffix keeps the URL IDNA converter from interpreting numeric DNS labels as IPv4.
+    const ascii = (0,node_url__WEBPACK_IMPORTED_MODULE_3__.domainToASCII)(`${name.replace(/[.\u3002\uff0e\uff61]$/, "")}.example`);
+    const dns = ascii.slice(0, -".example".length);
+    if (!ascii.endsWith(".example") || !dns || wildcard.length + dns.length > 253 ||
+        !dns.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
+        (wildcard && (0,node_net__WEBPACK_IMPORTED_MODULE_2__.isIP)(dns)) || (!wildcard && /^[0-9.]+$/.test(dns) && !(0,node_net__WEBPACK_IMPORTED_MODULE_2__.isIP)(dns))) {
+        throw new TypeError("Invalid certificate identity");
+    }
+    return wildcard + dns;
+}
+
+function derGeneralName(identity) {
+    const family = (0,node_net__WEBPACK_IMPORTED_MODULE_2__.isIP)(identity);
+    if (family === 4) return derTag(0x87, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from(identity.split(".").map(Number)));
+    if (family === 6) {
+        const [head, tail] = identity.split("::");
+        const left = head ? head.split(":") : [];
+        const right = tail ? tail.split(":") : [];
+        const words = tail === undefined ? left : [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
+        return derTag(0x87, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from(words.map(word => word.padStart(4, "0")).join(""), "hex"));
+    }
+    return derTag(0x82, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from(identity, "ascii"));
+}
+
+function derExtension(oid, value, critical = false) {
+    return derSequence([derOID(oid), ...(critical ? [derTag(0x01, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([0xff]))] : []), derTag(0x04, value)]);
+}
+
+function certificateNames(identities, fallbackCN) {
+    if (!Array.isArray(identities) || !identities.length) throw new TypeError("At least one certificate identity is required");
+    const names = Array.from(identities, normalizeCertificateIdentity);
+    const cn = names[0].length <= 64 ? names[0] : fallbackCN;
+    const subject = derSequence(cn ? [
+        derSetOf([derSequence([derOID("2.5.4.3"), derTag(0x0c, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from(cn))])])
+    ] : []);
+    const san = derExtension("2.5.29.17", derSequence(names.map(derGeneralName)), !cn);
+    return { subject, san };
+}
+
+function certificateSigningKey(input) {
+    const key = input instanceof node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].KeyObject ? input : node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createPrivateKey(input);
+    if (key.type !== "private") throw new TypeError("A private signing key is required");
+    const rsa = key.asymmetricKeyType === "rsa";
+    if (!rsa && key.asymmetricKeyType !== "ec") {
+        throw new TypeError("Certificate signing requires an RSA or EC private key");
+    }
+    const algorithm = derSequence(rsa
+        ? [derOID("1.2.840.113549.1.1.11"), derTag(0x05, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.alloc(0))]
+        : [derOID("1.2.840.10045.4.3.2")]);
+    const spki = node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createPublicKey(key).export({ type: "spki", format: "der" });
+    return { key, rsa, algorithm, spki };
+}
+
+function derBitString(bytes, unusedBits = 0) {
+    return derTag(0x03, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.concat([node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([unusedBits]), bytes]));
+}
+
+function signedSequence(body, { key, algorithm }) {
+    return derSequence([body, algorithm, derBitString(node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].sign("sha256", body, key))]);
+}
+
+function derTime(date) {
+    if (!(date instanceof Date) || !Number.isFinite(date.getTime()) ||
+        date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999) {
+        throw new RangeError("Invalid certificate validity date");
+    }
+    const year = date.getUTCFullYear();
+    const utc = year >= 1950 && year < 2050;
+    const time = date.toISOString().slice(utc ? 2 : 0, 19).replace(/[-:T]/g, "");
+    return derTag(utc ? 0x17 : 0x18, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from(time + "Z"));
+}
+
+function derSerialNumber() {
+    let serial;
+    do {
+        serial = node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].randomBytes(20);
+        serial[0] &= 0x7f;
+        while (serial.length > 1 && serial[0] === 0 && serial[1] < 0x80) serial = serial.subarray(1);
+    } while (serial.length === 1 && serial[0] === 0);
+    return derTag(0x02, serial);
 }
 
 /**
@@ -24109,70 +24450,57 @@ class KMS {
      * @returns {string} Base64URL-encoded DER CSR
      */
     static createCSR(privateKeyInput, domains) {
-        if (!domains || domains.length === 0) {
-            throw new Error("[KMS] At least one domain is required to generate a CSR");
-        }
-
-        const privateKey = typeof privateKeyInput === "string"
-            ? node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createPrivateKey(privateKeyInput)
-            : privateKeyInput;
-
-        const primaryDomain = domains[0];
-        const pubKeyDetails = node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createPublicKey(privateKey);
-        const spkiDer = pubKeyDetails.export({ type: "spki", format: "der" });
-
-        // Subject Attribute: Common Name (CN = primaryDomain)
-        const subject = derSequence([
-            derSet([
-                derSequence([
-                    derOID("2.5.4.3"), // CommonName OID
-                    derTag(0x0c, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from(primaryDomain, "utf8")) // UTF8String
-                ])
-            ])
+        const { subject, san } = certificateNames(domains);
+        const signing = certificateSigningKey(privateKeyInput);
+        const extensionRequest = derSequence([
+            derOID("1.2.840.113549.1.9.14"),
+            derSetOf([derSequence([san])])
         ]);
-
-        // Extension Request: Subject Alternative Names (SAN)
-        const sanEntries = domains.map(domain => derTag(0x82, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from(domain, "utf8"))); // Context primitive [2] dNSName
-        const sanExtension = derSequence([
-            derOID("2.5.29.17"), // subjectAltName OID
-            derTag(0x04, derSequence(sanEntries)) // OCTET STRING containing SAN Sequence
-        ]);
-
-        const extensionsSequence = derSequence([sanExtension]);
-        const attributeExtensionReq = derTag(0xa0, derSequence([
-            derOID("1.2.840.113549.1.9.14"), // extensionRequest OID
-            derSet([extensionsSequence])
-        ]));
-
-        // CertificationRequestInfo structure
-        const certReqInfo = derSequence([
-            derTag(0x02, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([0x00])), // Version 0
+        const request = derSequence([
+            derTag(0x02, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([0])),
             subject,
-            spkiDer,
-            attributeExtensionReq
+            signing.spki,
+            derSetOf([extensionRequest], 0xa0)
         ]);
+        return signedSequence(request, signing).toString("base64url");
+    }
 
-        // Sign CertificationRequestInfo with Domain Private Key
-        const signer = node_crypto__WEBPACK_IMPORTED_MODULE_0__["default"].createSign("SHA256");
-        signer.update(certReqInfo);
-        const signature = signer.sign(privateKey);
+    static normalizeCertificateIdentity(identity) {
+        return normalizeCertificateIdentity(identity);
+    }
 
-        // Signature Algorithm OID (sha256WithRSAEncryption or ecdsa-with-SHA256)
-        const isEC = privateKey.asymmetricKeyType === "ec";
-        const sigAlgOid = isEC ? "1.2.840.10045.4.3.2" : "1.2.840.113549.1.1.11";
-        const sigAlgorithm = derSequence([
-            derOID(sigAlgOid),
-            isEC ? node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.alloc(0) : derTag(0x05, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.alloc(0)) // NULL parameters for RSA
+    /**
+     * Creates a self-signed TLS server certificate in PEM format using an RSA or EC key.
+     * Validity dates are UTC Date objects, encoded at whole-second precision.
+     */
+    static createSelfSignedCertificate(privateKeyInput, identities, {
+        notBefore = new Date(),
+        notAfter = new Date(notBefore.getTime() + 365 * 24 * 60 * 60 * 1000)
+    } = {}) {
+        const { subject, san } = certificateNames(identities, "TLS certificate");
+        const signing = certificateSigningKey(privateKeyInput);
+        const validity = derSequence([derTime(notBefore), derTime(notAfter)]);
+        if (Math.floor(notAfter.getTime() / 1000) <= Math.floor(notBefore.getTime() / 1000)) {
+            throw new RangeError("Certificate expiration must follow its start time");
+        }
+        const extensions = derSequence([
+            derExtension("2.5.29.19", derSequence([]), true), // Basic Constraints, CA defaults to false
+            derExtension("2.5.29.15", derBitString(node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([signing.rsa ? 0xa0 : 0x80]), signing.rsa ? 5 : 7), true),
+            derExtension("2.5.29.37", derSequence([derOID("1.3.6.1.5.5.7.3.1")])), // serverAuth
+            san
         ]);
-
-        // PKCS#10 CertificationRequest Sequence
-        const csrDer = derSequence([
-            certReqInfo,
-            sigAlgorithm,
-            derTag(0x03, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.concat([node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([0x00]), signature])) // BIT STRING
+        const body = derSequence([
+            derTag(0xa0, derTag(0x02, node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer.from([2]))),
+            derSerialNumber(),
+            signing.algorithm,
+            subject,
+            validity,
+            subject,
+            signing.spki,
+            derTag(0xa3, extensions)
         ]);
-
-        return this.base64urlEncode(csrDer);
+        const pem = signedSequence(body, signing).toString("base64").match(/.{1,64}/g).join("\n");
+        return `-----BEGIN CERTIFICATE-----\n${pem}\n-----END CERTIFICATE-----\n`;
     }
 
     /**
@@ -24531,6 +24859,7 @@ const {
     encrypt,
     decrypt,
     createCSR,
+    createSelfSignedCertificate,
     readCertificateExpiry,
     parsePrivateKey,
     exportJwk,
@@ -25021,7 +25350,8 @@ function createClientKeyAccessServer({ webauthn, credentials, keys, authorize } 
                 counter: expectedCounter,
                 transports: credential.transports,
                 credentialDeviceType: credential.credentialDeviceType,
-                userID: credential.userID
+                userID: credential.userID,
+                rpID: credential.rpID
             }
         });
         if (verified?.userVerified !== true) throw fail('The assertion did not verify the user.');
@@ -25119,12 +25449,13 @@ function createClientKeyAccessServer({ webauthn, credentials, keys, authorize } 
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   $: () => (/* binding */ validateWebPushPayload),
 /* harmony export */   y: () => (/* binding */ encryptWebPush)
 /* harmony export */ });
 /* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2561);
 
 
-const encoder = new TextEncoder();
+const KEY_INFO = Buffer.from('WebPush: info\0');
 const RECORD_SIZE = 4096;
 const MAX_HTTP_BODY_SIZE = 4096;
 const HEADER_SIZE = 16 + 4 + 1 + 65;
@@ -25133,12 +25464,6 @@ const TAG_SIZE = 16;
 // Push services commonly cap the complete aes128gcm body at 4096 bytes.
 // This includes the 86-byte RFC 8188 header, delimiter, and GCM tag.
 const MAX_PLAINTEXT_SIZE = MAX_HTTP_BODY_SIZE - HEADER_SIZE - DELIMITER_SIZE - TAG_SIZE;
-const info = (label, ...parts) => Buffer.concat([encoder.encode(label), ...parts]);
-const extract = (salt, ikm) => (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHmac)('sha256', salt).update(ikm).digest();
-function expand(prk, context) {
-    // All Web Push outputs fit in the first SHA-256 expansion block.
-    return (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHmac)('sha256', prk).update(context).update(Buffer.from([1])).digest();
-}
 
 function decode(value, name, length) {
     if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value) || value.length !== Math.ceil(length * 4 / 3))
@@ -25151,31 +25476,36 @@ function decode(value, name, length) {
     return bytes;
 }
 
+function validateWebPushPayload(payload) {
+    if (typeof payload !== 'string' && !(payload instanceof Uint8Array))
+        throw new TypeError('Web Push payload must be bytes or a string.');
+    const size = Buffer.byteLength(payload);
+    if (size > MAX_PLAINTEXT_SIZE)
+        throw new RangeError('Notification payload exceeds the Web Push size limit.');
+    return size;
+}
+
 /** RFC 8291/8188 aes128gcm payload encryption. */
 function encryptWebPush(p256dh, auth, payload) {
-    if (typeof payload !== 'string' && !Buffer.isBuffer(payload) && !(payload instanceof Uint8Array))
-        throw new TypeError('Web Push payload must be bytes or a string.');
-    if (Buffer.byteLength(payload) > MAX_PLAINTEXT_SIZE)
-        throw new RangeError('Notification payload exceeds the Web Push size limit.');
+    const size = validateWebPushPayload(payload);
     const subscriberPublic = decode(p256dh, 'subscriber public key', 65);
     if (subscriberPublic[0] !== 4) throw new TypeError('Web Push subscriber public key must be an uncompressed P-256 point.');
-    let authSecret, shared, prkKey, ikm, prk, cek, nonce, record;
+    let authSecret, shared, ikm, cek, nonce, record;
     try {
         authSecret = decode(auth, 'authentication secret', 16);
         const ephemeral = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createECDH)('prime256v1');
         const senderPublic = ephemeral.generateKeys();
         shared = ephemeral.computeSecret(subscriberPublic);
         const salt = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.randomBytes)(16);
-        prkKey = extract(authSecret, shared);
-        ikm = expand(prkKey, info('WebPush: info\0', subscriberPublic, senderPublic));
-        prk = extract(salt, ikm);
-        cek = expand(prk, Buffer.from('Content-Encoding: aes128gcm\0'));
-        nonce = expand(prk, Buffer.from('Content-Encoding: nonce\0'));
-        record = Buffer.alloc(Buffer.byteLength(payload) + DELIMITER_SIZE);
+        const keyInfo = Buffer.concat([KEY_INFO, subscriberPublic, senderPublic]);
+        ikm = Buffer.from((0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.hkdfSync)('sha256', shared, authSecret, keyInfo, 32));
+        cek = Buffer.from((0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.hkdfSync)('sha256', ikm, salt, 'Content-Encoding: aes128gcm\0', 16));
+        nonce = Buffer.from((0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.hkdfSync)('sha256', ikm, salt, 'Content-Encoding: nonce\0', 12));
+        record = Buffer.alloc(size + DELIMITER_SIZE);
         if (typeof payload === 'string') record.write(payload);
         else record.set(payload);
         record[record.length - 1] = 2;
-        const cipher = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createCipheriv)('aes-128-gcm', cek.subarray(0, 16), nonce.subarray(0, 12));
+        const cipher = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createCipheriv)('aes-128-gcm', cek, nonce);
         const encrypted = Buffer.concat([cipher.update(record), cipher.final(), cipher.getAuthTag()]);
         const header = Buffer.alloc(HEADER_SIZE);
         salt.copy(header, 0);
@@ -25184,7 +25514,7 @@ function encryptWebPush(p256dh, auth, payload) {
         senderPublic.copy(header, 21);
         return Buffer.concat([header, encrypted]);
     } finally {
-        for (const secret of [authSecret, shared, prkKey, ikm, prk, cek, nonce, record])
+        for (const secret of [authSecret, shared, ikm, cek, nonce, record])
             secret?.fill(0);
     }
 }
@@ -25202,7 +25532,7 @@ function encryptWebPush(p256dh, auth, payload) {
 /* harmony export */   WO: () => (/* binding */ authenticatorData),
 /* harmony export */   gw: () => (/* binding */ clientData)
 /* harmony export */ });
-/* unused harmony exports hash, credentialKey */
+/* unused harmony export credentialKey */
 /* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2561);
 /* harmony import */ var _core_index_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(587);
 // WebAuthn wire-format processing only. This is not an application serializer.
@@ -25210,10 +25540,11 @@ function encryptWebPush(p256dh, auth, payload) {
 
 
 const fail = message => new Error(`[CoCreateKMS:WebAuthn] ${message}`);
-const utf8 = new TextDecoder('utf-8', { fatal: true });
+const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const clientUTF8 = new TextDecoder('utf-8', { fatal: true });
 const maximum = 1024 * 1024;
 const algorithms = Object.freeze([-7, -257, -8]);
-const hash = bytes => new Uint8Array((0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256').update(bytes).digest());
+const hash = bytes => (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256').update(bytes).digest();
 const equal = (a, b) => a.length === b.length && (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.timingSafeEqual)(a, b);
 const encode = _core_index_js__WEBPACK_IMPORTED_MODULE_1__/* .encoding */ .O.base64urlEncode;
 function decode(value, label) {
@@ -25226,7 +25557,7 @@ function decode(value, label) {
 // CTAP uses definite-length CBOR. Bound all input, recursion and allocation;
 // reject ambiguous maps, tags, indefinite lengths and trailing bytes. Only the
 // attestation envelope, COSE credential key and authenticator extensions use it.
-function item(bytes, start = 0) {
+function item(bytes, start = 0, canonicalKey = false) {
     if (!(bytes instanceof Uint8Array) || bytes.length > maximum) throw fail('Invalid WebAuthn binary data.');
     let offset = start, nodes = 0;
     const take = size => {
@@ -25259,9 +25590,14 @@ function item(bytes, start = 0) {
             size = 0;
             for (const byte of take(2 ** (additional - 24))) size = size * 256 + byte;
             if (!Number.isSafeInteger(size)) throw fail('WebAuthn CBOR integer is too large.');
+            if (canonicalKey && size < [24, 256, 65536, 4294967296][additional - 24])
+                throw fail('Non-minimal COSE key encoding.');
         } else throw fail('Indefinite WebAuthn CBOR is unsupported.');
         if (major === 0) return size;
-        if (major === 1) return -1 - size;
+        if (major === 1) {
+            if (size === Number.MAX_SAFE_INTEGER) throw fail('WebAuthn CBOR integer is too large.');
+            return -1 - size;
+        }
         if (major === 2) return take(size);
         if (major === 3) return utf8.decode(take(size));
         if ((major === 4 || major === 5) && size <= 4096) {
@@ -25291,14 +25627,21 @@ function map(value, label) {
 }
 
 function credentialKey(bytes) {
-    const cose = map(complete(bytes), 'COSE credential key');
+    return importCredentialKey(map(complete(bytes), 'COSE credential key'));
+}
+
+function importCredentialKey(cose, registration = false) {
     const kty = cose.get(1), alg = cose.get(3);
     const field = (label, length) => {
         const value = cose.get(label);
         if (!(value instanceof Uint8Array) || (length && value.length !== length)) throw fail('Invalid COSE key parameters.');
         return value;
     };
-    if (cose.has(-4) || (kty === 3 && cose.has(-3))) throw fail('A credential must contain only a public key.');
+    if (cose.has(-4) || (kty === 3 && [...cose.keys()].some(label => typeof label === 'number' && label < -2)))
+        throw fail('A credential must contain only a public key.');
+    const labels = kty === 2 ? [1, 3, -1, -2, -3] : [1, 3, -1, -2];
+    if (registration && (cose.size !== labels.length || [...cose.keys()].some((label, index) => label !== labels[index])))
+        throw fail('COSE credential key must contain the required labels in canonical order.');
     let jwk;
     if (kty === 2 && alg === -7 && cose.get(-1) === 1)
         jwk = { kty: 'EC', crv: 'P-256', x: encode(field(-2, 32)), y: encode(field(-3, 32)) };
@@ -25325,22 +25668,22 @@ function clientData(response, type, challenge, expectedOrigin) {
         throw fail('Credential ID and rawId do not match.');
     const bytes = decode(response.response?.clientDataJSON, 'clientDataJSON');
     let data;
-    try { data = JSON.parse(utf8.decode(bytes)); } catch { throw fail('Invalid clientDataJSON.'); }
+    try { data = JSON.parse(clientUTF8.decode(bytes)); } catch { throw fail('Invalid clientDataJSON.'); }
     if (data?.type !== type || data.challenge !== challenge) throw fail('Client data ceremony or challenge does not match.');
     const origins = Array.isArray(expectedOrigin) ? expectedOrigin : [expectedOrigin];
     if (!origins.includes(data.origin)) throw fail('Client data origin does not match.');
     // Cross-origin ceremonies require a separate embedding-origin policy.
     if ((data.crossOrigin !== undefined && data.crossOrigin !== false) || data.topOrigin !== undefined)
         throw fail('Cross-origin WebAuthn ceremonies are not allowed.');
-    if (data.tokenBinding !== undefined && (!data.tokenBinding ||
-        !['supported', 'present'].includes(data.tokenBinding.status))) throw fail('Invalid token binding.');
+    if (data.tokenBinding !== undefined && (data.tokenBinding?.status !== 'supported' ||
+        data.tokenBinding.id !== undefined)) throw fail('Token binding is unsupported.');
     return { bytes, origin: data.origin };
 }
 
-function authenticatorData(bytes, rpID, registration = false) {
+function authenticatorData(bytes, rpID, registration = false, allowedAlgorithms) {
     if (!(bytes instanceof Uint8Array) || bytes.length < 37 || bytes.length > maximum)
         throw fail('Invalid authenticator data.');
-    if (!equal(bytes.subarray(0, 32), hash(new TextEncoder().encode(rpID)))) throw fail('RP ID hash does not match.');
+    if (!equal(bytes.subarray(0, 32), hash(rpID))) throw fail('RP ID hash does not match.');
     const flags = bytes[32];
     if (!(flags & 1) || !(flags & 4)) throw fail('User presence and verification are required.');
     const backupEligible = !!(flags & 8), credentialBackedUp = !!(flags & 16);
@@ -25355,16 +25698,19 @@ function authenticatorData(bytes, rpID, registration = false) {
         if (!length || length > 1023 || 55 + length >= bytes.length) throw fail('Invalid attested credential ID.');
         credentialID = encode(bytes.subarray(55, 55 + length));
         offset = 55 + length;
-        const parsed = item(bytes, offset);
-        map(parsed.value, 'COSE credential key');
+        const parsed = item(bytes, offset, true);
+        const cose = map(parsed.value, 'COSE credential key');
+        if (!allowedAlgorithms?.includes(cose.get(3))) throw fail('Credential algorithm was not offered for this ceremony.');
+        importCredentialKey(cose, true);
         publicKey = bytes.slice(offset, parsed.end);
-        credentialKey(publicKey); // Validate before registering or persisting a key.
         offset = parsed.end;
     }
     let extensions;
     if (flags & 128) {
         const parsed = item(bytes, offset);
         extensions = map(parsed.value, 'authenticator extensions');
+        if ([...extensions.keys()].some(key => typeof key !== 'string'))
+            throw fail('Authenticator extension identifiers must be text.');
         offset = parsed.end;
     }
     if (offset !== bytes.length) throw fail('Unexpected trailing authenticator data.');
@@ -25380,10 +25726,8 @@ function registrationData(response, rpID, allowedAlgorithms) {
     // Passkeys use privacy-preserving none attestation. Never silently treat a
     // signed attestation as none or claim certificate/provenance verification.
     if (fmt !== 'none' || statement.size) throw fail('Only none attestation is supported by KMS.');
-    const data = authenticatorData(envelope.get('authData'), rpID, true);
+    const data = authenticatorData(envelope.get('authData'), rpID, true, allowedAlgorithms);
     if (data.credentialID !== response.id) throw fail('Attested credential ID does not match.');
-    const { alg } = credentialKey(data.publicKey);
-    if (!allowedAlgorithms.includes(alg)) throw fail('Credential algorithm was not offered for this ceremony.');
     return { ...data, fmt, attestationObject };
 }
 
@@ -25409,14 +25753,16 @@ function verifySignature(publicKey, signature, authenticatorBytes, clientBytes) 
 /* harmony export */   Y: () => (/* binding */ createWebAuthnServer)
 /* harmony export */ });
 /* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2561);
-/* harmony import */ var node_util__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(4472);
-/* harmony import */ var _webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(470);
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8299);
+/* harmony import */ var node_util__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4472);
+/* harmony import */ var _webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(470);
+
 
 
 
 
 const fail = message => new Error(`[CoCreateKMS:WebAuthn] ${message}`);
-const sameContext = (a, b) => (0,node_util__WEBPACK_IMPORTED_MODULE_1__.isDeepStrictEqual)(a ?? null, b ?? null);
+const sameContext = (a, b) => (0,node_util__WEBPACK_IMPORTED_MODULE_2__.isDeepStrictEqual)(a ?? null, b ?? null);
 const tenantScope = ({ organizationId, host } = {}) => {
     if (typeof organizationId !== 'string' || !organizationId || typeof host !== 'string' || !host)
         throw fail('Trusted organizationId and host are required.');
@@ -25431,23 +25777,25 @@ const validRP = rp => {
     if (!rp || typeof rp.rpID !== 'string' || !rp.rpID || typeof rp.rpName !== 'string' || !rp.rpName ||
         !(typeof rp.expectedOrigin === 'string' || (Array.isArray(rp.expectedOrigin) && rp.expectedOrigin.length > 0)))
         throw fail('resolveRP() must return rpID, rpName, and expectedOrigin.');
-    if (rp.rpID.includes('://') || rp.rpID.includes('/')) throw fail('rpID must be a domain name, not a URL.');
+    const domainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+    if (rp.rpID.length > 253 || (0,node_net__WEBPACK_IMPORTED_MODULE_1__.isIP)(rp.rpID) || !rp.rpID.split('.').every(label => domainLabel.test(label)))
+        throw fail('rpID must be a domain name in canonical ASCII form.');
     const origins = Array.isArray(rp.expectedOrigin) ? rp.expectedOrigin : [rp.expectedOrigin];
     for (const origin of origins) {
         let url;
         try { url = new URL(origin); } catch { throw fail('expectedOrigin values must be valid origins.'); }
-        if (url.origin !== origin || (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))))
+        if (url.origin !== origin || (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')))
             throw fail('expectedOrigin must be an HTTPS origin (HTTP localhost is allowed for development).');
         if (url.hostname !== rp.rpID && !url.hostname.endsWith(`.${rp.rpID}`))
             throw fail('expectedOrigin must belong to rpID.');
     }
-    return rp;
+    return { ...rp, expectedOrigin: Array.isArray(rp.expectedOrigin) ? [...origins] : rp.expectedOrigin };
 };
 
 function descriptors(values) {
     if (!Array.isArray(values)) throw fail('Credential descriptors must be an array.');
     return values.map(value => {
-        const id = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .decode */ .D4)(value?.id, 'credential descriptor ID');
+        const id = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .decode */ .D4)(value?.id, 'credential descriptor ID');
         if (id.length > 1023) throw fail('Credential descriptor ID is too long.');
         return { id: value.id, type: 'public-key', ...(value.transports ? { transports: [...value.transports] } : {}) };
     });
@@ -25487,12 +25835,13 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
         if (typeof challenge !== 'string' || !challenge) throw fail('The ceremony challenge is required.');
         const scope = tenantScope(context);
         // This operation must atomically delete/claim one unexpired challenge.
-        const entry = await challengeStore.consume({ ceremony, challenge, scope, challengeContext: challengeContext ?? null, now: now() });
+        const userId = userScope(context);
+        const entry = await challengeStore.consume({ ceremony, challenge, scope, userId, challengeContext: challengeContext ?? null, now: now() });
         if (!entry) throw fail('The challenge is missing, expired, already used, or belongs to another tenant.');
         if (entry.ceremony !== ceremony || entry.challenge !== challenge ||
             entry.scope?.organizationId !== scope.organizationId || entry.scope?.host?.toLowerCase() !== scope.host)
             throw fail('Challenge storage returned a mismatched ceremony or tenant scope.');
-        if (!Object.hasOwn(entry, 'userId') || entry.userId !== userScope(context))
+        if (!Object.hasOwn(entry, 'userId') || entry.userId !== userId)
             throw fail('Challenge user does not match this ceremony request.');
         if (!sameContext(entry.challengeContext, challengeContext))
             throw fail('Challenge purpose does not match this ceremony request.');
@@ -25505,8 +25854,8 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
         const { challengeContext, ...registration } = options;
         if (registration.attestationType != null && registration.attestationType !== 'none')
             throw fail('Only none attestation is supported by KMS.');
-        const offered = registration.supportedAlgorithmIDs ?? _webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .algorithms */ .Rz;
-        if (!Array.isArray(offered) || !offered.length || offered.some(alg => !_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .algorithms */ .Rz.includes(alg)))
+        const offered = registration.supportedAlgorithmIDs ?? _webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .algorithms */ .Rz;
+        if (!Array.isArray(offered) || !offered.length || offered.some(alg => !_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .algorithms */ .Rz.includes(alg)))
             throw fail('Supported credential algorithms are ES256, RS256 and Ed25519.');
         const userID = registration.userID ?? (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.randomBytes)(32);
         if (!(userID instanceof Uint8Array) || !userID.length || userID.length > 64)
@@ -25514,9 +25863,9 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
         if (typeof registration.userName !== 'string' || !registration.userName)
             throw fail('userName is required.');
         return issue('registration', context, rp => ({
-            challenge: (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .encode */ .lF)((0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.randomBytes)(32)),
+            challenge: (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .encode */ .lF)((0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.randomBytes)(32)),
             rp: { name: rp.rpName, id: rp.rpID },
-            user: { id: (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .encode */ .lF)(userID), name: registration.userName, displayName: registration.userDisplayName ?? registration.userName },
+            user: { id: (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .encode */ .lF)(userID), name: registration.userName, displayName: registration.userDisplayName ?? registration.userName },
             pubKeyCredParams: [...new Set(offered)].map(alg => ({ type: 'public-key', alg })),
             timeout,
             attestation: 'none',
@@ -25531,8 +25880,8 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
         const entry = await consume('registration', context, challenge, challengeContext);
         if (!Array.isArray(entry.algorithms) || !entry.algorithms.length || !Array.isArray(entry.excludedCredentialIDs) || typeof entry.userID !== 'string')
             throw fail('Challenge storage did not preserve the registration policy.');
-        const client = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .clientData */ .gw)(response, 'webauthn.create', challenge, entry.expectedOrigin);
-        const data = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .registrationData */ .O8)(response, entry.rpID, entry.algorithms);
+        const client = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .clientData */ .gw)(response, 'webauthn.create', challenge, entry.expectedOrigin);
+        const data = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .registrationData */ .O8)(response, entry.rpID, entry.algorithms);
         if (entry.excludedCredentialIDs?.includes(data.credentialID))
             throw fail('Credential was excluded from this registration ceremony.');
         return {
@@ -25540,7 +25889,7 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
             aaguid: data.aaguid,
             credentialType: 'public-key',
             credential: { id: data.credentialID, publicKey: data.publicKey, counter: data.counter, transports: response.response.transports,
-                userID: entry.userID, credentialDeviceType: data.credentialDeviceType },
+                userID: entry.userID, rpID: entry.rpID, credentialDeviceType: data.credentialDeviceType },
             attestationObject: data.attestationObject,
             userVerified: true,
             credentialDeviceType: data.credentialDeviceType,
@@ -25554,7 +25903,7 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
     async function authenticationOptions({ ...context } = {}, options = {}) {
         const { challengeContext, ...authentication } = options;
         return issue('authentication', context, rp => ({
-            challenge: (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .encode */ .lF)((0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.randomBytes)(32)),
+            challenge: (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .encode */ .lF)((0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.randomBytes)(32)),
             rpId: rp.rpID,
             timeout,
             userVerification: 'required',
@@ -25570,25 +25919,26 @@ function createWebAuthnServer({ resolveRP, challengeStore, timeout = 60_000, now
             !Number.isSafeInteger(credential.counter) || credential.counter < 0 || credential.counter > 0xffffffff)
             throw fail('A stored credential with id, publicKey bytes, and counter is required.');
         if (!Array.isArray(entry.credentialIDs)) throw fail('Challenge storage did not preserve the authentication policy.');
-        const client = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .clientData */ .gw)(response, 'webauthn.get', challenge, entry.expectedOrigin);
+        if (credential.rpID !== undefined && credential.rpID !== entry.rpID)
+            throw fail('Stored credential belongs to a different RP ID.');
+        const client = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .clientData */ .gw)(response, 'webauthn.get', challenge, entry.expectedOrigin);
         if (response.id !== credential.id || (entry.credentialIDs?.length && !entry.credentialIDs.includes(response.id)))
             throw fail('Authentication credential does not match the stored or allowed credential.');
-        // For a user-bound ceremony the host can supply the registered user handle.
         const userHandle = response.response.userHandle;
-        if (!entry.credentialIDs.length && entry.userId == null && (userHandle == null || credential.userID === undefined))
+        if (entry.userId == null && (userHandle == null || credential.userID == null))
             throw fail('Discoverable authentication requires the registered user handle and a matching response userHandle.');
         if (userHandle != null) {
-            (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .decode */ .D4)(userHandle, 'user handle');
-            if (credential.userID !== undefined && userHandle !== (typeof credential.userID === 'string' ? credential.userID : (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .encode */ .lF)(credential.userID)))
+            if ((0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .decode */ .D4)(userHandle, 'user handle').length > 64 || credential.userID == null ||
+                userHandle !== (typeof credential.userID === 'string' ? credential.userID : (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .encode */ .lF)(credential.userID)))
                 throw fail('Authentication user handle does not match.');
         }
-        const authBytes = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .decode */ .D4)(response.response.authenticatorData, 'authenticatorData');
-        const data = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .authenticatorData */ .WO)(authBytes, entry.rpID);
+        const authBytes = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .decode */ .D4)(response.response.authenticatorData, 'authenticatorData');
+        const data = (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .authenticatorData */ .WO)(authBytes, entry.rpID);
         if (credential.credentialDeviceType !== undefined && credential.credentialDeviceType !== data.credentialDeviceType)
             throw fail('Credential backup eligibility changed.');
         if ((data.counter || credential.counter) && data.counter <= credential.counter)
             throw fail('Authenticator signature counter did not advance.');
-        (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .verifySignature */ .Od)(credential.publicKey, (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_2__/* .decode */ .D4)(response.response.signature, 'signature'), authBytes, client.bytes);
+        (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .verifySignature */ .Od)(credential.publicKey, (0,_webauthn_protocol_js__WEBPACK_IMPORTED_MODULE_3__/* .decode */ .D4)(response.response.signature, 'signature'), authBytes, client.bytes);
         return {
             credentialID: credential.id,
             newCounter: data.counter,
@@ -27050,6 +27400,7 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
     const retryAt = attempts + 1 < limit ? iso(Date.parse(now) + backoff) : null;
 
     let result = false;
+    let providerRetryAt = 0;
     try {
         const attemptSignal = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
         result = await handler({
@@ -27060,9 +27411,12 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
                 if (!(await update(read, record.uuid, owns, { 'push.clients': targets })).length)
                     throw new Error('Notification attempt is no longer active.');
             },
-            async saveAccepted(accepted) {
+            deferRetry(time) {
+                providerRetryAt = Math.max(providerRetryAt, time);
+            },
+            async saveAccepted(accepted, failed) {
                 attemptSignal.throwIfAborted();
-                if (!(await update(read, record.uuid, owns, { [`${channel}.accepted`]: accepted })).length)
+                if (!(await update(read, record.uuid, owns, { [`${channel}.accepted`]: accepted, [`${channel}.failed`]: failed })).length)
                     throw new Error('Notification attempt is no longer active.');
             }
         });
@@ -27074,11 +27428,12 @@ async function deliver(read, scope, channel, handler, record, config, signal) {
     const finished = Date.now();
     const unfinishedTargets = result === false && Array.isArray(previous.clients);
     const status = typeof result === 'string' ? result : result ? 'delivered' : retryAt || unfinishedTargets ? 'retry' : 'failed';
-    const next = status === 'retry' ? iso(finished + backoff) : null;
+    const backoffAt = Array.isArray(previous.clients) && retryAt ? Date.parse(retryAt) : finished + backoff;
+    const next = status === 'retry' ? iso(Math.max(providerRetryAt, backoffAt)) : null;
     await update(read, record.uuid, owns, {
         [`${channel}.status`]: status,
         [`${channel}.on`]: iso(finished),
-        [`${channel}.next`]: status === 'retry' && Array.isArray(previous.clients) ? retryAt ?? next : next
+        [`${channel}.next`]: next
     }, { [`${channel}.attemptId`]: true });
 }
 
@@ -27174,51 +27529,80 @@ const subscriptionFields = {
     endpoint: true, keys: true, vapidKeyId: true, pushHost: true, expirationTime: true
 };
 
-async function sendPush(server, client, scope, payload, options, signal) {
-    const url = new URL(client.endpoint);
+function retryAfter(value, now = Date.now()) {
+    if (!value) return;
+    const time = /^\d+$/.test(value) ? now + Number(value) * 1_000 :
+        /^[A-Za-z]{3}/.test(value) ? Date.parse(value) : NaN;
+    if (Number.isFinite(time) && time > now && time <= 8.64e15) return time;
+}
+
+async function sendPush(server, client, payload, batch) {
+    const { scope, options, signal, tokens, deferRetry } = batch;
+    // CoCreate DB checks update predicates before awaiting the mutation.
+    // Leave expired subscriptions in place until DB supports atomic conditional cleanup.
+    if (Number.isFinite(client.expirationTime) && client.expirationTime <= Date.now()) return 'failed';
+
+    if (typeof client.endpoint !== 'string' || typeof client.vapidKeyId !== 'string' || !client.vapidKeyId)
+        return 'failed';
+    let url;
+    try {
+        url = new URL(client.endpoint);
+    } catch {
+        return 'failed';
+    }
     if (url.protocol !== 'https:' || url.username || url.password ||
         !(options.allowedOrigins ?? allowedOrigins).includes(url.origin))
-        throw new Error('Push endpoint origin is not configured.');
+        return 'failed';
+
+    const security = server.kms.security;
+    let cipherText;
+    try {
+        cipherText = security.encryptWebPush(client.keys?.p256dh, client.keys?.auth, payload);
+    } catch (error) {
+        if (!(error instanceof TypeError || error instanceof RangeError ||
+            error.code === 'ERR_CRYPTO_ECDH_INVALID_PUBLIC_KEY')) throw error;
+        console.error(`[@cocreate/notification] Invalid push input for client ${client.uuid}:`, error.message);
+        return 'failed';
+    }
 
     const host = client.pushHost ?? scope.host;
     const key = await server.kms.read({
         organizationId: scope.organizationId, host, uuid: client.vapidKeyId, material: true
     });
-    if (key?.purpose !== 'vapid' || key.algorithm !== 'ES256')
-        throw new Error('The subscription VAPID key was not found.');
+    if (key?.purpose !== 'vapid' || key.algorithm !== 'ES256') return 'failed';
 
-    const authorization = server.kms.security.createVapidToken({
-        publicKey: key.key.publicKey, audience: url.origin,
-        subject: options.subject ?? `https://${host}`,
-        expiration: Math.floor(Date.now() / 1_000) + 300
-    }, key.key.privateKey);
-    const cipherText = server.kms.security.encryptWebPush(client.keys.p256dh, client.keys.auth, payload);
-    const response = await fetch(url, {
-        method: 'POST', body: cipherText, signal, redirect: 'error',
-        headers: { Authorization: authorization, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '300' }
-    });
-    await response.body?.cancel().catch(() => {});
-    return response.status;
-}
-
-async function submit(server, client, scope, notification, options, signal, read, target) {
-    const payload = JSON.stringify(await (0,_payload_js__WEBPACK_IMPORTED_MODULE_1__/* .resolvePayload */ .DQ)(server, scope, notification, options, target));
-    if (Buffer.byteLength(payload) > 3993) throw new Error('Notification payload exceeds the Web Push size limit.');
-    const status = Number.isFinite(client.expirationTime) && client.expirationTime <= Date.now()
-        ? 410 : await sendPush(server, client, scope, payload, options, signal);
-    if (status === 404 || status === 410) {
-        await read('clients', 'update', {
-            filter: { query: { endpoint: client.endpoint, vapidKeyId: client.vapidKeyId }, limit: 1 },
-            object: { uuid: client.uuid, $update: { $unset: subscriptionFields } }
-        });
-        return 'failed';
+    const subject = options.subject ?? `https://${host}`;
+    const cacheKey = JSON.stringify([host, client.vapidKeyId, key.version, key.key.publicKey, url.origin, subject]);
+    const now = Math.floor(Date.now() / 1_000);
+    let token = tokens.get(cacheKey);
+    if (!token || token.expiration <= now + 30) {
+        const expiration = now + 300;
+        token = {
+            expiration,
+            authorization: security.createVapidToken({
+                publicKey: key.key.publicKey, audience: url.origin, subject, expiration
+            }, key.key.privateKey)
+        };
+        tokens.set(cacheKey, token);
     }
+
+    const response = await fetch(url, {
+        method: 'POST', body: cipherText, signal, redirect: 'manual',
+        headers: { Authorization: token.authorization, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '300' }
+    });
+    const { status } = response;
+    const retry = status === 408 || status === 429 || (status >= 500 && status <= 599);
+    const providerRetryAt = retry ? retryAfter(response.headers?.get('Retry-After')) : undefined;
+    await response.body?.cancel().catch(() => {});
     if (status >= 200 && status < 300) return 'delivered';
+    if (status === 404 || status === 410) return 'failed';
+
     console.error(`[@cocreate/notification] Push provider returned ${status} for client ${client.uuid}.`);
-    return 'retry';
+    if (providerRetryAt) deferRetry?.(providerRetryAt);
+    return retry ? 'retry' : 'failed';
 }
 
-async function deliverTargets(server, { scope, notification, options, signal, read, saveTargets, retryAt }) {
+async function deliverTargets(server, { scope, notification, options, signal, read, saveTargets, retryAt }, batch) {
     const targets = notification.push.clients;
     const any = notification.push.delivery === 'any';
     let accepted = targets.some(target => target.status === 'delivered');
@@ -27235,9 +27619,17 @@ async function deliverTargets(server, { scope, notification, options, signal, re
             const associated = notification.userId ? userId === notification.userId :
                 !userId && target.clientId === notification.clientId;
             let status = 'failed';
+            let next = retryAt;
             if (associated && client?.endpoint && client.vapidKeyId && client.keys?.p256dh && client.keys?.auth) {
                 try {
-                    status = await submit(server, client, scope, notification, options, signal, read, target);
+                    const payload = JSON.stringify(await (0,_payload_js__WEBPACK_IMPORTED_MODULE_1__/* .resolvePayload */ .DQ)(server, scope, notification, options, target));
+                    status = await sendPush(server, client, payload, {
+                        ...batch,
+                        deferRetry(time) {
+                            if (next && time > Date.parse(next)) next = new Date(time).toISOString();
+                            batch.deferRetry?.(time);
+                        }
+                    });
                 } catch (error) {
                     signal.throwIfAborted();
                     status = 'retry';
@@ -27247,7 +27639,7 @@ async function deliverTargets(server, { scope, notification, options, signal, re
                 target.on = new Date().toISOString();
             }
             if (status === 'retry' && !retryAt) status = 'failed';
-            Object.assign(target, { status, next: status === 'retry' ? retryAt : null });
+            Object.assign(target, { status, next: status === 'retry' ? next : null });
             accepted ||= status === 'delivered';
         }
         await saveTargets(targets);
@@ -27266,13 +27658,21 @@ async function deliverTargets(server, { scope, notification, options, signal, re
 }
 
 async function deliverPush(server, input) {
-    const { scope, notification, options = {}, signal, read, pages, saveAccepted } = input;
-    if (Array.isArray(notification.push.clients)) return deliverTargets(server, { ...input, options });
+    const { scope, notification, options = {}, signal, pages, saveAccepted, retryAt, deferRetry } = input;
+    const batch = { scope, options, signal, tokens: new Map(), deferRetry };
+    if (Array.isArray(notification.push.clients)) return deliverTargets(server, { ...input, options }, batch);
     if (!notification.userId) throw new Error('Notification recipient userId is required.');
     const payload = JSON.stringify(await (0,_payload_js__WEBPACK_IMPORTED_MODULE_1__/* .resolvePayload */ .DQ)(server, scope, notification, options));
-    if (Buffer.byteLength(payload) > 3993) throw new Error('Notification payload exceeds the Web Push size limit.');
+    try {
+        server.kms.security.validateWebPushPayload(payload);
+    } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        console.error('[@cocreate/notification]', error.message);
+        return 'failed';
+    }
     const accepted = new Set(notification.push.accepted ?? []);
-    let failed = false;
+    const failed = new Set(notification.push.failed ?? []);
+    let retry = false;
     const query = {
         $or: [
             { 'session.userId': notification.userId },
@@ -27284,35 +27684,26 @@ async function deliverPush(server, input) {
     for await (const clients of pages('clients', query)) {
         for (const client of clients) {
             signal.throwIfAborted();
-            if (accepted.has(client.uuid)) continue;
+            if (accepted.has(client.uuid) || failed.has(client.uuid)) continue;
             let status;
             try {
-                status = Number.isFinite(client.expirationTime) && client.expirationTime <= Date.now()
-                    ? 410 : await sendPush(server, client, scope, payload, options, signal);
+                status = await sendPush(server, client, payload, batch);
             } catch (error) {
                 signal.throwIfAborted();
-                failed = true;
+                status = 'retry';
                 console.error(`[@cocreate/notification] Push failed for client ${client.uuid}:`, error.message);
-                continue;
             }
-            if (status === 404 || status === 410) {
-                await read('clients', 'update', {
-                    filter: { query: { endpoint: client.endpoint, vapidKeyId: client.vapidKeyId }, limit: 1 },
-                    object: {
-                        uuid: client.uuid,
-                        $update: { $unset: subscriptionFields }
-                    }
-                });
-            } else if (status >= 200 && status < 300) {
-                accepted.add(client.uuid);
-                await saveAccepted([...accepted]);
+            if (status === 'retry') {
+                retry = true;
             } else {
-                failed = true;
-                console.error(`[@cocreate/notification] Push provider returned ${status} for client ${client.uuid}.`);
+                (status === 'delivered' ? accepted : failed).add(client.uuid);
+                await saveAccepted([...accepted], [...failed]);
             }
         }
     }
-    return !failed && accepted.size > 0;
+    if (retry && retryAt) return 'retry';
+    if (!accepted.size) return 'failed';
+    return failed.size || retry ? 'partial' : true;
 }
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
@@ -27331,6 +27722,24 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var node_events__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2849);
 
+
+async function within(operation, milliseconds, message) {
+    let timer;
+    try {
+        return await Promise.race([
+            operation,
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(message)), milliseconds);
+            })
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function timeoutMs(value, fallback) {
+    return Number.isFinite(value) && value >= 0 && value <= 2147483647 ? value : fallback;
+}
 
 const EXPECTED_UNAVAILABLE_CODES = new Set([
     'ERR_MODULE_NOT_FOUND',
@@ -27373,11 +27782,18 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         this.handlers = {};
         this.endpoint = null;
         this.sessions = new Set();
-        this.listening = false;
+        this.active = false;
         this.optional = true;
         this.starting = null;
         this.stopping = null;
         this.closed = false;
+        this.lastStart = {};
+        this.renewals = Promise.resolve();
+        this.stopVersion = 0;
+    }
+
+    get listening() {
+        return this.active && this.endpoint?.listening !== false && !this.endpoint?.closing && !this.endpoint?.destroyed;
     }
 
     get address() {
@@ -27413,9 +27829,13 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
     }
 
     async start(options = {}) {
+        while (this.stopping) await this.stopping.catch(() => {});
         if (this.listening) return this;
         if (this.starting) return this.starting;
-        if (this.stopping) await this.stopping;
+        if (this.endpoint) {
+            await this.stopEndpoint().catch(() => {});
+            return this.start(options);
+        }
 
         const settings = { ...this.options, ...options };
         const port = Number(settings.port ?? this.requestedPort);
@@ -27432,33 +27852,70 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         delete nativeOptions.address;
         delete nativeOptions.port;
         delete nativeOptions.gracePeriodMs;
+        delete nativeOptions.startTimeoutMs;
+        delete nativeOptions.forceTimeoutMs;
+        nativeOptions.enableEarlyData = false;
 
+        this.lastStart = { ...options };
+        const sessions = this.sessions = new Set();
+        let abandoned = false;
         const listener = this;
         nativeOptions.onerror = error => listener.reportError(error);
         nativeOptions.onheaders = function onheaders(headers) {
+            if (abandoned || listener.sessions !== sessions) return;
             return listener.dispatchStream(this, headers);
         };
+        const pending = Promise.resolve().then(() => this.nativeQuic.listen(session => {
+            if (abandoned || this.sessions !== sessions) {
+                Promise.resolve(session.closed).catch(() => {});
+                session.destroy?.();
+                return;
+            }
+            this.trackSession(session, sessions);
+        }, nativeOptions)).then(async endpoint => {
+            if (abandoned) {
+                Promise.resolve(endpoint.closed).catch(() => {});
+                await endpoint.destroy?.();
+            }
+            return endpoint;
+        });
 
-        this.starting = Promise.resolve()
-            .then(() => this.nativeQuic.listen(session => this.trackSession(session), nativeOptions))
+        this.starting = within(pending, timeoutMs(settings.startTimeoutMs, 10000),
+            'Native QUIC startup timed out.')
             .then(endpoint => {
                 this.endpoint = endpoint;
                 this.closed = false;
-                if (endpoint?.closed && typeof endpoint.closed.then === 'function') {
+                if (endpoint.closed) {
                     endpoint.closed.then(
                         () => this.handleEndpointClosed(endpoint),
-                        error => this.handleEndpointError(endpoint, error)
+                        error => {
+                            this.handleEndpointClosed(endpoint);
+                            this.reportError(error);
+                        }
                     );
                 }
-                if (endpoint?.listening === false) {
+                if (this.stopping) throw new Error('Native QUIC startup was stopped.');
+                if (endpoint.listening === false || endpoint.closing || endpoint.destroyed) {
                     throw new Error(`Native QUIC endpoint did not begin listening on ${endpointOptions.address}.`);
                 }
-                this.listening = true;
+                this.active = true;
                 this.emit('listening');
                 return this;
             })
-            .catch(error => {
-                this.listening = false;
+            .catch(async error => {
+                abandoned = true;
+                this.active = false;
+                sessions.clear();
+                const endpoint = this.endpoint;
+                if (endpoint && !this.stopping) {
+                    try {
+                        await this.destroyEndpoint(endpoint);
+                    } catch (closeError) {
+                        this.reportError(closeError);
+                    } finally {
+                        this.handleEndpointClosed(endpoint);
+                    }
+                }
                 this.reportError(error);
                 throw error;
             })
@@ -27472,44 +27929,37 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         return this;
     }
 
-    async stop({ gracePeriodMs = 10000 } = {}) {
-        if (this.stopping) return this.stopping;
-        if (this.starting) {
-            try { await this.starting; } catch { return; }
-        }
-        const endpoint = this.endpoint;
-        if (!endpoint) {
-            this.listening = false;
-            return;
-        }
+    stop({ gracePeriodMs = this.options.gracePeriodMs } = {}) {
+        this.stopVersion++;
+        return this.stopEndpoint(gracePeriodMs);
+    }
 
-        this.stopping = (async () => {
-            let timeout;
-            let timedOut = false;
+    stopEndpoint(gracePeriodMs = this.options.gracePeriodMs) {
+        if (this.stopping) return this.stopping;
+        this.active = false;
+        this.stopping = Promise.resolve().then(async () => {
+            if (this.starting) await this.starting.catch(() => {});
+            const endpoint = this.endpoint;
+            if (!endpoint) return;
             try {
-                const closed = Promise.resolve().then(() => endpoint.close());
-                const timeoutPromise = new Promise(resolve => {
-                    timeout = setTimeout(() => {
-                        timedOut = true;
-                        resolve();
-                    }, Math.max(0, Number(gracePeriodMs) || 0));
-                    timeout.unref?.();
-                });
-                await Promise.race([closed, timeoutPromise]);
-                if (timedOut) endpoint.destroy?.();
-                await endpoint.closed;
+                await within(Promise.resolve().then(async () => {
+                    await endpoint.close();
+                    await endpoint.closed;
+                }), timeoutMs(gracePeriodMs, 10000), 'Native QUIC graceful shutdown timed out.');
+            } catch {
+                await this.destroyEndpoint(endpoint);
             } finally {
-                clearTimeout(timeout);
-                this.listening = false;
-                if (this.endpoint === endpoint) this.endpoint = null;
-                if (!this.closed) {
-                    this.closed = true;
-                    this.emit('close');
-                }
-                this.stopping = null;
+                this.handleEndpointClosed(endpoint);
             }
-        })();
+        }).finally(() => { this.stopping = null; });
         return this.stopping;
+    }
+
+    destroyEndpoint(endpoint) {
+        return within(Promise.resolve().then(async () => {
+            await endpoint.destroy();
+            await endpoint.closed;
+        }), timeoutMs(this.options.forceTimeoutMs, 1000), 'Native QUIC forced shutdown timed out.');
     }
 
     close(callback) {
@@ -27520,22 +27970,41 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 
     updateSNI(host, identity) {
         if (!host || !identity) return false;
-        const entry = { keys: [identity.key], certs: [identity.cert] };
-        if (this.endpoint?.setSNIContexts) {
-            this.endpoint.setSNIContexts({ [host]: entry });
+        const sni = { ...this.options.sni, ...this.lastStart.sni };
+        const hosts = Object.keys(sni).filter(name =>
+            (sni[name].certificateHost ?? name) === host &&
+            (identity.organizationId == null || sni[name].organizationId == null ||
+                identity.organizationId === sni[name].organizationId));
+        if (hosts.length === 0) return false;
+        for (const name of hosts) {
+            sni[name] = { ...sni[name], keys: [identity.key], certs: [identity.cert] };
         }
-        const sni = { ...(this.options.sni || {}), [host]: entry };
-        this.options = { ...this.options, sni };
+        this.setOptions({ sni });
+        delete this.lastStart.sni;
+        const version = this.stopVersion;
+        const renew = this.renewals.catch(() => {}).then(async () => {
+            // The native setter forwards identity fields only. Restart to retain
+            // shared TLS settings, ORIGIN options and the default '*' identity.
+            if (this.starting) await this.starting.catch(() => {});
+            if (this.listening && version === this.stopVersion) {
+                await this.stopEndpoint();
+                const state = this.server.state;
+                if (version === this.stopVersion && !state?.isDraining && !state?.isShuttingDown &&
+                    !state?.isCordon && !state?.isCordoned) await this.start(this.lastStart);
+            }
+        });
+        this.renewals = renew;
+        void renew.catch(error => this.reportError(error));
         return true;
     }
 
-    trackSession(session) {
-        this.sessions.add(session);
+    trackSession(session, sessions) {
+        sessions.add(session);
         session.onerror = error => this.reportError(error);
         Promise.resolve(session.closed).then(
-            () => this.sessions.delete(session),
+            () => sessions.delete(session),
             error => {
-                this.sessions.delete(session);
+                sessions.delete(session);
                 this.reportError(error);
             }
         );
@@ -27563,19 +28032,11 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
     handleEndpointClosed(endpoint) {
         if (this.endpoint !== endpoint || this.closed) return;
         this.endpoint = null;
-        this.listening = false;
+        this.active = false;
         this.closed = true;
         this.sessions.clear();
+        this.sessions = new Set();
         this.emit('close');
-    }
-
-    handleEndpointError(endpoint, error) {
-        if (this.endpoint === endpoint) {
-            this.endpoint = null;
-            this.listening = false;
-            this.closed = true;
-        }
-        this.reportError(error);
     }
 
     reportError(error) {
@@ -27628,11 +28089,17 @@ async function init(server, { loadNative = loadNativeQuic } = {}) {
     }
 
     async function refreshCertificate(host, identity) {
-        const domain = String(host || '').toLowerCase().replace(/:\d+$/, '');
+        const authority = String(host || '').trim().toLowerCase();
+        const domain = authority.startsWith('[') ? authority.slice(1, authority.indexOf(']'))
+            : authority.indexOf(':') === authority.lastIndexOf(':') ? authority.replace(/:\d+$/, '') : authority;
         if (!domain) return false;
-        let updated = false;
-        for (const listener of instances) updated = listener.updateSNI(domain, identity) || updated;
-        return updated;
+        const updates = [...instances]
+            .filter(listener => listener.updateSNI(domain, identity))
+            .map(listener => listener.renewals);
+        // The updated identities remain configured if the optional listener
+        // fails to rebind. Restart failures are reported by the listener.
+        await Promise.allSettled(updates);
+        return updates.length > 0;
     }
 
     Object.defineProperties(api, {
@@ -28833,6 +29300,1022 @@ function buildSitemapXml(files = [], domain = "") {
  * @module sitemap
  * @environment server
  */
+
+
+/***/ },
+
+/***/ 4456
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   D: () => (/* binding */ signDkim),
+/* harmony export */   h: () => (/* binding */ verifyDkim)
+/* harmony export */ });
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2561);
+/* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3538);
+
+
+
+function tags(value) {
+    const result = Object.create(null);
+    for (const item of value.split(';')) {
+        if (!item.trim()) continue;
+        const m = /^\s*([a-z][a-z0-9_]*)\s*=\s*([\s\S]*?)\s*$/.exec(item);
+        if (!m || Object.hasOwn(result, m[1])) throw Error('Invalid DKIM tags');
+        result[m[1]] = m[2];
+    }
+    return result;
+}
+const domain = s => typeof s === 'string' && s.length <= 253 && s.split('.').every(x => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(x));
+const compact = s => s.replace(/[ \t\r\n]/g, '');
+function base64(s) {
+    s = compact(s);
+    if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s)) throw Error('Invalid base64');
+    return Buffer.from(s, 'base64');
+}
+function relaxedHeader(h) {
+    const i = h.indexOf(':');
+    return h.slice(0,i).toLowerCase() + ':' + h.slice(i+1).replace(/\r\n(?=[ \t])/g,'').replace(/[ \t]+/g,' ').replace(/^ | $/g,'');
+}
+function bodyCanonical(body, mode) {
+    if (mode === 'relaxed') body = body.split('\r\n').map(l => l.replace(/[ \t]+/g,' ').replace(/ $/,'')).join('\r\n');
+    body = body.replace(/(?:\r\n)+$/,'');
+    return body ? body+'\r\n' : mode === 'simple' ? '\r\n' : '';
+}
+// Bounded initial RSA-SHA256 DKIM verifier. Unsupported features never pass.
+async function verifyDkim(raw, { lookup = node_dns_promises__WEBPACK_IMPORTED_MODULE_1__.resolveTxt, maxSignatures = 5, timeout = 5000 } = {}) {
+    const wire = raw.toString('latin1'), split = wire.indexOf('\r\n\r\n');
+    if (split < 0) return [{status:'permerror', reason:'Invalid framing'}];
+    const headers = wire.slice(0,split).split(/\r\n(?![ \t])/);
+    const names = headers.map(h => h.slice(0,h.indexOf(':')).toLowerCase());
+    const results = [];
+    for (let i=0;i<headers.length;i++) {
+        if (names[i] !== 'dkim-signature') continue;
+        if (results.length >= maxSignatures) { results.push({status:'neutral',reason:'Signature limit'}); break; }
+        let t, timer;
+        try {
+            t = tags(headers[i].slice(headers[i].indexOf(':')+1).replace(/\r\n(?=[ \t])/g,''));
+            const result = {domain:t.d, selector:t.s};
+            if (t.v !== '1' || !domain(t.d) || !domain(t.s) || !t.h || !t.b || !t.bh) throw Error('Missing or invalid signature tags');
+            if (!['rsa-sha256','ed25519-sha256'].includes(t.a) || t.l !== undefined || t.i !== undefined || (t.q && t.q !== 'dns/txt')) { results.push({...result,status:'neutral',reason:'Unsupported signature feature'}); continue; }
+            const [hc,bc='simple',extra] = (t.c || 'simple/simple').split('/');
+            if (extra || !['simple','relaxed'].includes(hc) || !['simple','relaxed'].includes(bc)) throw Error('Invalid canonicalization');
+            const now = Math.floor(Date.now()/1000);
+            if ((t.x !== undefined && (!/^\d+$/.test(t.x) || Number(t.x)<now)) || (t.t !== undefined && !/^\d+$/.test(t.t))) throw Error('Invalid signature time');
+            const signed = t.h.split(':').map(x=>x.trim().toLowerCase());
+            if (!signed.includes('from') || names.filter(n=>n==='from').length !== 1) throw Error('Invalid From coverage');
+            const hash = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256').update(bodyCanonical(wire.slice(split+4),bc),'latin1').digest();
+            if (!hash.equals(base64(t.bh))) { results.push({...result,status:'fail',reason:'Body hash mismatch'}); continue; }
+            const used = new Set([i]), selected=[];
+            for (const name of signed) { for(let j=headers.length-1;j>=0;j--) if(names[j]===name&&!used.has(j)){used.add(j);selected.push(headers[j]);break;} }
+            const sigHeader = headers[i].replace(/([;:]\s*b\s*=)[^;]*/i,'$1');
+            const canon = hc==='relaxed'?relaxedHeader:x=>x;
+            const input = selected.map(h=>canon(h)+'\r\n').join('')+canon(sigHeader);
+            let records;
+            try { records = await Promise.race([lookup(`${t.s}._domainkey.${t.d}`),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('DNS timeout')),timeout);})]); }
+            catch(e) { results.push({...result,status:['ENODATA','ENOTFOUND'].includes(e.code)?'permerror':'temperror',reason:'Key lookup failed'}); continue; }
+            if(records.length!==1) throw Error('Ambiguous DKIM key');
+            const k=tags(records[0].join(''));
+            if ((k.v && k.v!=='DKIM1') || ((k.k || 'rsa') !== (t.a==='rsa-sha256'?'rsa':'ed25519')) || !k.p || (k.h && !k.h.split(':').includes('sha256')) || (k.s && !k.s.split(':').some(x=>x==='*'||x==='email'))) throw Error('Unsupported or revoked key');
+            const bytes=base64(k.p), signature=base64(t.b), inputBytes=Buffer.from(input,'latin1');
+            let valid;
+            if(t.a==='ed25519-sha256') {
+                if(bytes.length!==32 || signature.length!==64) throw Error('Invalid Ed25519 key or signature');
+                const key=(0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createPublicKey)({key:Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),bytes]),format:'der',type:'spki'});
+                valid=(0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.verify)(null,(0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256').update(inputBytes).digest(),key,signature);
+            } else {
+                let key;
+                try { key=(0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createPublicKey)({key:bytes,format:'der',type:'spki'}); }
+                catch { key=(0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createPublicKey)({key:bytes,format:'der',type:'pkcs1'}); }
+                if(key.asymmetricKeyType!=='rsa'||key.asymmetricKeyDetails.modulusLength<1024||key.asymmetricKeyDetails.modulusLength>4096) throw Error('Invalid RSA key size');
+                valid=(0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.verify)('RSA-SHA256',inputBytes,key,signature);
+            }
+            results.push({...result,status:valid?'pass':'fail'});
+        } catch(e) { results.push({domain:t?.d,selector:t?.s,status:'permerror',reason:e.message}); }
+        finally { clearTimeout(timer); }
+    }
+    return results.length?results:[{status:'none'}];
+}
+
+// Signing provider owns the private key. Input is canonicalized header bytes.
+async function signDkim(raw, {domain: d, selector: s, algorithm = 'rsa-sha256', sign} = {}) {
+    if (!domain(d) || !domain(s) || !['rsa-sha256','ed25519-sha256'].includes(algorithm) || typeof sign !== 'function') throw Error('Invalid DKIM signing configuration');
+    const wire = raw.toString('latin1'), split = wire.indexOf('\r\n\r\n');
+    if (split < 0 || /\r(?!\n)|(?<!\r)\n/.test(wire)) throw Error('Invalid DKIM message framing');
+    const headers = wire.slice(0,split).split(/\r\n(?![ \t])/);
+    const names = headers.map(h=>h.slice(0,h.indexOf(':')).toLowerCase());
+    if (names.filter(n=>n==='from').length!==1) throw Error('DKIM requires exactly one From');
+    const selected = headers.filter((h,i)=>['from','to','cc','subject','date','message-id','reply-to','mime-version','content-type','content-transfer-encoding'].includes(names[i])).reverse();
+    const signed = selected.map(h=>h.slice(0,h.indexOf(':')).toLowerCase());
+    // Oversign From to detect insertion of a second field.
+    signed.push('from');
+    const bh = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256').update(bodyCanonical(wire.slice(split+4),'relaxed'),'latin1').digest('base64');
+    const header = `DKIM-Signature: v=1; a=${algorithm}; c=relaxed/relaxed;\r\n d=${d}; s=${s};\r\n h=${signed.join(':')};\r\n bh=${bh};\r\n b=`;
+    const input = Buffer.from(selected.map(h=>relaxedHeader(h)+'\r\n').join('')+relaxedHeader(header),'latin1');
+    const signature = await sign({algorithm, domain:d, selector:s, data:algorithm==='ed25519-sha256'?(0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256').update(input).digest():input});
+    if (!Buffer.isBuffer(signature) || signature.length<128 && algorithm==='rsa-sha256' || signature.length>512 || (algorithm==='ed25519-sha256'&&signature.length!==64)) throw Error('Invalid DKIM signature from provider');
+    return Buffer.concat([Buffer.from(header+signature.toString('base64').match(/.{1,64}/g).join('\r\n ')+'\r\n','ascii'),raw]);
+}
+
+
+/***/ },
+
+/***/ 3585
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Ex: () => (/* binding */ serializeMessage),
+/* harmony export */   Sy: () => (/* binding */ getHeaderValues),
+/* harmony export */   mE: () => (/* binding */ normalizeEnvelope),
+/* harmony export */   vY: () => (/* binding */ parseMessage)
+/* harmony export */ });
+/* unused harmony export messageIdentity */
+// RFC 5322 framing only. Header values are unfolded byte strings (Latin-1),
+// not decoded display text. MIME and SMTPUTF8 semantics are separate work.
+const fieldName = /^[\x21-\x39\x3b-\x7e]+$/;
+const invalidValue = /[\x00-\x08\x0a-\x1f\x7f]/;
+
+function parseMessage(raw, { envelope } = {}) {
+    if (!Buffer.isBuffer(raw)) throw new TypeError('Message must be a Buffer.');
+    const empty = raw.subarray(0, 2).equals(Buffer.from('\r\n'));
+    const boundary = empty ? 0 : raw.indexOf('\r\n\r\n');
+    if (boundary < 0) throw new Error('Missing header/body separator.');
+    const headers = [];
+    if (boundary) for (const line of raw.subarray(0, boundary).toString('latin1').split('\r\n')) {
+        if (invalidValue.test(line)) throw new Error('Invalid header bytes.');
+        if (/^[ \t]/.test(line)) {
+            if (!headers.length) throw new Error('Unexpected header continuation.');
+            headers[headers.length - 1].value += line;
+            continue;
+        }
+        const colon = line.indexOf(':');
+        const name = line.slice(0, colon);
+        if (colon < 1 || !fieldName.test(name)) throw new Error('Invalid header field.');
+        headers.push({ name: name.toLowerCase(), value: line.slice(colon + 1).replace(/^[ \t]+/, '') });
+    }
+    const object = { headers, body: { encoding: 'base64', data: raw.subarray(boundary + (empty ? 2 : 4)).toString('base64') }, raw: { encoding: 'base64', data: raw.toString('base64') } };
+    Object.assign(object, messageIdentity(object));
+    if (envelope !== undefined) object.envelope = normalizeEnvelope(envelope);
+    return object;
+}
+
+// Envelope paths are supplied separately by the SMTP session. No mailbox
+// grammar or recipient authorization is implied by this structural check.
+function normalizeEnvelope(envelope) {
+    if (!envelope || typeof envelope !== 'object') throw new TypeError('Invalid envelope.');
+    const { from, to } = envelope;
+    const valid = value => typeof value === 'string' && !/[\x00-\x20\x7f]/.test(value);
+    if (!(from === null || valid(from) && from.length) || !Array.isArray(to) || !to.length || to.some(value => !valid(value) || !value.length)) throw new TypeError('Invalid envelope paths.');
+    return { from, to: [...to] };
+}
+
+function getHeaderValues(object, name) {
+    const values = [];
+    for (const header of object.headers) if (header.name.toLowerCase() === name.toLowerCase()) values.push(header.value);
+    return values;
+}
+
+// Conservative modern msg-id subset. Preserve original headers even when
+// identity is absent, ambiguous or uses unsupported obsolete syntax.
+const idAtom = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+";
+const idDotAtom = `${idAtom}(?:\\.${idAtom})*`;
+const idPattern = `<${idDotAtom}@${idDotAtom}>`;
+const idList = new RegExp(`^[ \t]*${idPattern}(?:[ \t]+${idPattern})*[ \t]*$`);
+function identityValues(object, name) {
+    const values = getHeaderValues(object, name);
+    if (values.length !== 1 || !idList.test(values[0])) return [];
+    return values[0].match(new RegExp(idPattern, 'g')) ?? [];
+}
+function messageIdentity(object) {
+    const ids = identityValues(object, 'message-id');
+    return { messageId: ids.length === 1 ? ids[0] : null,
+        inReplyTo: identityValues(object, 'in-reply-to'),
+        references: identityValues(object, 'references') };
+}
+
+// Serialize the structured representation, never silently prefer stale raw bytes.
+// Folding, encoded words and MIME construction are not implemented yet.
+function serializeMessage({ headers, body }) {
+    if (!Array.isArray(headers)) throw new TypeError('Headers must be an array.');
+    const lines = [];
+    for (const { name, value } of headers) {
+        if (typeof name !== 'string' || !fieldName.test(name) || typeof value !== 'string' || invalidValue.test(value) || /[^\x00-\xff]/.test(value)) throw new Error('Invalid header field.');
+        const line = `${name}: ${value}`;
+        if (line.length > 998) throw new Error('Header line exceeds 998 bytes.');
+        lines.push(line);
+    }
+    if (body?.encoding !== 'base64' || typeof body.data !== 'string') throw new TypeError('Body must be base64.');
+    const bytes = Buffer.from(body.data, 'base64');
+    if (bytes.toString('base64') !== body.data) throw new Error('Invalid canonical base64 body.');
+    return Buffer.concat([Buffer.from(lines.length ? lines.join('\r\n') + '\r\n\r\n' : '\r\n', 'latin1'), bytes]);
+}
+
+
+/***/ },
+
+/***/ 1444
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   q: () => (/* binding */ parseMime)
+/* harmony export */ });
+/* harmony import */ var _message_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3585);
+
+
+// MIME-specific grammar; generic byte/text conversion is supplied by Utils.
+function parameterized(value) {
+    const match = /^\s*([^;]+)([\s\S]*)$/.exec(value);
+    if (!match) throw new Error('Empty MIME field');
+    const parameters = [];
+    let rest = match[2];
+    while (rest.trim()) {
+        const p = /^\s*;\s*([\w!#$%&'*+.^`|~-]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^\s;]+))/.exec(rest);
+        if (!p) throw new Error('Invalid MIME parameter');
+        parameters.push({ name: p[1].toLowerCase(), value: p[2] === undefined ? p[3] : p[2].replace(/\\(.)/g, '$1') });
+        rest = rest.slice(p[0].length);
+    }
+    return { value: match[1].trim().toLowerCase(), parameters };
+}
+function single(object, name, fallback) {
+    const values = (0,_message_js__WEBPACK_IMPORTED_MODULE_0__/* .getHeaderValues */ .Sy)(object, name);
+    if (values.length > 1) throw new Error(`Duplicate ${name}`);
+    return values[0] ?? fallback;
+}
+function quotedPrintable(bytes) {
+    const input = bytes.toString('latin1').replace(/[ \t]+(?=\r\n|$)/g, '').replace(/=\r\n/g, '');
+    if (/=(?![\da-f]{2})/i.test(input)) throw new Error('Invalid quoted-printable escape');
+    return Buffer.from(input.replace(/=([\da-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))), 'latin1');
+}
+function splitMultipart(bytes, boundary) {
+    if (!/^[0-9A-Za-z'()+_,.\/:=? -]{1,70}$/.test(boundary) || boundary.endsWith(' ')) throw new Error('Invalid MIME boundary');
+    const source = bytes.toString('latin1');
+    const escaped = boundary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`(?:^|\\r\\n)--${escaped}(--)?[ \\t]*(?:\\r\\n|$)`, 'g');
+    const parts = []; let start; let closed = false;
+    for (const match of source.matchAll(pattern)) {
+        if (start !== undefined) parts.push(Buffer.from(source.slice(start, match.index), 'latin1'));
+        if (match[1]) { closed = true; break; }
+        start = match.index + match[0].length;
+    }
+    if (!closed || !parts.length) throw new Error('Incomplete multipart body');
+    return parts;
+}
+
+// Explicit dependency injection for isolated tests. No production codec fallback.
+function parseMime(object, { utils, maxDepth = 20, maxParts = 1000 } = {}) {
+    if (typeof utils?.encodeContent !== 'function' || typeof utils?.decodeContent !== 'function') throw new TypeError('CoCreate Utils content codecs required');
+    let count = 0;
+    function visit(message, depth, defaultType = 'text/plain') {
+        if (depth > maxDepth || ++count > maxParts) throw new Error('MIME complexity limit exceeded');
+        const contentType = parameterized(single(message, 'content-type', defaultType));
+        const disposition = single(message, 'content-disposition');
+        const transferEncoding = single(message, 'content-transfer-encoding', '7bit').trim().toLowerCase();
+        const part = { headers: message.headers, contentType, transferEncoding };
+        if (disposition !== undefined) part.disposition = parameterized(disposition);
+        const id = single(message, 'content-id'); if (id !== undefined) part.contentId = id;
+        const bytes = Buffer.from(message.body.data, 'base64');
+        const parameter = name => contentType.parameters.find(p => p.name === name)?.value;
+        if (contentType.value.startsWith('multipart/')) {
+            if (!['7bit','8bit','binary'].includes(transferEncoding)) throw new Error('Invalid multipart transfer encoding');
+            part.parts = splitMultipart(bytes, parameter('boundary') ?? '').map(raw => visit((0,_message_js__WEBPACK_IMPORTED_MODULE_0__/* .parseMessage */ .vY)(raw), depth + 1, contentType.value === 'multipart/digest' ? 'message/rfc822' : 'text/plain'));
+            return part;
+        }
+        let decoded = bytes;
+        if (transferEncoding === 'base64') {
+            const value = bytes.toString('latin1').replace(/[ \t\r\n]/g, '');
+            if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) throw new Error('Invalid MIME base64');
+            decoded = utils.decodeContent({ value, encoding:'base64', format:'bytes', contentType:'application/octet-stream' });
+        } else if (transferEncoding === 'quoted-printable') decoded = quotedPrintable(bytes);
+        else if (!['7bit','8bit','binary'].includes(transferEncoding)) throw new Error('Unsupported MIME transfer encoding');
+        part.content = { encoding:'base64', data:utils.encodeContent({value:decoded, format:'base64', contentType:'application/octet-stream'}) };
+        if (contentType.value.startsWith('text/')) {
+            try { part.text = utils.decodeContent({value:decoded, format:'text', contentType:contentType.value, charset:parameter('charset') ?? 'us-ascii', fatal:true}); }
+            catch { part.textError = 'Unsupported or invalid charset'; }
+        }
+        return part;
+    }
+    return visit(object, 0);
+}
+
+
+/***/ },
+
+/***/ 9898
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   QF: () => (/* binding */ authenticate)
+/* harmony export */ });
+/* unused harmony exports verifySpf, verifyDmarc */
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8299);
+/* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3538);
+/* harmony import */ var _authentication_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4456);
+
+
+
+const validDomain = s => typeof s === 'string' && s.length <= 253 && s.split('.').every(x => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(x));
+const mailboxDomain = s => typeof s === 'string' && /^[^@<>\s]+@[^@<>\s]+$/.test(s) ? s.split('@')[1].toLowerCase() : undefined;
+async function txt(name, lookup, timeout) {
+    let timer;
+    try { return (await Promise.race([lookup(name), new Promise((_, reject) => { timer = setTimeout(() => reject(Error('DNS timeout')), timeout); })])).map(r => r.join('')); }
+    catch(e) { if (['ENODATA','ENOTFOUND'].includes(e.code)) return []; throw e; }
+    finally { clearTimeout(timer); }
+}
+// Shared lookup budget and deadline across recursive SPF evaluation.
+async function verifySpf({ from, helo, remoteAddress }, { lookup = node_dns_promises__WEBPACK_IMPORTED_MODULE_1__.resolveTxt, a = node_dns_promises__WEBPACK_IMPORTED_MODULE_1__.resolve4, aaaa = node_dns_promises__WEBPACK_IMPORTED_MODULE_1__.resolve6, mx = node_dns_promises__WEBPACK_IMPORTED_MODULE_1__.resolveMx, ptr = node_dns_promises__WEBPACK_IMPORTED_MODULE_1__.reverse, timeout = 5000 } = {}) {
+    const domain = from === null ? helo?.toLowerCase() : mailboxDomain(from);
+    const identity = from === null ? 'helo' : 'mailfrom';
+    const ip = remoteAddress?.replace(/^::ffff:(?=\d+\.)/i, '');
+    const family = (0,node_net__WEBPACK_IMPORTED_MODULE_0__.isIP)(ip), deadline = Date.now() + timeout;
+    let budget = 10, voids = 0;
+    const fail = status => { throw Object.assign(Error(status), { status }); };
+    async function dns(fn, name) {
+        let timer, records;
+        try {
+            records = await Promise.race([Promise.resolve().then(()=>fn(name)), new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')), Math.max(0,deadline-Date.now()));})]);
+        } catch(e) { if(['ENODATA','ENOTFOUND'].includes(e.code)) records=[]; else fail('temperror'); }
+        finally { clearTimeout(timer); }
+        if(!records.length && ++voids>2) fail('permerror');
+        return records;
+    }
+    const charge = () => { if(--budget<0) fail('permerror'); };
+    function matches(address,bits) {
+        if((0,node_net__WEBPACK_IMPORTED_MODULE_0__.isIP)(address)!==family) return false;
+        const block=new node_net__WEBPACK_IMPORTED_MODULE_0__.BlockList(), type=family===4?'ipv4':'ipv6';
+        try { block.addSubnet(address,bits,type); } catch { fail('permerror'); }
+        return block.check(ip,type);
+    }
+    async function validatedNames() {
+        const names = (await dns(ptr, ip)).slice(0, 10), result = [];
+        for (const name of names) {
+            if (!validDomain(name)) continue;
+            if ((await dns(family === 4 ? a : aaaa, name)).some(address => matches(address, family === 4 ? 32 : 128))) result.push(name.toLowerCase());
+        }
+        return result;
+    }
+    async function expand(spec, name) {
+        const sender = from === null ? `postmaster@${domain}` : from;
+        let result = '';
+        for (let i = 0; i < spec.length; i++) {
+            if (spec[i] !== '%') { result += spec[i]; continue; }
+            const c = spec[++i];
+            if (c === '%') { result += '%'; continue; }
+            if (c === '_') { result += ' '; continue; }
+            if (c === '-') { result += '%20'; continue; }
+            if (c !== '{') fail('permerror');
+            const end = spec.indexOf('}', i + 1);
+            if (end < 0) fail('permerror');
+            const m = /^([slodipvh])(\d*)(r?)([.\-+,/_=]*)$/i.exec(spec.slice(i + 1, end));
+            if (!m) fail('permerror');
+            const [, letter, count, rev, delimiters] = m;
+            const key = letter.toLowerCase();
+            let value = {s:sender,l:sender.split('@')[0],o:domain,d:name,h:helo,v:family===4?'in-addr':'ip6',i:ip}[key];
+            if (key === 'i' && family === 6) {
+                const halves = ip.split('::');
+                const left = halves[0].split(':').filter(Boolean), right = (halves[1]??'').split(':').filter(Boolean);
+                if (ip.includes('.')) fail('not-evaluated');
+                value = [...left,...Array(8-left.length-right.length).fill('0'),...right].map(x=>x.padStart(4,'0')).join('').split('').join('.');
+            }
+            if (key === 'p') { const names = await validatedNames(); value = names.find(x=>x===name)||names.find(x=>x.endsWith('.'+name))||names[0]||'unknown'; }
+            if (typeof value !== 'string' || count && Number(count)===0) fail('permerror');
+            let parts = value.split(new RegExp('['+(delimiters||'.').replace(/[-/]/g,'\\$&')+']'));
+            if (rev) parts.reverse();
+            if (count) parts = parts.slice(-Number(count));
+            value = parts.join('.');
+            result += letter===key ? value : encodeURIComponent(value).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+            i = end;
+        }
+        while (result.length > 253 && result.includes('.')) result = result.slice(result.indexOf('.')+1);
+        return result.toLowerCase();
+    }
+    async function evaluate(name, stack=[]) {
+        name=name.toLowerCase();
+        if(!validDomain(name)||stack.includes(name)) fail('permerror');
+        const records=(await dns(lookup,name)).map(r=>r.join('')).filter(r=>/^v=spf1(?: |$)/i.test(r));
+        if(!records.length) return 'none';
+        if(records.length!==1) fail('permerror');
+        const terms=[], modifiers=new Map();
+        for(const term of records[0].trim().split(/ +/).slice(1)) {
+            const mod=/^([a-z][a-z0-9_.-]*)=(.+)$/i.exec(term);
+            if(mod) { const k=mod[1].toLowerCase(); if(modifiers.has(k)) fail('permerror'); modifiers.set(k,mod[2]); continue; }
+            const m=/^([+?~-]?)(all|ip4|ip6|include|a|mx|exists|ptr)(?::([^/]+))?(?:\/(\d+))?(?:\/\/(\d+))?$/i.exec(term);
+            if(!m) fail('permerror');
+            const [,qual,k,arg,v4,v6]=m, kind=k.toLowerCase();
+            if(kind==='all'&&(arg||v4||v6)||['include','exists'].includes(kind)&&(!arg||v4||v6)||kind==='ptr'&&(v4||v6)) fail('permerror');
+            if(['ip4','ip6'].includes(kind)&&((0,node_net__WEBPACK_IMPORTED_MODULE_0__.isIP)(arg)!==Number(kind[2])||v6!==undefined||Number(v4??0)>(kind==='ip4'?32:128))) fail('permerror');
+            if(['a','mx'].includes(kind)&&(Number(v4??0)>32||Number(v6??0)>128)) fail('permerror');
+            terms.push({qual,kind,arg,v4,v6});
+        }
+        for(const {qual,kind,arg,v4,v6} of terms) {
+            let match=false;
+            if(kind==='all') match=true;
+            else if(kind==='ip4'||kind==='ip6') match=family===Number(kind[2])&&matches(arg,Number(v4??(family===4?32:128)));
+            else {
+                charge(); const target=await expand(arg??name,name);
+                if(!validDomain(target)) fail('permerror');
+                if(kind==='include') { const r=await evaluate(target,[...stack,name]); if(r==='none') fail('permerror'); match=r==='pass'; }
+                else if(kind==='ptr') match=(await validatedNames()).some(n=>n===target||n.endsWith('.'+target));
+                else if(kind==='exists') match=(await dns(a,target)).length>0;
+                else {
+                    const hosts=kind==='mx'?(await dns(mx,target)).map(r=>r.exchange):[target];
+                    if(hosts.length>10) fail('permerror');
+                    for(const host of hosts) {
+                        if(host==='.'||host==='') continue;
+                        if(!validDomain(host)) fail('permerror');
+                        const addresses=await dns(family===4?a:aaaa,host);
+                        if(addresses.some(address=>matches(address,Number(family===4?v4??32:v6??128)))) {match=true;break;}
+                    }
+                }
+            }
+            if(match) return ({'+':'pass','-':'fail','~':'softfail','?':'neutral','':'pass'})[qual];
+        }
+        if(modifiers.has('redirect')) { charge(); const target=await expand(modifiers.get('redirect'),name); const r=await evaluate(target,[...stack,name]); if(r==='none') fail('permerror'); return r; }
+        return 'neutral';
+    }
+    let status;
+    try { status=!validDomain(domain)||!family?'permerror':await evaluate(domain); } catch(e) { status=e.status??'temperror'; }
+    return {status,domain,identity};
+}
+// Relaxed alignment requires a trusted organizational-domain resolver.
+async function verifyDmarc(headers, spf, dkim, { lookup = node_dns_promises__WEBPACK_IMPORTED_MODULE_1__.resolveTxt, timeout = 5000, organizationalDomain } = {}) {
+    const from = headers.filter(h=>h.name.toLowerCase()==='from');
+    const value = from.length===1 ? from[0].value.trim() : '';
+    const domain = mailboxDomain(value) ?? mailboxDomain(/^[^<>]*<([^<>]+)>$/.exec(value)?.[1]);
+    if (!validDomain(domain)) return {status:'not-evaluated',reason:'Unsupported From syntax'};
+    let records, policyDomain=domain, org;
+    try {
+        if (organizationalDomain) { org=await organizationalDomain(domain); if (!validDomain(org)||!(domain===org||domain.endsWith('.'+org))) throw Error('Invalid organizational domain'); }
+        records=(await txt('_dmarc.'+domain,lookup,timeout)).filter(r=>/^v=DMARC1(?:\s*;|$)/.test(r));
+        if (!records.length && org && org!==domain) { policyDomain=org; records=(await txt('_dmarc.'+org,lookup,timeout)).filter(r=>/^v=DMARC1(?:\s*;|$)/.test(r)); }
+    }
+    catch { return {status:'temperror',domain}; }
+    if (!records.length) return {status:org?'none':'not-evaluated',domain};
+    if (records.length!==1) return {status:'permerror',domain};
+    const tags=Object.create(null);
+    for(const part of records[0].split(';')) { if(!part.trim()) continue; const m=/^\s*([a-z]+)\s*=\s*([^;]+?)\s*$/.exec(part); if(!m||Object.hasOwn(tags,m[1])) return {status:'permerror',domain}; tags[m[1]]=m[2]; }
+    if(!['none','quarantine','reject'].includes(tags.p)||['aspf','adkim'].some(k=>tags[k]&&!['r','s'].includes(tags[k]))) return {status:'permerror',domain};
+    if (tags.sp && !['none','quarantine','reject'].includes(tags.sp)) return {status:'permerror',domain};
+    const result={domain,policyDomain,policy:policyDomain!==domain?(tags.sp??tags.p):tags.p};
+    async function aligned(candidate, mode) {
+        if (!validDomain(candidate)) return false;
+        candidate=candidate.toLowerCase();
+        if (candidate===domain) return true;
+        if (mode==='s') return false;
+        if (!org) return undefined;
+        const other=await organizationalDomain(candidate);
+        if (!validDomain(other)||!(candidate===other||candidate.endsWith('.'+other))) throw Error('Invalid organizational domain');
+        return other===org;
+    }
+    try {
+        const checks=[];
+        if (spf.status==='pass') checks.push(await aligned(spf.domain,tags.aspf));
+        for (const d of dkim) if(d.status==='pass') checks.push(await aligned(d.domain,tags.adkim));
+        if(checks.includes(true)) return {...result,status:'pass'};
+        if ([spf,...dkim].some(x=>x.status==='temperror')) return {...result,status:'temperror'};
+        if(checks.includes(undefined)||[spf,...dkim].some(x=>x.status==='not-evaluated')) return {...result,status:'not-evaluated'};
+        return {...result,status:'fail'};
+    } catch { return {...result,status:'temperror'}; }
+}
+async function authenticate(raw, object, context, options) {
+    const dkim=options.dkim===true?await (0,_authentication_js__WEBPACK_IMPORTED_MODULE_2__/* .verifyDkim */ .h)(raw):[{status:'not-evaluated'}];
+    const spf=options.spf===true?await verifySpf({...context,from:object.envelope.from}):{status:'not-evaluated'};
+    const dmarc=options.dmarc===true?await verifyDmarc(object.headers,spf,dkim,{organizationalDomain:options.organizationalDomain}):{status:'not-evaluated'};
+    return {dkim,spf,dmarc};
+}
+
+
+/***/ },
+
+/***/ 6862
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   q: () => (/* binding */ parse),
+/* harmony export */   s: () => (/* binding */ createServer)
+/* harmony export */ });
+/* harmony import */ var _storage_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9163);
+/* harmony import */ var _core_message_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3585);
+/* harmony import */ var _session_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(2682);
+
+
+
+// Internal parsing entry point; not an SMTP listener or durable acceptance API.
+function parse(raw, options) {
+    return (0,_core_message_js__WEBPACK_IMPORTED_MODULE_1__/* .parseMessage */ .vY)(raw, options);
+}
+
+;
+
+// Register with CoCreate TCP; the caller owns listener startup and shutdown.
+function createServer(server, { port = 25, hostname, authorizeRecipient, accept, persistence, utils, maxBytes = 10 * 1024 * 1024, timeout = 300000, maxRecipients = 100, secureContext, requireTLS = false, authentication } = {}) {
+    if (typeof server.tcp?.createServer !== 'function') throw new TypeError('CoCreate TCP required');
+    if (typeof hostname !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(hostname)) throw new TypeError('Valid SMTP hostname required');
+    let serverAuthorization = false;
+    const authorizeWithServer = async (address, context = {}) => {
+        if (typeof server.authorize?.request !== 'function' || typeof server.db?.getOrganization !== 'function') return false;
+        const host = address.slice(address.lastIndexOf('@') + 1).toLowerCase();
+        const organization = await server.db.getOrganization({ host });
+        if (!organization || organization.error || typeof organization.uuid !== 'string' || !organization.uuid ||
+            context.organizationId && context.organizationId !== organization.uuid) return false;
+        const request = { organizationId: organization.uuid, host, api: 'smtp', execute: 'smtp.recipient', recipient: address, from: context.from ?? null };
+        const result = await server.authorize.request(request);
+        if (result?.authorize !== true || result.organizationId !== request.organizationId || result.host !== request.host || result.recipient !== address)
+            return false;
+        return context.organizationId ? true : { organizationId: organization.uuid };
+    };
+    if (!authorizeRecipient && server.authorize?.request) {
+        authorizeRecipient = authorizeWithServer;
+        serverAuthorization = true;
+    }
+    if (persistence !== undefined) {
+        if (accept) throw new TypeError('Choose one acceptance interface');
+        ({ authorizeRecipient, accept } = (0,_storage_js__WEBPACK_IMPORTED_MODULE_0__/* .createStorage */ .w)(server, { ...persistence, authorizeRecipient: persistence.authorizeRecipient ?? authorizeRecipient }));
+    } else if (serverAuthorization && typeof accept === 'function') {
+        const applicationAccept = accept;
+        accept = async (object, context) => {
+            for (const address of new Set(object.envelope.to))
+                if (await authorizeWithServer(address, { ...context, from: object.envelope.from }) !== true) return false;
+            return applicationAccept(object, context);
+        };
+    }
+    if (typeof authorizeRecipient !== 'function' || typeof accept !== 'function') throw new TypeError('Recipient authorization and durable acceptance required');
+    if (typeof utils?.encodeContent !== 'function' || typeof utils?.decodeContent !== 'function') throw new TypeError('CoCreate Utils required');
+    for (const value of [maxBytes, timeout, maxRecipients]) if (!Number.isSafeInteger(value) || value <= 0) throw new RangeError('Invalid SMTP limit');
+    const getSecureContext = !secureContext && typeof server.tls?.SNICallback === 'function'
+        ? () => new Promise((resolve, reject) => server.tls.SNICallback(hostname, (error, context) => error ? reject(error) : resolve(context)))
+        : undefined;
+    if (requireTLS && !secureContext && !getSecureContext) throw new TypeError('TLS context required');
+    return server.tcp.createServer(port, false, socket => (0,_session_js__WEBPACK_IMPORTED_MODULE_2__/* .session */ .d)(socket, { hostname, authorizeRecipient, accept, utils, maxBytes, timeout, maxRecipients, secureContext, getSecureContext, requireTLS, authentication }), { proxy: false });
+}
+
+
+/***/ },
+
+/***/ 2682
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   d: () => (/* binding */ session)
+/* harmony export */ });
+/* harmony import */ var _core_policy_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9898);
+/* harmony import */ var node_tls__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7893);
+/* harmony import */ var _core_message_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3585);
+/* harmony import */ var _core_mime_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(1444);
+
+
+
+
+
+// Deliberately limited ASCII mailbox subset; full RFC path grammar is pending.
+const mailbox = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/;
+function session(socket, { hostname, authorizeRecipient, accept, utils, maxBytes, timeout, maxRecipients, secureContext, getSecureContext, requireTLS, authentication }) {
+    const remoteAddress = socket.remoteAddress;
+    let encrypted = false, upgrading = false;
+    let helo, greeted = false, from, to = [], data = false, chunks = [], size = 0, overflow = false, invalidData = false;
+    let pending = Buffer.alloc(0), closed = false, organizationId;
+    // Bound application callbacks even when the peer is paused.
+    async function bounded(fn) {
+        let timer;
+        try { return await Promise.race([Promise.resolve().then(fn), new Promise((_, reject) => { timer = setTimeout(() => reject(Error('SMTP callback deadline exceeded')), timeout); })]); }
+        finally { clearTimeout(timer); }
+    }
+    const reset = () => { from = undefined; organizationId = undefined; to = []; data = false; chunks = []; size = 0; overflow = false; invalidData = false; };
+    const reply = line => { if (!closed && !socket.destroyed) socket.write(line + '\r\n'); };
+    const end = line => { if (!closed) { closed = true; socket.end(line + '\r\n'); } };
+    socket.on('error', () => socket.destroy());
+    socket.on('close', () => { closed = true; });
+    socket.setTimeout(timeout, () => end('421 Idle timeout'));
+    async function line(bytes) {
+        if (data) {
+            if (bytes.equals(Buffer.from('.'))) {
+                if (invalidData) { reset(); return reply('554 Unsupported message encoding'); }
+                if (overflow) { reset(); return reply('552 Message exceeds limit'); }
+                const raw = Buffer.concat(chunks, size), envelope = { from, to }, context = { organizationId, remoteAddress, encrypted, helo };
+                reset();
+                let object;
+                try { object = (0,_core_message_js__WEBPACK_IMPORTED_MODULE_2__/* .parseMessage */ .vY)(raw, { envelope }); object.mime = (0,_core_mime_js__WEBPACK_IMPORTED_MODULE_3__/* .parseMime */ .q)(object, { utils }); }
+                catch { return reply('554 Invalid message format'); }
+                try { if (authentication) object.authentication = await bounded(() => (0,_core_policy_js__WEBPACK_IMPORTED_MODULE_0__/* .authenticate */ .QF)(raw, object, context, authentication)); if (await bounded(() => accept(object, context)) !== true) return reply('451 Message not accepted'); }
+                catch { return reply('451 Message not accepted'); }
+                return reply('250 Message accepted');
+            }
+            if (bytes[0] === 46) bytes = bytes.subarray(1);
+            if (bytes.includes(0) || bytes.some(byte => byte > 127)) { invalidData = true; chunks = []; return; }
+            if (bytes.length > 998 || size + bytes.length + 2 > maxBytes) { overflow = true; chunks = []; return; }
+            if (!overflow && !invalidData) { chunks.push(bytes, Buffer.from('\r\n')); size += bytes.length + 2; }
+            return;
+        }
+        if (bytes.length > 510 || bytes.some(b => b < 32 || b > 126)) return reply('500 Invalid command');
+        const command = bytes.toString('ascii');
+        const match = /^([A-Za-z]+)(?: +(.*))?$/.exec(command);
+        if (!match) return reply('500 Invalid command');
+        const verb = match[1].toUpperCase(), arg = match[2] ?? '';
+        if (['QUIT', 'RSET', 'DATA', 'STARTTLS'].includes(verb) && arg) return reply('501 Unexpected argument');
+        if (verb === 'QUIT' && !arg) return end('221 Closing connection');
+        if (verb === 'NOOP') return reply('250 OK');
+        if (verb === 'RSET' && !arg) { reset(); return reply('250 OK'); }
+        if (verb === 'EHLO' || verb === 'HELO') {
+            if (!arg || /\s/.test(arg)) return reply('501 Greeting requires domain');
+            reset(); greeted = true; helo = arg;
+            return reply(verb === 'EHLO' ? `250-${hostname}\r\n${(secureContext || getSecureContext) && !encrypted ? '250-STARTTLS\r\n' : ''}250 SIZE ${maxBytes}` : `250 ${hostname}`);
+        }
+        if (verb === 'STARTTLS' && !arg) {
+            if ((!secureContext && !getSecureContext) || encrypted) return reply('502 STARTTLS unavailable');
+            if (!greeted || from !== undefined) return reply('503 Bad sequence');
+            if (pending.length) return end('554 STARTTLS must not be pipelined');
+            let context = secureContext, timer;
+            try {
+                if (!context) context = await Promise.race([getSecureContext(), new Promise((_, reject) => { timer = setTimeout(() => reject(Error('TLS context timeout')), Math.min(timeout, 10000)); })]);
+                if (!context?.context) throw Error('Invalid TLS context');
+            } catch { return reply('454 TLS temporarily unavailable'); }
+            finally { clearTimeout(timer); }
+            if (closed || socket.destroyed) return;
+            upgrading = true;
+            const plain = socket;
+            plain.removeListener('data', onData);
+            plain.setTimeout(0);
+            plain.removeAllListeners('timeout');
+            await new Promise(resolve => plain.write('220 Ready to start TLS\r\n', resolve));
+            if (closed || plain.destroyed) return;
+            socket = new node_tls__WEBPACK_IMPORTED_MODULE_1__.TLSSocket(plain, { isServer: true, secureContext: context });
+            socket.on('error', () => socket.destroy());
+            socket.on('close', () => { closed = true; });
+            socket.setTimeout(timeout, () => socket.destroy());
+            socket.once('secure', () => {
+                encrypted = true; greeted = false; helo = undefined; reset(); upgrading = false;
+                socket.on('data', onData); socket.resume();
+            });
+            socket.resume();
+            return;
+        }
+        if (verb === 'MAIL') {
+            if (requireTLS && !encrypted) return reply('530 STARTTLS required');
+            if (!greeted || from !== undefined) return reply('503 Bad sequence');
+            const path = /^FROM: *<([^<>]*)>(?: +SIZE=([0-9]+))?$/i.exec(arg);
+            if (!path || (path[1] && !mailbox.test(path[1]))) return reply('501 Unsupported sender path or parameter');
+            if (path[2] && Number(path[2]) > maxBytes) return reply('552 Message exceeds limit');
+            from = path[1] || null; return reply('250 Sender OK');
+        }
+        if (verb === 'RCPT') {
+            if (from === undefined) return reply('503 MAIL required');
+            const path = /^TO: *<([^<>]+)>$/i.exec(arg);
+            if (!path || !mailbox.test(path[1])) return reply('501 Unsupported recipient path');
+            if (to.length >= maxRecipients) return reply('452 Too many recipients');
+            try {
+                const result = await bounded(() => authorizeRecipient(path[1], { from, organizationId }) );
+                if (result !== true && !(result && typeof result.organizationId === 'string' && result.organizationId)) return reply('550 Recipient rejected');
+                if (result !== true) {
+                    if (organizationId && organizationId !== result.organizationId) return reply('452 Separate organization transaction required');
+                    organizationId = result.organizationId;
+                }
+            }
+            catch { return reply('451 Recipient lookup failed'); }
+            to.push(path[1]); return reply('250 Recipient OK');
+        }
+        if (verb === 'DATA' && !arg) {
+            if (from === undefined || !to.length) return reply('503 RCPT required');
+            data = true; return reply('354 End data with <CRLF>.<CRLF>');
+        }
+        return reply('502 Command not implemented');
+    }
+    async function onData(chunk) {
+        socket.pause();
+        try {
+            pending = Buffer.concat([pending, chunk]);
+            let index;
+            while (!closed && !upgrading && (index = pending.indexOf('\r\n')) !== -1) {
+                const bytes = pending.subarray(0, index); pending = pending.subarray(index + 2);
+                if (bytes.includes(10) || bytes.includes(13)) { end('500 Invalid line ending'); break; }
+                await line(bytes);
+            }
+            if (pending.length > (data ? 1000 : 511)) end('500 Line too long');
+        } catch { end('451 Session failed'); }
+        finally { if (!closed && !upgrading) socket.resume(); }
+    }
+    socket.on('data', onData);
+    reply(`220 ${hostname} ESMTP`);
+    socket.resume();
+}
+
+
+/***/ },
+
+/***/ 9163
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   w: () => (/* binding */ createStorage)
+/* harmony export */ });
+// Application supplies recipient policy and a verified durability boundary.
+// DB execution alone is not evidence of durable persistence.
+function createStorage(server, { storage, database, array, authorizeRecipient, confirmDurability } = {}) {
+    if (typeof server.db?.getOrganization !== 'function' || typeof server.db?.execute !== 'function') throw new TypeError('CoCreate DB required');
+    if (![storage, database, array].every(value => typeof value === 'string' && value.length)) throw new TypeError('Explicit email storage scope required');
+    if (typeof authorizeRecipient !== 'function' || typeof confirmDurability !== 'function') throw new TypeError('Recipient policy and durability confirmation required');
+    async function resolve(address) {
+        const host = address.slice(address.lastIndexOf('@') + 1).toLowerCase();
+        const organization = await server.db.getOrganization({ host });
+        if (!organization || organization.error || typeof organization.uuid !== 'string' || !organization.uuid) throw new Error('Organization resolution failed');
+        return { host, organizationId: organization.uuid };
+    }
+    return {
+        async authorizeRecipient(address, context) {
+            const scope = await resolve(address);
+            // Revalidate the host mapping before writing, not just at RCPT time.
+            if (await authorizeRecipient(address, { ...context, ...scope }) !== true) return false;
+            return scope;
+        },
+        async accept(object, context) {
+            if (!context?.organizationId || !Array.isArray(object?.envelope?.to) || !object.envelope.to.length) return false;
+            for (const address of new Set(object.envelope.to)) {
+                if (typeof address !== 'string' || !/^[^@\s]+@[^@\s]+$/.test(address)) return false;
+                const scope = await resolve(address);
+                if (scope.organizationId !== context.organizationId || await authorizeRecipient(address, { ...context, ...scope, from: object.envelope.from }) !== true) return false;
+            }
+            const request = { execute: 'db.object.create', organizationId: context.organizationId, storage, database, array, object };
+            const response = await server.db.execute(request);
+            if (response?.success !== true) return false;
+            return await confirmDurability(response, request) === true;
+        }
+    };
+}
+
+
+/***/ },
+
+/***/ 4612
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _inbound_index_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6862);
+/* harmony import */ var _outbound_index_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9265);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3357);
+
+
+
+
+const utils = { encodeContent: _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .encodeContent */ .s, decodeContent: _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .decodeContent */ .K };
+
+async function authorize(server, request) {
+    if (typeof server.authorize?.request !== 'function') throw new Error('CoCreate Authorize is required for SMTP sending.');
+    if (typeof request.organizationId !== 'string' || !request.organizationId || typeof request.host !== 'string' || !request.host)
+        throw new TypeError('Trusted SMTP authorization scope is required.');
+    const result = await server.authorize.request(request);
+    if (result?.authorize !== true) throw Object.assign(new Error('SMTP operation is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
+    for (const key of ['organizationId','host','from','recipients','signingDomain'])
+        if (JSON.stringify(result[key]) !== JSON.stringify(request[key])) throw new Error(`SMTP authorization changed ${key}.`);
+    return result;
+}
+
+async function init(server) {
+    if (!server || typeof server !== 'object') throw new TypeError('SMTP.init requires a server instance.');
+    if (server.smtp) throw new Error('SMTP is already initialized.');
+    const api = {
+        parse: _inbound_index_js__WEBPACK_IMPORTED_MODULE_0__/* .parse */ .q,
+        async send(message, options = {}) {
+            const trusted = options.authorization;
+            const recipients = message?.envelope?.to;
+            const request = {
+                ...trusted,
+                api: 'smtp', execute: 'smtp.send',
+                from: message?.envelope?.from ?? null,
+                recipients: Array.isArray(recipients) ? [...recipients] : [],
+                signingDomain: options.dkim?.domain ?? null
+            };
+            await authorize(server, request);
+            return (0,_outbound_index_js__WEBPACK_IMPORTED_MODULE_1__/* .send */ .t)(message, options);
+        },
+        createServer: options => (0,_inbound_index_js__WEBPACK_IMPORTED_MODULE_0__/* .createServer */ .s)(server, options)
+    };
+    const config = server.config?.get?.('smtp') ?? {};
+    const handlers = server.shutdownHandlers ??= new Set();
+    const close = () => undefined;
+    server.smtp = api;
+    handlers.add(close);
+    api.close = async () => {
+        handlers.delete(close);
+        delete api.port;
+    };
+    const enabled = config.enabled === true || config.enabled === 'true';
+    if (enabled) {
+        if (server.isWorker === false) {
+            handlers.delete(close);
+            delete server.smtp;
+            throw new Error('SMTP listener requires a CoCreate worker process.');
+        }
+        let listener;
+        try { listener = (0,_inbound_index_js__WEBPACK_IMPORTED_MODULE_0__/* .createServer */ .s)(server, { ...config, utils }); }
+        catch (error) {
+            handlers.delete(close);
+            delete server.smtp;
+            throw error;
+        }
+        api.listener = listener;
+        api.port = listener.port;
+    }
+    return api;
+}
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "default", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 9265
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   t: () => (/* binding */ send)
+/* harmony export */ });
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8299);
+/* harmony import */ var node_tls__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7893);
+/* harmony import */ var _core_authentication_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4456);
+/* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3538);
+/* harmony import */ var _core_message_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3585);
+
+
+
+
+
+
+const domainPattern = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/i;
+const mailboxPattern = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[^@]+$/i;
+function domain(address) {
+    if (!mailboxPattern.test(address) || address.length > 254 || address.indexOf('@') > 64) throw new TypeError('Unsupported SMTP mailbox');
+    const host = address.split('@')[1].toLowerCase();
+    if (!domainPattern.test(host) || host.split('.').some(label => label.length > 63)) throw new TypeError('Invalid mailbox domain');
+    return host;
+}
+function bounded(promise, timeout) {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('SMTP deadline exceeded')), timeout); })]).finally(() => clearTimeout(timer));
+}
+const restricted = new node_net__WEBPACK_IMPORTED_MODULE_0__.BlockList();
+for (const [range, prefix] of [
+    ['0.0.0.0',8], ['10.0.0.0',8], ['100.64.0.0',10], ['127.0.0.0',8],
+    ['169.254.0.0',16], ['172.16.0.0',12], ['192.0.0.0',24], ['192.0.2.0',24],
+    ['192.88.99.0',24], ['192.168.0.0',16], ['198.18.0.0',15], ['198.51.100.0',24],
+    ['203.0.113.0',24], ['224.0.0.0',4], ['240.0.0.0',4]
+]) restricted.addSubnet(range,prefix,'ipv4');
+for (const [range, prefix] of [['::',128],['::1',128],['fc00::',7],['fe80::',10],['ff00::',8],['2001:db8::',32]]) restricted.addSubnet(range,prefix,'ipv6');
+const isPublicAddress = address => {
+    const family = (0,node_net__WEBPACK_IMPORTED_MODULE_0__.isIP)(address);
+    if (family === 4) return !restricted.check(address,'ipv4');
+    if (family !== 6 || address.includes('%') || address.toLowerCase().startsWith('::ffff:')) return false;
+    const global = new node_net__WEBPACK_IMPORTED_MODULE_0__.BlockList();
+    global.addSubnet('2000::',3,'ipv6');
+    return global.check(address,'ipv6') && !restricted.check(address,'ipv6');
+};
+async function publicAddress(host, resolver, timeout) {
+    const records = await bounded(resolver.lookup(host,{all:true,verbatim:true}),timeout);
+    const record = records.find(item => isPublicAddress(item.address));
+    if (!record) throw Object.assign(new Error('MX destination has no public address'),{code:'EDESTINATION'});
+    return record.address;
+}
+async function mx(host, resolver, timeout) {
+    let records;
+    try { records = await bounded(resolver.resolveMx(host), timeout); }
+    catch (error) { if (error.code !== 'ENODATA') throw error; records = []; }
+    if (!records.length) return [host];
+    if (records.length === 1 && records[0].priority === 0 && ['', '.'].includes(records[0].exchange)) return [];
+    if (records.some(r => !domainPattern.test(r.exchange) || !Number.isInteger(r.priority))) throw new Error('Invalid MX response');
+    return records.sort((a,b) => a.priority-b.priority).map(r => r.exchange);
+}
+function connection(socket, timeout) {
+    let buffer = '', pending, failure;
+    const replies = [];
+    let lines = [], code;
+    function fail(error) { failure = error; if (pending) { pending.reject(error); pending = undefined; } socket.destroy(); }
+    const closed = () => fail(new Error('SMTP connection closed'));
+    const onData = chunk => {
+        buffer += chunk.toString('latin1');
+        if (buffer.length > 65536) return fail(new Error('SMTP reply too large'));
+        let end;
+        while ((end = buffer.indexOf('\r\n')) >= 0) {
+            const line = buffer.slice(0,end); buffer = buffer.slice(end+2);
+            const match = /^([2345]\d\d)(?:([ -])(.*))?$/.exec(line);
+            if (!match || line.length > 510 || (code && code !== Number(match[1])) || lines.length >= 100) return fail(new Error('Malformed SMTP reply'));
+            code = Number(match[1]); lines.push(match[3] ?? '');
+            if (match[2] !== '-') {
+                const reply = {code, message:lines.join('\n')}; lines = []; code = undefined;
+                if (pending) { const p = pending; pending = undefined; p.resolve(reply); }
+                else { if (replies.length >= 4) return fail(new Error('Unexpected SMTP replies')); replies.push(reply); }
+            }
+        }
+    };
+    socket.on('error', fail);
+    socket.on('close', closed);
+    socket.on('data', onData);
+    async function read() {
+        if (replies.length) return replies.shift();
+        if (failure) throw failure;
+        return bounded(new Promise((resolve,reject) => { pending = {resolve,reject}; }), timeout);
+    }
+    return {read, detach() { if (buffer || lines.length || replies.length || pending || failure) throw new Error('Unexpected buffered SMTP data'); socket.pause(); socket.off('data',onData); socket.off('error',fail); socket.off('close',closed); }, async command(value) { socket.write(value); return read(); }};
+}
+const status = code => code >= 500 ? 'failed' : 'deferred';
+async function deliver(host, recipients, envelope, wire, options) {
+    const {hostname, port, timeout, connect, allowPlaintext, ca, transactionTimeout} = options;
+    const deadline = Date.now() + transactionTimeout;
+    const remainingTime = () => Math.max(1, Math.min(timeout, deadline - Date.now()));
+    let deadlineTimer;
+    const results = new Map(); let stage = 'connect', socket;
+    const record = (recipient, reply, state = status(reply.code)) => results.set(recipient, {recipient, host, status:state, ...reply});
+    const requireCode = (reply, expected) => { if (!expected.includes(reply.code)) throw Object.assign(new Error(reply.message), {reply}); };
+    try {
+        socket = connect({host:options.address ?? host, port});
+        deadlineTimer = setTimeout(() => socket?.destroy(new Error("SMTP transaction deadline exceeded")), transactionTimeout);
+        let client = connection(socket, remainingTime());
+        requireCode(await client.read(), [220]);
+        stage = 'hello';
+        let reply = await client.command(`EHLO ${hostname}\r\n`);
+        if ([500,502,504].includes(reply.code)) reply = await client.command(`HELO ${hostname}\r\n`);
+        requireCode(reply,[250]);
+        if (reply.message.split('\n').slice(1).some(line => /^STARTTLS(?:\s|$)/i.test(line))) {
+            requireCode(await client.command('STARTTLS\r\n'),[220]);
+            client.detach();
+            socket = node_tls__WEBPACK_IMPORTED_MODULE_1__["default"].connect({socket, servername:host, rejectUnauthorized:true, minVersion:'TLSv1.2', ca});
+            await bounded(new Promise((resolve,reject)=>{socket.once('secureConnect',resolve);socket.once('error',reject);socket.once('close',()=>reject(new Error('TLS closed')));}),remainingTime());
+            client = connection(socket,remainingTime());
+            requireCode(await client.command(`EHLO ${hostname}\r\n`),[250]);
+        } else if (!allowPlaintext) throw new Error('STARTTLS unavailable; plaintext requires opt-in');
+        stage = 'mail';
+        requireCode(await client.command(`MAIL FROM:<${envelope.from ?? ''}>\r\n`),[250]);
+        stage = 'recipient';
+        for (const recipient of recipients) {
+            reply = await client.command(`RCPT TO:<${recipient}>\r\n`);
+            if (![250,251,252].includes(reply.code)) {
+                record(recipient,reply);
+                if (reply.code === 421) throw Object.assign(new Error(reply.message), {reply});
+            }
+        }
+        const accepted = recipients.filter(r => !results.has(r));
+        if (accepted.length) {
+            stage = 'data';
+            requireCode(await client.command('DATA\r\n'),[354]);
+            stage = 'commit';
+            reply = await client.command(wire);
+            for (const recipient of accepted) record(recipient,reply,reply.code === 250 ? 'delivered' : reply.code >= 400 ? status(reply.code) : 'unknown');
+        }
+        try { await client.command('QUIT\r\n'); } catch {}
+    } catch (error) {
+        for (const recipient of recipients) if (!results.has(recipient)) {
+            const reply = error.reply ?? {code:null,message:error.message};
+            record(recipient,reply,stage === 'commit' ? 'unknown' : reply.code ? status(reply.code) : 'deferred');
+        }
+    } finally { clearTimeout(deadlineTimer); socket?.destroy(); }
+    return [...results.values()];
+}
+
+// Direct MTA delivery with authenticated STARTTLS by default.
+async function send(message, {hostname, allowPlaintext = false, ca, dkim, resolver = node_dns_promises__WEBPACK_IMPORTED_MODULE_3__["default"], connect, port = 25, timeout = 30000, transactionTimeout = 300000, maxBytes = 10*1024*1024} = {}) {
+    const envelope = (0,_core_message_js__WEBPACK_IMPORTED_MODULE_4__/* .normalizeEnvelope */ .mE)(message?.envelope);
+    if (!domainPattern.test(hostname ?? '') || !Number.isSafeInteger(timeout) || timeout <= 0 || !Number.isSafeInteger(transactionTimeout) || transactionTimeout <= 0 || transactionTimeout > 2147483647 || timeout > 2147483647 || !Number.isSafeInteger(maxBytes) || maxBytes <= 0 || !Number.isInteger(port) || port < 1 || port > 65535) throw new TypeError('Invalid outbound configuration');
+    if (envelope.from !== null) domain(envelope.from);
+    const groups = new Map();
+    for (const recipient of new Set(envelope.to)) { const host = domain(recipient); if (!groups.has(host)) groups.set(host,[]); groups.get(host).push(recipient); }
+    let raw = (0,_core_message_js__WEBPACK_IMPORTED_MODULE_4__/* .serializeMessage */ .Ex)(message);
+    if (raw.length > maxBytes) throw new Error('Message exceeds size limit');
+    if (dkim) raw = await bounded((0,_core_authentication_js__WEBPACK_IMPORTED_MODULE_2__/* .signDkim */ .D)(raw,dkim),timeout);
+    if (raw.length > maxBytes || raw.some(byte => byte > 127 || byte === 0)) throw new Error('Only bounded 7-bit SMTP messages supported');
+    let data = raw.toString('ascii');
+    if (/\r(?!\n)|(?<!\r)\n/.test(data) || data.split('\r\n').some(line => line.length > 998)) throw new Error('Invalid SMTP DATA framing');
+    if (!data.endsWith('\r\n')) data += '\r\n';
+    const wire = data.replace(/(^|\r\n)\./g,'$1..') + '.\r\n';
+    const results = [];
+    for (const [host, recipients] of groups) {
+        let hosts;
+        try { hosts = await mx(host,resolver,timeout); }
+        catch (error) { results.push(...recipients.map(recipient => ({recipient,status:error.code === 'ENOTFOUND' ? 'failed' : 'deferred',code:null,message:error.message}))); continue; }
+        if (!hosts.length) { results.push(...recipients.map(recipient => ({recipient,status:'failed',code:556,message:'Domain accepts no mail'}))); continue; }
+        let remaining = recipients;
+        for (let i=0;i<Math.min(hosts.length,10);i++) {
+            let address;
+            try {
+                // An injected connector is an explicit trusted test/host boundary.
+                address = connect ? hosts[i] : await publicAddress(hosts[i],resolver,timeout);
+            } catch (error) {
+                if (['EDESTINATION','ENOTFOUND','EAI_AGAIN','ETIMEDOUT','ETIMEOUT'].includes(error.code) && i + 1 < Math.min(hosts.length,10)) continue;
+                const state = error.code === 'EDESTINATION' || error.code === 'ENOTFOUND' ? 'failed' : 'deferred';
+                results.push(...remaining.map(recipient=>({recipient,status:state,code:null,message:error.message})));
+                remaining=[];
+                break;
+            }
+            const attempt = await deliver(hosts[i],remaining,envelope,wire,{hostname,port,timeout,connect:connect ?? (options=>node_net__WEBPACK_IMPORTED_MODULE_0__["default"].createConnection(options)),address,allowPlaintext,ca,transactionTimeout});
+            remaining = [];
+            for (const result of attempt) {
+                if (result.status === 'deferred' && i+1 < Math.min(hosts.length,10)) remaining.push(result.recipient);
+                else results.push(result);
+            }
+            if (!remaining.length) break;
+        }
+    }
+    return {recipients:results};
+}
 
 
 /***/ },
@@ -33499,14 +34982,14 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8298);
 /* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9627);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6564);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(2561);
-/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(8299);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(6674);
-/* harmony import */ var node_tls__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(7893);
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(2561);
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8299);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(6674);
+/* harmony import */ var node_tls__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(7893);
+/* harmony import */ var node_sqlite__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(8548);
 /* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(5663);
 /* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(3538);
-/* harmony import */ var node_util__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(4472);
+/* harmony import */ var node_timers_promises__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(7309);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(8038);
 /* harmony import */ var _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(6864);
 /********************************************************************************
@@ -33549,8 +35032,7 @@ const certificatesConfig = {
 
 let server = null;
 let client = null;
-const KEY_PATH = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join((0,node_os__WEBPACK_IMPORTED_MODULE_5__.homedir)(), ".cocreate", "certificates") + node_path__WEBPACK_IMPORTED_MODULE_7__["default"].sep;
-const runOpenSSL = (0,node_util__WEBPACK_IMPORTED_MODULE_9__.promisify)(node_child_process__WEBPACK_IMPORTED_MODULE_2__.execFile);
+const KEY_PATH = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join((0,node_os__WEBPACK_IMPORTED_MODULE_4__.homedir)(), ".cocreate", "certificates") + node_path__WEBPACK_IMPORTED_MODULE_7__["default"].sep;
 const localCertificates = new Map();
 
 function logPrefix() {
@@ -34003,12 +35485,9 @@ class NativeCertificatesClient {
 }
 
 function selfSignedDomain(rawHost) {
-    const host = rawHost.trim().toLowerCase();
-    const domain = (0,node_net__WEBPACK_IMPORTED_MODULE_4__.isIP)(host) ? host : normalizeDomain(host);
-    if (!(0,node_net__WEBPACK_IMPORTED_MODULE_4__.isIP)(domain) && !/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i.test(domain)) {
-        throw new TypeError("A DNS hostname or IP address is required.");
-    }
-    return domain;
+    const host = typeof rawHost === "string" ? rawHost.trim() : rawHost;
+    const authority = typeof host === "string" && host.match(/^(\[[^\]]+\]|[^:[\]]+):[0-9]+$/);
+    return _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_11__/* .kms */ .iv.normalizeCertificateIdentity(authority ? authority[1] : host);
 }
 
 /**
@@ -34021,54 +35500,95 @@ function selfSignedDomain(rawHost) {
 async function createSelfSignedCert(rawHost = "localhost") {
     const domain = selfSignedDomain(rawHost);
     const { privateKey: key } = _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_11__/* .kms */ .iv.generateKeyPair("rsa", { modulusLength: 2048 });
-    const directory = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtemp(node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join((0,node_os__WEBPACK_IMPORTED_MODULE_5__.tmpdir)(), "cocreate-tls-"));
-    const keyPath = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, "key.pem");
+    return { cert: _cocreate_kms_server__WEBPACK_IMPORTED_MODULE_11__/* .kms */ .iv.createSelfSignedCertificate(key, [domain]), key, domain };
+}
 
+async function withCertificateLock(directory, operation) {
+    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(directory, { recursive: true, mode: 0o700 });
+    // Shared mounts must enforce SQLite file locks across all hosts.
+    const lock = new node_sqlite__WEBPACK_IMPORTED_MODULE_6__.DatabaseSync(node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, ".certificate-lock.sqlite"));
+    const deadline = Date.now() + 30_000;
     try {
-        await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].writeFile(keyPath, key, { mode: 0o600 });
-        const { stdout: cert } = await runOpenSSL("openssl", [
-            "req", "-x509", "-new", "-key", keyPath, "-sha256", "-days", "365",
-            "-subj", `/CN=${domain.length <= 64 ? domain : "CoCreate"}`,
-            "-addext", "basicConstraints=critical,CA:FALSE",
-            "-addext", "extendedKeyUsage=serverAuth",
-            "-addext", `subjectAltName=${(0,node_net__WEBPACK_IMPORTED_MODULE_4__.isIP)(domain) ? "IP" : "DNS"}:${domain}`
-        ]);
-        return { cert, key, domain };
+        for (;;) {
+            try {
+                lock.exec("BEGIN IMMEDIATE");
+                break;
+            } catch (error) {
+                if ((error.errcode & 0xff) !== 5 || Date.now() >= deadline) throw error; // SQLITE_BUSY
+                await (0,node_timers_promises__WEBPACK_IMPORTED_MODULE_9__.setTimeout)(25);
+            }
+        }
+        await publishCertificatePair(directory);
+        return await operation();
     } finally {
-        await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rm(directory, { recursive: true, force: true });
+        lock.close();
     }
 }
 
-async function loadOrCreateSelfSignedCert(domain) {
-    // Isolate these credentials from certificates managed by ACME.
-    const directory = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(KEY_PATH, ".self-signed", domain);
-    const certPath = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, "fullchain.pem");
-    const keyPath = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, "private-key.pem");
-    try {
-        const [cert, key] = await Promise.all([
-            node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(certPath, "utf8"),
-            node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(keyPath, "utf8")
-        ]);
-        const certificate = new node_crypto__WEBPACK_IMPORTED_MODULE_3__.X509Certificate(cert);
-        const matchesHost = (0,node_net__WEBPACK_IMPORTED_MODULE_4__.isIP)(domain)
-            ? certificate.checkIP(domain)
-            : certificate.checkHost(domain, { subject: "never" });
-        const now = Date.now();
-        if (matchesHost && Date.parse(certificate.validFrom) <= now &&
-            now < Date.parse(certificate.validTo) && certificate.checkPrivateKey((0,node_crypto__WEBPACK_IMPORTED_MODULE_3__.createPrivateKey)(key))) {
-            return { cert, key, domain };
-        }
-    } catch {
-        // Generate credentials when the saved pair is absent or unreadable.
-    }
-
-    const credentials = await createSelfSignedCert(domain);
-    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(directory, { recursive: true, mode: 0o700 });
-    await Promise.all([
-        node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].writeFile(certPath, credentials.cert, { mode: 0o600 }),
-        node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].writeFile(keyPath, credentials.key, { mode: 0o600 })
+async function readCertificatePair(directory, encoding) {
+    const [cert, key] = await Promise.all([
+        node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, "fullchain.pem"), encoding),
+        node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, "private-key.pem"), encoding)
     ]);
-    return credentials;
+    const certificate = new node_crypto__WEBPACK_IMPORTED_MODULE_2__.X509Certificate(cert);
+    if (!certificate.checkPrivateKey((0,node_crypto__WEBPACK_IMPORTED_MODULE_2__.createPrivateKey)(key))) {
+        throw new Error("Certificate and private key do not match");
+    }
+    return { cert, key, certificate };
+}
+
+const certificateFiles = ["private-key.pem", "fullchain.pem"];
+
+async function publishCertificatePair(directory) {
+    const pending = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, ".certificate-pending");
+    for (const filename of certificateFiles) {
+        try {
+            await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rename(node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(pending, filename), node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, filename));
+        } catch (error) {
+            if (error.code !== "ENOENT") throw error;
+        }
+    }
+    try {
+        await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rmdir(pending);
+    } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+    }
+}
+
+async function writeCertificatePair(directory, { cert, key }) {
+    const staging = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, ".certificate-staging");
+    const pending = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(directory, ".certificate-pending");
+    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rm(staging, { recursive: true, force: true });
+    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(staging, { mode: 0o700 });
+    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].writeFile(node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(staging, certificateFiles[0]), key, { mode: 0o600 });
+    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].writeFile(node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(staging, certificateFiles[1]), cert, { mode: 0o600 });
+
+    // Record both files before either live file changes. If a process dies
+    // between renames, the next lock holder finishes publishing the pair.
+    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rename(staging, pending);
+    await publishCertificatePair(directory);
+}
+
+async function loadOrCreateSelfSignedCert(domain) {
+    const directory = node_path__WEBPACK_IMPORTED_MODULE_7__["default"].join(KEY_PATH, ".self-signed", domain);
+    return withCertificateLock(directory, async () => {
+        try {
+            const { cert, key, certificate } = await readCertificatePair(directory, "utf8");
+            const matchesHost = (0,node_net__WEBPACK_IMPORTED_MODULE_3__.isIP)(domain)
+                ? certificate.checkIP(domain)
+                : certificate.checkHost(domain, { subject: "never" });
+            const now = Date.now();
+            if (matchesHost && Date.parse(certificate.validFrom) <= now && now < Date.parse(certificate.validTo)) {
+                return { cert, key, domain };
+            }
+        } catch (error) {
+            if (error.syscall && error.code !== "ENOENT") throw error;
+        }
+
+        const credentials = await createSelfSignedCert(domain);
+        await writeCertificatePair(directory, credentials);
+        return credentials;
+    });
 }
 
 /**
@@ -34204,10 +35724,7 @@ async function load(rawDomain) {
     const domain = normalizeDomain(rawDomain);
     const targetPath = `${KEY_PATH}${domain}/`;
     try {
-        const [key, cert] = await Promise.all([
-            node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(`${targetPath}private-key.pem`),
-            node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(`${targetPath}fullchain.pem`)
-        ]);
+        const { key, cert } = await withCertificateLock(targetPath, () => readCertificatePair(targetPath));
         return { key, cert };
     } catch (error) {
         console.error(`${logPrefix()} Error loading SSL certificates for domain "${domain}":`, error.message);
@@ -34226,20 +35743,13 @@ async function set(rawHost, expires, organizationId, hostKeyPath, cert, key) {
 
     if (cert && key) {
         try {
-            await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(targetPath, { recursive: true, mode: 0o700 });
-            const temporaryPath = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtemp(`${targetPath}.tmp-`);
-            try {
-                await Promise.all([
-                    node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].writeFile(`${temporaryPath}/fullchain.pem`, cert, { mode: 0o600 }),
-                    node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].writeFile(`${temporaryPath}/private-key.pem`, key, { mode: 0o600 })
-                ]);
-                await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rename(`${temporaryPath}/fullchain.pem`, `${targetPath}fullchain.pem`);
-                await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rename(`${temporaryPath}/private-key.pem`, `${targetPath}private-key.pem`);
-            } finally {
-                await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rm(temporaryPath, { recursive: true, force: true });
+            if (!new node_crypto__WEBPACK_IMPORTED_MODULE_2__.X509Certificate(cert).checkPrivateKey((0,node_crypto__WEBPACK_IMPORTED_MODULE_2__.createPrivateKey)(key))) {
+                throw new Error("Certificate and private key do not match");
             }
+            await withCertificateLock(targetPath, () => writeCertificatePair(targetPath, { cert, key }));
         } catch (err) {
             console.error(`${logPrefix()} Failed writing certificates to disk for "${domain}":`, err.message);
+            throw err;
         }
     }
 
@@ -34480,10 +35990,7 @@ async function check(rawHost, organizationId, pathname = "") {
 
     if ((0,node_fs__WEBPACK_IMPORTED_MODULE_1__.existsSync)(fullchainPath) && (0,node_fs__WEBPACK_IMPORTED_MODULE_1__.existsSync)(privateKeyPath)) {
         try {
-            const [cert, key] = await Promise.all([
-                node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(fullchainPath, "utf8"),
-                node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(privateKeyPath, "utf8")
-            ]);
+            const { cert } = await withCertificateLock(hostKeyPath, () => readCertificatePair(hostKeyPath, "utf8"));
             const expires = readCertificateExpiry(cert);
 
             if (isValid(expires)) {
@@ -34608,7 +36115,7 @@ async function SNICallback(domainName, cb) {
 
         if (isValidDomain) {
             const credentials = await load(cleanDomain);
-            const sslContext = node_tls__WEBPACK_IMPORTED_MODULE_6__["default"].createSecureContext(credentials);
+            const sslContext = node_tls__WEBPACK_IMPORTED_MODULE_5__["default"].createSecureContext(credentials);
 
             if (certificatesConfig.cache) {
                 secureContextCache.set(cleanDomain, {
@@ -34654,10 +36161,7 @@ async function checkCertificate(input, organizationId = null, renewDaysBeforeExp
 
     if ((0,node_fs__WEBPACK_IMPORTED_MODULE_1__.existsSync)(fullchainPath) && (0,node_fs__WEBPACK_IMPORTED_MODULE_1__.existsSync)(privateKeyPath)) {
         try {
-            const [cert, key] = await Promise.all([
-                node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(fullchainPath, "utf8"),
-                node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(privateKeyPath, "utf8")
-            ]);
+            const { cert, key } = await withCertificateLock(hostKeyPath, () => readCertificatePair(hostKeyPath, "utf8"));
             const expires = readCertificateExpiry(cert);
             const valid = isCertificateValid(cert, renewDaysBeforeExpiry);
 
@@ -34672,10 +36176,7 @@ async function checkCertificate(input, organizationId = null, renewDaysBeforeExp
     const hasValidCert = await check(domain, organizationId);
     if (hasValidCert && (0,node_fs__WEBPACK_IMPORTED_MODULE_1__.existsSync)(fullchainPath) && (0,node_fs__WEBPACK_IMPORTED_MODULE_1__.existsSync)(privateKeyPath)) {
         try {
-            const [cert, key] = await Promise.all([
-                node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(fullchainPath, "utf8"),
-                node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readFile(privateKeyPath, "utf8")
-            ]);
+            const { cert, key } = await withCertificateLock(hostKeyPath, () => readCertificatePair(hostKeyPath, "utf8"));
             const expires = readCertificateExpiry(cert);
             const valid = isCertificateValid(cert, renewDaysBeforeExpiry);
 
@@ -37309,10 +38810,9 @@ function getClockOffset() {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   K: () => (/* binding */ decodeContent)
+/* harmony export */   K: () => (/* binding */ decodeContent),
+/* harmony export */   s: () => (/* binding */ encodeContent)
 /* harmony export */ });
-/* unused harmony export encodeContent */
-/* unused harmony import specifier */ var isTextContentType;
 /* harmony import */ var _contentType_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4109);
 
 
@@ -37464,7 +38964,7 @@ function convert(options, transform) {
  */
 function encodeContent({ format = "auto", charset = "utf-8", fatal = false, ...options } = {}) {
     return convert(options, (bytes, contentType, mediaType) => {
-        if (format === "text" || (format === "auto" && isTextContentType(contentType))) {
+        if (format === "text" || (format === "auto" && (0,_contentType_js__WEBPACK_IMPORTED_MODULE_0__/* .isTextContentType */ .tl)(contentType))) {
             return textContent(bytes, charset, fatal, mediaType);
         }
         if (format === "binary") return binaryString(bytes);
@@ -41162,6 +42662,7 @@ try {
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tcp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3661)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.dns = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3833)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tls = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(6931)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.smtp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(4612)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.quic = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(5566)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.http = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(2360)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.files = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(6883)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
