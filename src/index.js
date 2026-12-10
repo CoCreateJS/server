@@ -66,6 +66,7 @@ try {
         server.tcp = await (await import('@cocreate/tcp')).default.init(server);
         server.dns = await (await import('@cocreate/dns')).default.init(server);
         server.tls = await (await import('@cocreate/tls')).default.init(server);
+        server.smtp = await (await import('@cocreate/smtp')).default.init(server);
         server.quic = await (await import('@cocreate/quic')).default.init(server);
         server.http = await (await import('@cocreate/http')).default.init(server);
         server.files = await (await import('@cocreate/file/server')).default.init(server);
