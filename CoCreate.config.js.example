@@ -3,7 +3,7 @@ module.exports = {
     "email": "<email to use for loggin>",
     "password": "<password to use for loggin>",
     "organizationId": "<CoCreate Organization ID>",
-    "key": "<CoCreate API Key>",
+    "apiKey": "<CoCreate API Key>",
     "host": "<CoCreate subdomain or custom domain pointing to CoCreate Server>",
     "persistence": {
         "name": "mongodb",

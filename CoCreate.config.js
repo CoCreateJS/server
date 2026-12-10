@@ -1,6 +1,6 @@
 export default {
     organizationId: "",
-    key: "",
+    apiKey: "",
     host: "",
     workers: 2, // Number of worker processes
     manager: {
