@@ -342,12 +342,12 @@ The primary process coordinates responsibilities associated with the local runti
 Depending on configuration, these may include:
 
 - Worker lifecycle management
-- Process coordination
+- Native process supervision
 - Runtime initialization
 - Scheduled services
 - Infrastructure operations
 - Local resource management
-- Cluster communication
+- Outbound Socket Server communication for worker controls and peer requests
 
 ### Worker Processes
 
@@ -465,6 +465,12 @@ initialization. When TCP is enabled, `server.tcp[port]` owns each listening
 port and forwards to `server.http[port]`. Set `tcp.enabled` to `false` to have
 the HTTP instances listen directly. Ports come from `server.config.get('ports')`,
 defaulting to HTTP 80 and HTTPS 443.
+
+Socket Server is initialized in both primary and worker processes and bound to
+`server.send()`. Workers attach Socket upgrades to their application listeners;
+the primary keeps Socket Server outbound only so it can use the same request,
+response, awareness, and peer connection lifecycle without adding a separate
+primary message transport.
 
 ```javascript
 await server.db.execute({
