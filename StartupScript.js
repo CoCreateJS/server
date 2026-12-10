@@ -28,7 +28,6 @@ const config = JSON.parse(fs.readFileSync(path, "utf8"));
 Object.assign(config, Object.fromEntries(
     ["organizationId", "serverId", "clusterId", "host"].map((key, index) => [key, process.argv[index + 1]])
 ));
-for (const key of ["organization_id", "server_id", "cluster_id"]) delete config[key];
 fs.writeFileSync(path, "export default " + JSON.stringify(config, null, 2) + String.fromCharCode(10), { mode: 0o600 });
 ' "$organizationId" "$serverId" "$clusterId" "$host"
 chmod 600 /root/.cocreate/config.js
