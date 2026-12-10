@@ -79,6 +79,9 @@ jobs:
           manifest = json.loads((root / 'runtime-manifest.json').read_text())
           if manifest.get('schema_version') != 1:
               raise SystemExit('Source channel needs a build with runtime-manifest.json schema 1')
+          expected_source_stage = 'dev' if stage == 'test' else 'test'
+          if manifest.get('promoted_to') != expected_source_stage:
+              raise SystemExit(f"{stage} promotion requires an artifact promoted from {expected_source_stage}")
           source = manifest['source_sha']
           if not re.fullmatch(r'[0-9a-f]{40}', source):
               raise SystemExit('Invalid build source SHA')
@@ -139,7 +142,7 @@ jobs:
           set -euo pipefail
           mkdir promoted
           python3 - <<'PY'
-          import json, os, re, shutil, subprocess
+          import hashlib, json, os, re, shutil, subprocess
           from datetime import datetime, timezone
           from pathlib import Path
           stage, tag = os.environ['STAGE'], os.environ['TARGET_TAG']
@@ -159,10 +162,19 @@ jobs:
           assets = {}
           for name, metadata in manifest['assets'].items():
               target_name = name.replace('cocreate-server-node-', f'cocreate-server-{version}-node-', 1) if version else name
-              shutil.copyfile(source / name, output / target_name)
+              source_file, output_file = source / name, output / target_name
+              shutil.copyfile(source_file, output_file)
+              digest = hashlib.file_digest(output_file.open('rb'), 'sha256').hexdigest()
+              if output_file.stat().st_size != metadata['bytes'] or digest != metadata['sha256']:
+                  raise SystemExit(f'Promotion changed archive bytes: {name}')
               (output / f'{target_name}.sha256').write_text(f"{metadata['sha256']}  {target_name}\n")
               assets[target_name] = {**metadata, 'original_name': name}
-          manifest.update(assets=assets, promoted_to=stage, promoted_at=datetime.now(timezone.utc).isoformat())
+          manifest.update(
+              assets=assets,
+              promoted_from='dev-latest' if stage == 'test' else 'test-latest',
+              promoted_to=stage,
+              promoted_at=datetime.now(timezone.utc).isoformat(),
+          )
           if version:
               manifest['release_version'] = version
           (output / 'runtime-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
@@ -193,6 +205,32 @@ jobs:
           fi
           gh release upload "$TARGET_TAG" promoted/*.tar.gz promoted/*.sha256 --repo "$GITHUB_REPOSITORY" --clobber
           gh release upload "$TARGET_TAG" promoted/runtime-manifest.json --repo "$GITHUB_REPOSITORY" --clobber
+          mkdir published
+          gh release download "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --dir published --pattern '*.tar.gz' --pattern '*.sha256' --pattern runtime-manifest.json
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          before = json.loads(Path('candidate/runtime-manifest.json').read_text())
+          after = json.loads(Path('published/runtime-manifest.json').read_text())
+          if before['build_id'] != after['build_id']:
+              raise SystemExit('Published release points to a different development build')
+          before_hashes = sorted(item['sha256'] for item in before['assets'].values())
+          after_hashes = sorted(item['sha256'] for item in after['assets'].values())
+          if before_hashes != after_hashes:
+              raise SystemExit('Promotion changed the archive SHA-256 set')
+          expected_names = set(after['assets'])
+          actual_names = {path.name for path in Path('published').glob('*.tar.gz')}
+          if actual_names != expected_names:
+              raise SystemExit('Published archive filenames do not match the promotion manifest')
+          for name, metadata in after['assets'].items():
+              archive = Path('published') / name
+              digest = hashlib.file_digest(archive.open('rb'), 'sha256').hexdigest()
+              if archive.stat().st_size != metadata['bytes'] or digest != metadata['sha256']:
+                  raise SystemExit(f'Published archive bytes differ from the validated dev artifact: {name}')
+              if (Path('published') / f'{name}.sha256').read_text().split() != [digest, name]:
+                  raise SystemExit(f'Published checksum sidecar is invalid: {name}')
+          print(f"Verified {len(expected_names)} promoted archives retain the dev SHA-256 values.")
+          PY
           if [[ "$STAGE" == test ]]; then
             gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/test-latest" -f sha="$TARGET_REF" -F force=true
           fi

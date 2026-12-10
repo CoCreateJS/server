@@ -7,7 +7,7 @@ if [[ "$(node -p 'process.platform')" != "linux" ]]; then
     exit 1
 fi
 
-NODE_VERSION="24.18.0"
+NODE_VERSION="26.15.0"
 if [[ "$(node --version)" != "v${NODE_VERSION}" ]]; then
     echo "Runtime archives must use Node.js v${NODE_VERSION}; found $(node --version)." >&2
     exit 1

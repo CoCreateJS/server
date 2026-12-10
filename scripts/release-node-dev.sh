@@ -19,7 +19,6 @@ if [[ ! "${DATE}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
 fi
 
 TAG="dev-${DATE}"
-CHANNEL_TAG="dev-latest"
 RELEASE_DIR="${RELEASES_DIR}/${DATE}"
 NOTES_PATH="${RELEASE_DIR}/RELEASE-NOTES.txt"
 ASSETS=()
@@ -72,14 +71,8 @@ publish_release() {
     fi
 }
 
-echo "Publishing dated release ${TAG}..."
+echo "Publishing dated development snapshot ${TAG}..."
 publish_release "${TAG}" "Development Build — ${DATE}"
 
-# Keep a stable prerelease URL for development provisioning. The dated release
-# above remains available if this moving channel upload fails or needs rollback.
-echo "Updating the stable development channel ${CHANNEL_TAG}..."
-publish_release "${CHANNEL_TAG}" "Latest Development Build — ${DATE}"
-
 echo "Published ${TAG}: https://github.com/${REPOSITORY}/releases/tag/${TAG}"
-echo "Updated ${CHANNEL_TAG} x86_64 asset: https://github.com/${REPOSITORY}/releases/download/${CHANNEL_TAG}/cocreate-server-node-linux-x86_64.tar.gz"
-echo "Updated ${CHANNEL_TAG} arm64 asset: https://github.com/${REPOSITORY}/releases/download/${CHANNEL_TAG}/cocreate-server-node-linux-arm64.tar.gz"
+echo "The promotable dev-latest channel is published only by the dev-bundle workflow."

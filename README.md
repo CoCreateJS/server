@@ -207,7 +207,7 @@ await server.init();
 
 The runtime initializes its configured capabilities and prepares the application environment.
 
-### Register an HTTP Route
+### Define an HTTP Endpoint
 
 ```javascript
 import server from '@cocreate/server';
@@ -215,14 +215,13 @@ import server from '@cocreate/server';
 await server.init();
 
 if (server.isWorker) {
-  server.routes.set('/health', async (req, res) => {
-    res.writeHead(200, {
-      'Content-Type': 'application/json'
-    });
-
-    res.end(JSON.stringify({
-      status: 'healthy'
-    }));
+  await server.db.execute({
+    execute: 'db.object.create',
+    array: 'files',
+    object: [{
+      host: ['*'], pathname: '/health', src: '{"status":"healthy"}',
+      'content-type': 'application/json'
+    }]
   });
 }
 ```
@@ -252,7 +251,6 @@ if (server.isPrimary) {
 
 if (server.isWorker) {
   await import('@cocreate/users');
-  await import('@cocreate/organizations');
 }
 ```
 
@@ -344,12 +342,12 @@ The primary process coordinates responsibilities associated with the local runti
 Depending on configuration, these may include:
 
 - Worker lifecycle management
-- Process coordination
+- Native process supervision
 - Runtime initialization
 - Scheduled services
 - Infrastructure operations
 - Local resource management
-- Cluster communication
+- Outbound Socket Server communication for worker controls and peer requests
 
 ### Worker Processes
 
@@ -459,18 +457,29 @@ CoCreateServer provides networking capabilities for building connected applicati
 
 The runtime supports HTTP-based application services and secure communication through TLS-enabled configurations.
 
-Applications can register routes and implement custom request handling.
+Application endpoints are database-backed files resolved by CoCreate File.
+The `@cocreate/http` module creates native listeners at `server.http[port]`;
+the `secure` flag on each instance identifies HTTPS ports. CoCreateServer
+attaches Socket upgrades and starts each configured listener during worker
+initialization. When TCP is enabled, `server.tcp[port]` owns each listening
+port and forwards to `server.http[port]`. Set `tcp.enabled` to `false` to have
+the HTTP instances listen directly. Ports come from `server.config.get('ports')`,
+defaulting to HTTP 80 and HTTPS 443.
+
+Socket Server is initialized in both primary and worker processes and bound to
+`server.send()`. Workers attach Socket upgrades to their application listeners;
+the primary keeps Socket Server outbound only so it can use the same request,
+response, awareness, and peer connection lifecycle without adding a separate
+primary message transport.
 
 ```javascript
-server.routes.set('/api/status', async (req, res) => {
-  res.writeHead(200, {
-    'Content-Type': 'application/json'
-  });
-
-  res.end(JSON.stringify({
-    service: 'CoCreateServer',
-    status: 'running'
-  }));
+await server.db.execute({
+  execute: 'db.object.create',
+  array: 'files',
+  object: [{
+    host: ['*'], pathname: '/api/status', src: '{"service":"CoCreateServer","status":"running"}',
+    'content-type': 'application/json'
+  }]
 });
 ```
 
@@ -1151,7 +1160,6 @@ CoCreateServer is designed to be extended through JavaScript modules.
 
 ```javascript
 await import('@cocreate/users');
-await import('@cocreate/organizations');
 await import('@cocreate/notification');
 ```
 
@@ -1159,17 +1167,16 @@ await import('@cocreate/notification');
 
 Modules can be assigned to primary or worker processes according to their responsibilities.
 
-### Custom Routes
+### Database-Backed Endpoints
 
 ```javascript
-server.routes.set('/api/custom', async (req, res) => {
-  res.writeHead(200, {
-    'Content-Type': 'application/json'
-  });
-
-  res.end(JSON.stringify({
-    message: 'Hello from CoCreateServer'
-  }));
+await server.db.execute({
+  execute: 'db.object.create',
+  array: 'files',
+  object: [{
+    host: ['*'], pathname: '/api/custom', src: '{"message":"Hello from CoCreateServer"}',
+    'content-type': 'application/json'
+  }]
 });
 ```
 

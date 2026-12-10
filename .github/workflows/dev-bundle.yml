@@ -35,7 +35,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24.18.0'
+          node-version: '26.15.0'
 
       - name: Verify committed local Server distribution
         run: |
@@ -95,6 +95,7 @@ jobs:
               Path(f'{file}.sha256').write_text(f'{digest}  {file.name}\n')
           Path('runtime-manifest.json').write_text(json.dumps({
               'schema_version': 1,
+              'promoted_to': 'dev',
               'build_id': f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}",
               'source_sha': os.environ['GITHUB_SHA'],
               'source_run_id': os.environ['GITHUB_RUN_ID'],

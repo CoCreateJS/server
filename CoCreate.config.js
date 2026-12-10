@@ -1,6 +1,6 @@
 export default {
     organizationId: "",
-    key: "",
+    apiKey: "",
     host: "",
     workers: 2, // Number of worker processes
     manager: {
@@ -87,6 +87,36 @@ export default {
             path: "../modules/cluster",
             repo: "github.com/CoCreateJS/cluster.git"
         },
+        fetch: {
+            import: "@cocreate/fetch",
+            path: "../modules/fetch",
+            repo: "github.com/CoCreateJS/fetch.git"
+        },
+        dns: {
+            import: "@cocreate/dns",
+            path: "../modules/dns",
+            repo: "github.com/CoCreateJS/dns.git"
+        },
+        tcp: {
+            import: "@cocreate/tcp",
+            path: "../modules/tcp",
+            repo: "github.com/CoCreateJS/tcp.git"
+        },
+        udp: {
+            import: "@cocreate/udp",
+            path: "../modules/udp",
+            repo: "github.com/CoCreateJS/udp.git"
+        },
+        quic: {
+            import: "@cocreate/quic",
+            path: "../modules/quic",
+            repo: "github.com/CoCreateJS/quic.git"
+        },
+        http: {
+            import: "@cocreate/http",
+            path: "../modules/http",
+            repo: "github.com/CoCreateJS/http.git"
+        },
         autoscaler: {
             import: "@cocreate/autoscaler",
             path: "../modules/autoscaler",
@@ -168,6 +198,11 @@ export default {
             path: "../modules/notification",
             repo: "github.com/cocreatejs/notification.git"
         },
+        smtp: {
+            import: "@cocreate/smtp",
+            path: "../modules/smtp",
+            repo: "github.com/CoCreateJS/smtp.git"
+        },
         users: {
             import: "@cocreate/users",
             path: "../modules/users",
@@ -179,7 +214,7 @@ export default {
             repo: "github.com/CoCreateJS/workflow.git"
         },
         worker: {
-            path: "./modules/worker",
+            path: "../modules/worker",
             repo: "https://github.com/CoCreateJS/worker.git"
         },
         utils: {
@@ -193,13 +228,6 @@ export default {
             import: "@cocreate/cli",
             path: "../modules/cli",
             repo: "github.com/cocreatejs/cli.git"
-        }
-    },
-    plugins: {
-        ai: {
-            import: "@cocreate/ai",
-            path: "../plugins/server-ai",
-            repo: "github.com/frankpagan/server-ai.git"
         }
     }
 };

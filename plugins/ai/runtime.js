@@ -8171,6 +8171,24 @@ const defaultJoinSessionPermissionHandler = () => ({
 
 /***/ },
 
+/***/ 5275
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   a: () => (/* binding */ serverQuery)
+/* harmony export */ });
+/* unused harmony export serverIdentity */
+function serverIdentity(record) {
+  return record?.uuid;
+}
+function serverQuery(uuid) {
+  if (typeof uuid !== "string" || !uuid) throw new TypeError("A server UUID is required.");
+  return { uuid };
+}
+
+
+/***/ },
+
 /***/ 8121
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
@@ -8188,10 +8206,11 @@ function parseBracketSegment(segment) {
   if (bracket < 0) return;
   const selector = segment.slice(bracket + 1, -1);
   const indexed = selector !== "" && numericIndex.test(selector);
-  if (selector && !indexed && !groupSelector.test(selector)) return;
+  const prepend = selector === "-";
+  if (selector && !indexed && !prepend && !groupSelector.test(selector)) return;
   const key = segment.slice(0, bracket);
   if (key === "__proto__") throw new TypeError("Invalid object path");
-  const parsed = { key, selector, indexed };
+  const parsed = { key, selector, indexed, prepend };
   if (bracketSegments.size === bracketSegmentLimit)
     bracketSegments.delete(bracketSegments.keys().next().value);
   bracketSegments.set(segment, parsed);
@@ -8208,7 +8227,7 @@ function writeLeaf(object, key, value) {
 function dotNotationToObject(data = {}, obj = {}) {
   try {
     obj ??= {};
-    let groups;
+    let groupsByArray;
     for (const path of Object.keys(data ?? {})) {
       const value = data[path];
       if (!path.includes(".") && !path.endsWith("]")) {
@@ -8231,23 +8250,48 @@ function dotNotationToObject(data = {}, obj = {}) {
         }
         const parsed = parseBracketSegment(segment);
         if (!parsed) continue;
-        const { key, selector, indexed } = parsed;
+        const { key, selector, indexed, prepend } = parsed;
         let array = ownValue(parent, key);
         if (!Array.isArray(array)) array = parent[key] = [];
-        if (!selector) {
+        if (prepend) {
+          if (i === last) {
+            const previousLength = array.length;
+            if (Array.isArray(value)) array.unshift(...value);
+            else array.unshift(value);
+            const added = array.length - previousLength;
+            const groups = groupsByArray?.get(array);
+            if (added && groups) {
+              for (const [group, index] of groups) {
+                groups.set(group, index + added);
+              }
+            }
+          }
+        } else if (!selector) {
           if (i === last) {
             if (Array.isArray(value)) array.push(...value);
             else array.push(value);
           }
         } else if (indexed) {
           if (i === last) {
-            if (value === void 0) array.splice(selector, 1);
-            else array[selector] = value;
+            if (value === void 0) {
+              const removed = Number(selector);
+              const previousLength = array.length;
+              array.splice(removed, 1);
+              const groups = groupsByArray?.get(array);
+              if (array.length < previousLength && groups) {
+                for (const [group, index] of groups) {
+                  if (index === removed) groups.delete(group);
+                  else if (index > removed) groups.set(group, index - 1);
+                }
+              }
+            } else array[selector] = value;
           } else {
             parent = ownValue(array, selector) || (array[selector] = {});
           }
         } else {
-          groups ??= /* @__PURE__ */ new Map();
+          groupsByArray ??= /* @__PURE__ */ new WeakMap();
+          let groups = groupsByArray.get(array);
+          if (!groups) groupsByArray.set(array, groups = /* @__PURE__ */ new Map());
           const group = segments.slice(0, i + 1).join(".");
           let index = groups.get(group);
           if (index === void 0) {
@@ -12096,32 +12140,36 @@ function createHistoryTool({ db, organizationId, host, conversation_id }) {
 /* harmony export */ });
 /* harmony import */ var _platform_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9170);
 
+const endpointFilter = (pathname) => ({ pathname, managedEndpoint: true });
 function createRouteTool({ server }) {
-  const routes = server.routes;
   return {
     name: "manage_server_routes",
     handler: async ({ action, routePath, responseContent, contentType = "text/plain" }, context = {}) => {
       const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
+      const db = server.db;
+      if (!db?.execute) throw new Error("Database file storage is unavailable.");
       if (action === "list") {
-        const activeRoutes = Array.from(routes.keys());
-        return { success: true, routes: activeRoutes, count: activeRoutes.length };
+        const result2 = await db.execute({ execute: "db.object.read", array: "files", filter: { query: { managedEndpoint: true } } });
+        const paths = (result2?.object || []).map((file2) => file2.pathname || file2.path).filter(Boolean);
+        return { success: true, routes: paths, count: paths.length };
       }
-      if (action === "add") {
-        if (!routePath) return { success: false, error: "routePath is required when adding a route." };
-        const customHandler = async (req, res) => {
-          res.writeHead(200, { "Content-Type": contentType });
-          res.end(typeof responseContent === "object" ? JSON.stringify(responseContent) : responseContent ?? "OK");
-        };
-        routes.set(routePath, customHandler);
-        return { success: true, message: `Route "${routePath}" successfully registered.`, routePath };
+      if (!routePath || !routePath.startsWith("/") || routePath === "/") {
+        return { success: false, error: "routePath must be a named pathname beginning with /." };
       }
+      const pathname = routePath.replace(/\/$/, "") || "/";
+      const existing = await db.execute({ execute: "db.object.read", array: "files", filter: { query: endpointFilter(pathname), limit: 1 } });
+      const file = existing?.object?.[0];
       if (action === "remove") {
-        if (!routePath) return { success: false, error: "routePath is required when removing a route." };
-        const removed = routes.delete(routePath);
-        return { success: removed, message: removed ? `Route "${routePath}" removed.` : `Route "${routePath}" not found.` };
+        if (!file?.uuid) return { success: false, message: `Route "${pathname}" not found.` };
+        const result2 = await db.execute({ execute: "db.object.delete", array: "files", object: [{ uuid: file.uuid }] });
+        return { success: result2?.success !== false, message: `Route "${pathname}" removed.` };
       }
-      return { success: false, error: `Invalid action: ${action}` };
+      if (action !== "add") return { success: false, error: `Invalid action: ${action}` };
+      const body = typeof responseContent === "object" && responseContent !== null ? JSON.stringify(responseContent) : String(responseContent ?? "OK");
+      const values = { ...file || {}, host: ["*"], pathname, path: "/", directory: "/", name: pathname.slice(1), src: body, "content-type": contentType, managedEndpoint: true };
+      const result = await db.execute({ execute: file?.uuid ? "db.object.update" : "db.object.create", array: "files", object: [values] });
+      return { success: result?.success !== false, message: `Route "${pathname}" saved as a CoCreate file.`, routePath: pathname };
     }
   };
 }
@@ -12162,7 +12210,9 @@ function createSendTool({ server, organizationId }) {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   S: () => (/* binding */ createServerClusterTool)
 /* harmony export */ });
-/* harmony import */ var _platform_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9170);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5275);
+/* harmony import */ var _platform_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9170);
+
 
 function createServerClusterTool({ server }) {
   const db = server.db;
@@ -12179,7 +12229,7 @@ function createServerClusterTool({ server }) {
       value,
       organizations
     }, context = {}) => {
-      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_0__/* .platformAccessError */ .gi)(server, context?.organizationId);
+      const denied = (0,_platform_js__WEBPACK_IMPORTED_MODULE_1__/* .platformAccessError */ .gi)(server, context?.organizationId);
       if (denied) return denied;
       switch (action) {
         case "self": {
@@ -12187,7 +12237,7 @@ function createServerClusterTool({ server }) {
             success: true,
             action: "self",
             server: {
-              _id: server.id,
+              uuid: server.id,
               host: server.host,
               ip: server.ip,
               isPrimary: server.isPrimary,
@@ -12205,7 +12255,7 @@ function createServerClusterTool({ server }) {
           if (!serverId && !host) {
             return { success: false, error: 'Either "serverId" or "host" is required for get action.' };
           }
-          const query = serverId ? { _id: serverId } : { host };
+          const query = serverId ? (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverQuery */ .a)(serverId) : { host };
           const response = await db.execute({
             execute: "db.object.read",
             array: "servers",
