@@ -71,6 +71,7 @@ try {
         server.http = await (await import('@cocreate/http')).default.init(server);
         server.files = await (await import('@cocreate/file/server')).default.init(server);
         server.socket = new (await import('@cocreate/socket')).SocketServer(server, undefined, { deferAttach: true });
+        server.send = server.socket.send.bind(server.socket);
         server.telemetry = await (await import('@cocreate/telemetry')).default.init(server);
         server.usage = await (await import('@cocreate/usage')).default.init(server);
         server.notification = await (await import('@cocreate/notification')).default.init(server);
