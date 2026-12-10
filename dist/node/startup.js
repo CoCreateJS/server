@@ -49,16 +49,14 @@ export function setupHost() {
     writeFileSync('/usr/local/bin/cocreatews-start', [
         '#!/usr/bin/env bash', 'set -euo pipefail',
         'cd /root',
-        'set -a', '. /etc/cocreatews.environment', 'set +a',
-        'export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size-percentage=75}"',
-        'export storage="$(cat /etc/cocreatews/storage.json)"',
         'exec /opt/cocreatews/node /opt/cocreatews/index.js'
     ].join('\n') + '\n', { mode: 0o755 });
     writeFileSync(servicePath, [
         '[Unit]', 'Description=CoCreate Server', 'After=network-online.target', 'Wants=network-online.target', '',
         '[Service]', 'Type=simple', 'User=root', 'WorkingDirectory=/root', 'Environment=HOME=/root',
+        'Environment=NODE_OPTIONS=--max-old-space-size-percentage=75',
         'ExecStart=/usr/local/bin/cocreatews-start', 'Restart=on-failure', 'RestartSec=5',
-        'EnvironmentFile=-/etc/cocreatews.environment', '', '[Install]', 'WantedBy=multi-user.target'
+        '', '[Install]', 'WantedBy=multi-user.target'
     ].join('\n') + '\n');
     run('systemctl', ['daemon-reload']);
     run('systemctl', ['enable', '--now', 'cocreatews.service']);
