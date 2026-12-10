@@ -81,7 +81,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["X509Certificate"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.X509Certificate), ["constants"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.constants), ["createCipheriv"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createCipheriv), ["createDecipheriv"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createDecipheriv), ["createECDH"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createECDH), ["createHash"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createHash), ["createHmac"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createHmac), ["createPrivateKey"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createPrivateKey), ["createPublicKey"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createPublicKey), ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__["default"]), ["hkdfSync"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.hkdfSync), ["randomBytes"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.randomBytes), ["randomUUID"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.randomUUID), ["timingSafeEqual"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.timingSafeEqual), ["verify"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.verify), ["webcrypto"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.webcrypto) });
+module.exports = x({ ["X509Certificate"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.X509Certificate), ["constants"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.constants), ["createCipheriv"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createCipheriv), ["createDecipheriv"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createDecipheriv), ["createECDH"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createECDH), ["createHash"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createHash), ["createHmac"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createHmac), ["createPrivateKey"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createPrivateKey), ["createPublicKey"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.createPublicKey), ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__["default"]), ["hkdfSync"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.hkdfSync), ["randomBytes"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.randomBytes), ["randomUUID"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.randomUUID), ["sign"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.sign), ["timingSafeEqual"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.timingSafeEqual), ["verify"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.verify), ["webcrypto"]: () => (__WEBPACK_EXTERNAL_MODULE_node_crypto_803ecaf5__.webcrypto) });
 
 /***/ },
 
@@ -605,7 +605,7 @@ async function init(server) {
             organizationId: payload.organizationId,
             host: payload.host,
             userId: payload.userId,
-            apikey: payload.apikey
+            apiKey: payload.apiKey
         };
     }
 
@@ -2061,7 +2061,9 @@ async function getApiConfig(data, name) {
 /***/ 9481
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
-/** Database-backed, stateless session validation. Sessions live on user keys. */
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2561);
+
+
 let server;
 
 function init(serverInstance) {
@@ -2069,42 +2071,162 @@ function init(serverInstance) {
     return authenticate;
 }
 
+const identityFields = ['userId', 'clientId', 'serverId', 'clusterId'];
+const isInactive = record => Boolean(record?.revoked || record?.deleted || record?.destroyed ||
+    record?.active === false || record?.disabled === true ||
+    ['revoked', 'deleted', 'disabled', 'inactive', 'expired'].includes(record?.status));
+
+function validExpiration(value) {
+    const expires = typeof value === 'number' ? value : Date.parse(value);
+    return Number.isFinite(expires) && expires > Date.now() ? expires : null;
+}
+
+function sameIdentity(record, identity) {
+    return identityFields.every(field => record?.[field] === undefined ||
+        (identity[field] !== undefined && String(record[field]) === String(identity[field])));
+}
+
+async function readKeys(payload, query) {
+    const result = await server.db.execute({
+        execute: 'db.object.read', organizationId: payload.organizationId,
+        host: payload.host, array: 'keys', filter: { query, limit: 0 }
+    });
+    if (result?.success === false || result?.error) throw new Error('Unable to read authentication credentials');
+    return Array.isArray(result?.object) ? result.object : result?.object ? [result.object] : [];
+}
+
+function matchesToken(presented, storedHash) {
+    try { return Boolean(server.kms?.security?.verifyApiKey?.(presented, storedHash)); }
+    catch { return false; }
+}
+
+async function resolveUserSession(payload, identity, presented) {
+    const userId = identity.userId;
+    const clientId = identity.clientId;
+    if (userId === undefined || clientId === undefined) return null;
+
+    const [key] = await readKeys(payload, { type: 'user', userId });
+    if (!key || key.type !== 'user' || String(key.userId) !== String(userId) || isInactive(key) ||
+        key.expires !== undefined && !validExpiration(key.expires) || !sameIdentity(key, identity)) return null;
+    const session = key.clients?.[clientId]?.session;
+    const expires = validExpiration(session?.expires);
+    if (!session || isInactive(session) || !expires || typeof session.token !== 'string' || !matchesToken(presented, session.token)) return null;
+    return { kind: 'session', key, session, expires, userId: key.userId, clientId };
+}
+
+async function resolveStandaloneToken(payload, identity, presented) {
+    // Keep the query within the token type. serverId scopes server tokens;
+    // other identity fields are checked after retrieval because a token may
+    // intentionally have no constraint for those fields.
+    const query = { type: 'token' };
+    if (identity.serverId !== undefined) query.serverId = identity.serverId;
+
+    const records = await readKeys(payload, query);
+    const matches = records.filter(record => record.type === 'token' && !isInactive(record) &&
+        sameIdentity(record, identity) && validExpiration(record.expires) &&
+        typeof record.token === 'string' && matchesToken(presented, record.token));
+    if (matches.length !== 1) return null;
+    return { kind: 'token', key: matches[0], expires: validExpiration(matches[0].expires) };
+}
+
+async function consumeCredential(payload, resolved) {
+    const { key } = resolved;
+    const once = resolved.kind === 'session'
+        ? resolved.session.once === true || key.once === true
+        : key.once === true;
+    if (!once) return true;
+
+    let request;
+    if (resolved.kind === 'token') {
+        const identity = Object.fromEntries(identityFields
+            .filter(field => key[field] !== undefined)
+            .map(field => [field, key[field]]));
+        request = {
+            execute: 'db.object.delete', organizationId: payload.organizationId,
+            host: payload.host, array: 'keys', object: { uuid: key.uuid },
+            filter: { query: {
+                uuid: key.uuid, type: 'token', token: key.token, expires: key.expires,
+                ...identity,
+                ...(key.apiKey !== undefined ? { apiKey: key.apiKey } : {}),
+                ...Object.fromEntries(['status', 'active', 'disabled', 'revoked', 'deleted', 'destroyed']
+                    .filter(field => key[field] !== undefined).map(field => [field, key[field]])),
+                once: true
+            }, limit: 1 }
+        };
+    } else {
+        const sessionPath = `clients.${resolved.clientId}.session`;
+        request = {
+            execute: 'db.object.update', organizationId: payload.organizationId,
+            host: payload.host, array: 'keys',
+            object: { $update: { $unset: { [sessionPath]: true } } },
+            filter: { query: {
+                type: 'user', userId: resolved.userId,
+                [`${sessionPath}.token`]: resolved.session.token,
+                [`${sessionPath}.expires`]: resolved.session.expires,
+                ...Object.fromEntries(['status', 'active', 'disabled', 'revoked', 'deleted', 'destroyed']
+                    .filter(field => key[field] !== undefined).map(field => [field, key[field]])),
+                $or: [{ [`${sessionPath}.once`]: true }, { once: true }]
+            }, limit: 1 }
+        };
+    }
+    const result = await server.db.execute(request);
+    return result?.success !== false && !result?.error && Array.isArray(result?.object) && result.object.length === 1;
+}
+
+async function validateApiKey(payload, value) {
+    if (typeof value !== 'string' || !value.trim()) return null;
+    const apiKeyHash = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256').update(value).digest('hex');
+    const keys = await readKeys(payload, { type: 'apiKey', status: 'active', $or: [{ apiKey: value }, { apiKeyHash }] });
+    return keys.some(key => key.type === 'apiKey' && key.status === 'active' &&
+        (key.apiKey === value || key.apiKeyHash === apiKeyHash)) ? value : null;
+}
+
 async function execute(payload = {}, token, socket) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return payload;
 
-    const userId = payload.userId;
+    const identity = Object.fromEntries(identityFields.map(field => [field, payload[field]]));
     delete payload.userId;
+    delete payload.authenticated;
+    delete payload.apiKey;
     if (socket) {
         socket.userId = null;
         socket.expires = null;
+        socket.apiKey = null;
+        socket.authenticated = false;
     }
 
-    if (!server?.db || !payload.organizationId || !payload.host || !userId || !payload.clientId || typeof token !== 'string') return payload;
+    if (!server?.db || !payload.organizationId || !payload.host || typeof token !== 'string') return payload;
     const presented = token.trim().replace(/^Bearer\s+/i, '');
     if (!presented) return payload;
 
     try {
-        const result = await server.db.execute({
-            execute: 'db.object.read', organizationId: payload.organizationId, host: payload.host, array: 'keys',
-            object: { uuid: userId }
-        });
-        const key = Array.isArray(result?.object) ? result.object[0] : result?.object;
-        if (!key || key.uuid !== userId || key.type !== 'user' || key.revoked || key.deleted || key.destroyed ||
-            key.active === false || key.disabled === true || key.status === 'revoked' || key.status === 'deleted' ||
-            (key.expires && (!Number.isFinite(Date.parse(key.expires)) || Date.parse(key.expires) <= Date.now()))) return payload;
+        const candidates = [
+            await resolveUserSession(payload, identity, presented),
+            await resolveStandaloneToken(payload, identity, presented)
+        ].filter(Boolean);
+        // Ambiguous credentials are not authenticated.
+        if (candidates.length !== 1) return payload;
+        const resolved = candidates[0];
+        if (!sameIdentity(resolved.key, identity)) return payload;
 
-        const session = key.clients?.[payload.clientId]?.session;
-        const expires = Date.parse(session?.expires);
-        if (!session || typeof session.token !== 'string' || !Number.isFinite(expires) || expires <= Date.now()) return payload;
-        if (!server.kms?.security?.verifyApiKey?.(presented, session.token)) return payload;
+        const apiKey = resolved.key.apiKey === undefined
+            ? undefined
+            : await validateApiKey(payload, resolved.key.apiKey);
+        if (resolved.key.apiKey !== undefined && !apiKey) return payload;
+        if (!await consumeCredential(payload, resolved)) return payload;
 
-        payload.userId = userId;
+        const userId = resolved.userId ?? resolved.key.userId;
+        if (userId !== undefined) payload.userId = userId;
+        Object.defineProperty(payload, 'authenticated', { value: true, configurable: true });
+        if (apiKey !== undefined) Object.defineProperty(payload, 'apiKey', { value: apiKey, configurable: true });
         if (socket) {
-            socket.userId = userId;
-            socket.expires = expires;
+            socket.userId = userId ?? null;
+            socket.expires = resolved.expires;
+            socket.apiKey = payload.apiKey ?? null;
+            socket.authenticated = true;
         }
-    } catch (error) {
-        console.warn('[AUTH] Failed to resolve user session:', error);
+    } catch {
+        // Authentication errors never include credential values in logs.
     }
     return payload;
 }
@@ -2159,18 +2281,18 @@ async function readRecords(request) {
 
 async function readKeys(data, userId) {
     const { organizationId, host } = data;
-    const query = [{ default: true, type: "key", status: "active" }];
-    const apiKeyHash = data.apikey
-        ? (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)("sha256").update(data.apikey).digest("hex")
+    const query = [{ default: true, type: "apiKey", status: "active" }];
+    const apiKeyHash = data.apiKey
+        ? (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)("sha256").update(data.apiKey).digest("hex")
         : null;
 
     // An explicit API key is its own principal, even when the socket also has
     // a signed-in user session.
-    if (data.apikey) {
-        query.push({ key: data.apikey, type: "key", status: "active" });
-        query.push({ api_key_hash: apiKeyHash, type: "key", status: "active" });
+    if (data.apiKey) {
+        query.push({ apiKey: data.apiKey, type: "apiKey", status: "active" });
+        query.push({ apiKeyHash, type: "apiKey", status: "active" });
     } else if (userId) {
-        query.push({ uuid: userId, type: "user", status: "active" });
+        query.push({ userId, type: "user", status: "active" });
     }
 
     const request = {
@@ -2185,22 +2307,22 @@ async function readKeys(data, userId) {
     });
 
     const defaults = keys.filter(key =>
-        key?.default === true && key.type === "key" && key.status === "active"
+        key?.default === true && key.type === "apiKey" && key.status === "active"
     );
     if (defaults.length > 1) throw new Error("Multiple default authorization keys");
 
     const ordered = [];
     if (defaults.length) ordered.push(defaults[0]);
 
-    if (data.apikey) {
+    if (data.apiKey) {
         const apiKey = keys.find(key =>
-            key?.type === "key" && key.status === "active" &&
-            (key.key === data.apikey || key.api_key_hash === apiKeyHash)
+            key?.type === "apiKey" && key.status === "active" &&
+            (key.apiKey === data.apiKey || key.apiKeyHash === apiKeyHash)
         );
         if (apiKey) ordered.push(apiKey);
     } else if (userId) {
         const user = keys.find(key =>
-            key?.uuid === userId && key.type === "user" && key.status === "active"
+            String(key?.userId) === String(userId) && key.type === "user" && key.status === "active"
         );
         if (user) {
             ordered.push(user);
@@ -2302,10 +2424,10 @@ async function deleteServer(server, serverId, {
 
 /** Collect only this cluster's committed retirements; failed records remain for investigation. */
 async function collectTerminatingServers(server) {
-    if (!server.cluster_id) throw new Error('Server inventory cleanup requires a cluster ID.');
+    if (!server.clusterId) throw new Error('Server inventory cleanup requires a cluster ID.');
     const response = await server.db.execute({
         execute: 'db.object.read', array: 'servers',
-        filter: { query: { cluster_id: server.cluster_id, 'primary.status': 'terminating' }, limit: 0 },
+        filter: { query: { clusterId: server.clusterId, 'primary.status': 'terminating' }, limit: 0 },
         organizationId: server.organizationId, host: server.host
     });
     if (failed(response) || !Array.isArray(response.object)) {
@@ -2315,7 +2437,7 @@ async function collectTerminatingServers(server) {
         try { await deleteServer(server, (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(record)); }
         catch (error) {
             console.error('[@cocreate/autoscaler] Server inventory cleanup failed:', {
-                serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(record), cluster_id: server.cluster_id, error: error.message
+                serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(record), clusterId: server.clusterId, error: error.message
             });
         }
     }
@@ -2694,15 +2816,15 @@ async function loadAutoscaleConfig() {
             host: server.host,
             filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(server.id), limit: 1 }
         });
-        server.cluster_id = response?.object?.[0]?.cluster_id || server.cluster_id;
+        server.clusterId = response?.object?.[0]?.clusterId || server.clusterId;
     }
-    if (server.cluster_id) {
+    if (server.clusterId) {
         const response = await server.db.execute({
             execute: 'db.object.read',
             array: 'clusters',
             organizationId: server.organizationId,
             host: server.host,
-            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .documentSelector */ .D)(server.cluster_id), limit: 1 }
+            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .documentSelector */ .D)(server.clusterId), limit: 1 }
         });
         const clusterRecord = response?.object?.[0];
         if (clusterRecord) {
@@ -2723,7 +2845,7 @@ async function resolveClusterConfig(targetCluster) {
     const clusterCloudIds = targetCluster?.clouds ?? targetCluster?.providers;
     const sysConfig = await server.config.get('autoscaler');
     const configServer = targetCluster?._id
-        ? Object.assign(Object.create(server), { cluster_id: targetCluster._id })
+        ? Object.assign(Object.create(server), { clusterId: targetCluster._id })
         : server;
     const config = configServer === server ? server.config : server.config.init(configServer);
 
@@ -2774,7 +2896,7 @@ async function getClusterDetails(query = {}, currentSample) {
             query: {
                 'primary.status': { $in: ['running', 'draining', 'terminating'] },
                 ...query,
-                cluster_id: server.cluster_id
+                clusterId: server.clusterId
             }
         },
         organizationId: server.organizationId,
@@ -2788,7 +2910,7 @@ async function getClusterDetails(query = {}, currentSample) {
     const pendingResponse = await server.db.execute({
         execute: 'db.object.read',
         array: 'servers',
-        filter: { query: { cluster_id: server.cluster_id, 'primary.status': 'provisioning' }, limit: 0 },
+        filter: { query: { clusterId: server.clusterId, 'primary.status': 'provisioning' }, limit: 0 },
         organizationId: server.organizationId,
         host: server.host
     });
@@ -2983,7 +3105,7 @@ function selectInstanceType(instances = [], targetTier) {
 /** Choose a new location for scale-out using active clients on this node. */
 async function determineScaleOutTarget(_input, activeServers) {
     if (!isAutoscalingEnabled()) throw new Error("Autoscaling is disabled.");
-    if (!server.cluster_id) throw new Error("Autoscaling requires a cluster ID.");
+    if (!server.clusterId) throw new Error("Autoscaling requires a cluster ID.");
     const currentServers = activeServers ?? (await getClusterDetails()).servers;
     const current = currentServers.find(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String(server.id)) ?? server;
     const deployment = current.deployment ?? server.deployment ?? {};
@@ -3135,7 +3257,7 @@ async function determineScaleInTarget(options) {
     if (!isAutoscalingEnabled()) {
         return { canScaleIn: false, reason: 'Autoscaling is disabled.', candidateServer: null };
     }
-    if (!server.cluster_id) {
+    if (!server.clusterId) {
         return { canScaleIn: false, reason: 'Autoscaling requires a cluster ID.', candidateServer: null };
     }
 
@@ -3283,7 +3405,7 @@ async function setPrimaryStatus(serverId, status) {
         throw new Error(`Unable to mark server as ${status}.`);
     }
     if (server.manager?.organizationId) {
-        try { await server.manager.send({ ...payload, object: { ...payload.object, cluster_id: server.cluster_id } }); }
+        try { await server.manager.send({ ...payload, object: { ...payload.object, clusterId: server.clusterId } }); }
         catch (error) {
             console.error('[@cocreate/autoscaler] Unable to mirror server status to its manager:', {
                 serverId: serverId, status, error_code: error?.cause?.code || error?.code || error?.name
@@ -3293,11 +3415,9 @@ async function setPrimaryStatus(serverId, status) {
 }
 
 async function sendDrain(serverId, value) {
-    if (String(serverId) === String(server.id) && server.isWorker) {
-        await server.state.drain(value);
-    } else {
-        await server.send({ execute: 'drain', server: serverId, broadcast: true, primary: false, value });
-    }
+    await server.state.execute({
+        execute: 'state.drain', server: serverId, broadcast: true, primary: false, value
+    });
 }
 
 /**
@@ -3313,7 +3433,7 @@ async function sendDrain(serverId, value) {
  */
 async function scaleIn(targetServer, options) {
     if (!isAutoscalingEnabled()) throw new Error('Autoscaling is disabled.');
-    if (!server.cluster_id) throw new Error('Autoscaling requires a cluster ID.');
+    if (!server.clusterId) throw new Error('Autoscaling requires a cluster ID.');
     let candidateServer = targetServer;
 
     if (candidateServer) {
@@ -3334,7 +3454,7 @@ async function scaleIn(targetServer, options) {
         console.log("[@cocreate/autoscaler] [SCALE-IN] Aborted: No valid scale-in candidate server found.");
         return null;
     }
-    if (String(candidateServer.cluster_id) !== String(server.cluster_id)) {
+    if (String(candidateServer.clusterId) !== String(server.clusterId)) {
         throw new Error('The server is outside the current cluster.');
     }
 
@@ -3396,7 +3516,7 @@ async function scaleIn(targetServer, options) {
         if (!observed?.ok) throw new Error(observed?.reason || 'Scale-in capacity check failed.');
     } catch (error) {
         console.error('[@cocreate/autoscaler] Scale-in failed; platform notification pending:', {
-            serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), cluster_id: server.cluster_id,
+            serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), clusterId: server.clusterId,
             error_code: error?.cause?.code || error?.code || error?.name
         });
         if (draining) {
@@ -3444,13 +3564,16 @@ async function scaleIn(targetServer, options) {
         terminationError = error;
         // TODO: Notify the platform about failed termination, including exhausted network retries.
         console.error('[@cocreate/autoscaler] Termination failed; platform notification pending:', {
-            serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), cluster_id: server.cluster_id,
+            serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), clusterId: server.clusterId,
             error_code: error?.cause?.code || error?.code || error?.name
         });
     }
 
     if (terminationError) await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'failed');
-    server.state.shutdown({ server: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), primary: true, organizationId: server.organizationId });
+    await server.state.execute({
+        execute: 'state.shutdown', server: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), primary: true,
+        organizationId: server.organizationId
+    });
     if (terminationError) throw terminationError;
     return response;
 }
@@ -3498,7 +3621,7 @@ async function onOrganizationDisconnected(message) {
 }
 
 async function onTelemetry(message) {
-    if (!isAutoscalingEnabled() || !server.cluster_id) return;
+    if (!isAutoscalingEnabled() || !server.clusterId) return;
     const sample = message?.data;
     if (!sample || String(sample.serverId) !== String(server.id)) return;
 
@@ -3741,8 +3864,8 @@ async function init(server) {
             host: server.host,
             array: 'keys',
             filter: {
-                query: { type: 'key', admin: { $in: [true, 'true', 1, '1'] } },
-                key: { key: 1 },
+                query: { type: 'apiKey', admin: { $in: [true, 'true', 1, '1'] } },
+                key: { apiKey: 1 },
                 sort: [{ key: 'uuid', direction: 'asc' }],
                 limit: 1
             }
@@ -3756,13 +3879,13 @@ async function init(server) {
         throw new Error('Unable to read the node organization API key.');
     }
 
-    const apikey = response.object?.[0]?.key;
-    if (apikey === undefined) return;
-    if (typeof apikey !== 'string' || !apikey.trim()) {
+    const apiKey = response.object?.[0]?.apiKey;
+    if (apiKey === undefined) return;
+    if (typeof apiKey !== 'string' || !apiKey.trim()) {
         throw new Error('The node organization API key is invalid.');
     }
 
-    await server.config.prompt({ apikey: { value: apikey } });
+    await server.config.prompt({ apiKey: { value: apiKey } });
 }
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
@@ -4173,18 +4296,17 @@ async function getDeployment(fallbackId, existing = {}) {
 /* harmony import */ var _cocreate_events_core__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5670);
 /* harmony import */ var node_dgram__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7203);
 /* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6674);
-/* harmony import */ var _send_index_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8011);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(906);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(6628);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(3458);
-/* harmony import */ var _getDeployment_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(463);
-/* harmony import */ var _manager_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(1995);
-/* harmony import */ var _cocreate_fetch__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(2487);
-/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(3521);
-/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(6209);
-/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(6763);
-/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(709);
-/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(1683);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(906);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(6628);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(3458);
+/* harmony import */ var _getDeployment_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(463);
+/* harmony import */ var _manager_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(1995);
+/* harmony import */ var _cocreate_fetch__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(2487);
+/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(3521);
+/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(6209);
+/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(6763);
+/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(709);
+/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(1683);
 /********************************************************************************
  * Copyright (C) 2023 CoCreate and Contributors.
  *
@@ -4214,11 +4336,31 @@ async function getDeployment(fallbackId, existing = {}) {
 
 
 
-
 function nativeServers(registry) {
     return Object.entries(registry || {})
         .filter(([key, value]) => /^\d+$/.test(key) && value && typeof value.listen === 'function')
         .map(([key, listener]) => [Number(key), listener]);
+}
+
+function closeListener(listener, onClosing, signal) {
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        const finish = error => {
+            if (settled) return;
+            settled = true;
+            error ? reject(error) : resolve();
+        };
+        let result;
+        try {
+            result = listener.close(finish, { signal });
+        } catch (error) {
+            finish(error);
+            return;
+        }
+        onClosing?.();
+        if (result && typeof result.then === 'function') result.then(() => finish(), finish);
+        else if (listener.close.length === 0) finish();
+    });
 }
 ;
 
@@ -4268,24 +4410,22 @@ function getUnambiguousLocalIP() {
 class CoCreateServer {
     constructor() {
         this.id = process.env.serverId || null;
+        this.clusterId = process.env.clusterId || null;
         this.bindIp = process.env.SERVER_BIND_IP || null;
         this.isInitialized = false;
         if (process.env.SERVER_IS_DNS !== undefined)
             this.isDNS = optionalBoolean(process.env.SERVER_IS_DNS);
         if (process.env.SERVER_IS_PROXY !== undefined)
             this.isProxy = optionalBoolean(process.env.SERVER_IS_PROXY);
-        this.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_9__/* ["default"] */ .A;
-        this.responseListeners = new Map();
+        this.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A;
 
         // The local worker collection also owns its process lifecycle.
-        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_14__/* ["default"] */ .A(this);
-        this.cluster = new _send_index_js__WEBPACK_IMPORTED_MODULE_3__/* .SocketMesh */ .N(this);
+        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_13__/* ["default"] */ .A(this);
 
         // Directly bind cluster instance properties to parent server instance
         this.isPrimary = this.workers.isPrimary;
         this.isWorker = this.workers.isWorker;
 
-        this.send = _send_index_js__WEBPACK_IMPORTED_MODULE_3__/* .IPC */ .P.init(this, this.workers.pendingPromises);
     }
 
     async resolveBindIP() {
@@ -4316,14 +4456,15 @@ class CoCreateServer {
         await this.dns?.stop?.();
         const tcpListeners = nativeServers(this.tcp);
         const usingTcp = tcpListeners.length > 0;
-        const listeners = [...(usingTcp ? tcpListeners : nativeServers(this.http)), ...nativeServers(this.quic)]
-            .map(([, listener]) => listener)
+        const dedicatedHttps = this.workerHttpsPort === undefined ? [] : nativeServers(this.http)
+            .filter(([port]) => port === this.workerHttpsPort).map(([, listener]) => listener);
+        const listeners = [...(usingTcp ? tcpListeners.map(([, listener]) => listener) : nativeServers(this.http).map(([, listener]) => listener)),
+            ...(usingTcp ? dedicatedHttps : []), ...nativeServers(this.quic).map(([, listener]) => listener)]
             .filter(listener => listener.listening);
         if (!listeners.length) return Promise.resolve();
-        const closed = Promise.all(listeners.map(listener => Promise.resolve(listener.close())));
-        if (!usingTcp && this.isWorker && !this.isPrimary && process.connected && this.send) {
-            return closed.then(() => this.send({ execute: 'worker.listening', state: false }));
-        }
+        const signal = this.state?.shutdownSignal;
+        const closed = Promise.all(listeners.map(listener => closeListener(listener, () =>
+            this.emit('edgeListenerClosing', { listener }), signal)));
         return closed;
     }
 
@@ -4345,11 +4486,28 @@ class CoCreateServer {
     }
 
     async startEdgeListeners() {
+        if (this.isWorker && this.http?.createServer) {
+            const ports = this.config.get('ports') || {};
+            const basePort = Number(this.config.get('ports.workerBase') ?? ports.workerBase ?? 8000);
+            const slot = this.isPrimary ? 0 : Number(this.workerId) - 1;
+            const port = basePort + slot;
+            if (!Number.isInteger(basePort) || basePort < 1 || !Number.isInteger(slot) || slot < 0 || port > 65535) {
+                throw new RangeError(`Invalid dedicated worker HTTPS port for worker ${this.workerId}.`);
+            }
+            if ([Number(ports.http ?? 80), Number(ports.https ?? 443)].includes(port)) {
+                throw new Error(`Dedicated worker HTTPS port ${port} collides with a shared HTTP/HTTPS port.`);
+            }
+            this.workerHttpsPort = port;
+            this.http.createServer(port, true);
+        }
         const tcpListeners = nativeServers(this.tcp);
         const usingTcp = tcpListeners.length > 0;
         const registry = usingTcp ? this.tcp : this.http;
-        const BIND_IP = process.env.BIND_IP || '0.0.0.0';
-        const listeners = [...(usingTcp ? tcpListeners : nativeServers(registry)), ...nativeServers(this.quic)]
+        const BIND_IP = process.env.BIND_IP || this.bindIp || '0.0.0.0';
+        const dedicatedHttps = this.workerHttpsPort === undefined ? [] : nativeServers(this.http)
+            .filter(([port]) => port === this.workerHttpsPort);
+        const listeners = [...(usingTcp ? tcpListeners : nativeServers(registry)),
+            ...(usingTcp ? dedicatedHttps : []), ...nativeServers(this.quic)]
             .filter(([, listener]) => !listener.managedByDns);
         if (!listeners.length && !this.dns) throw new Error('No HTTP or TCP server instances have been created.');
         await this.dns?.start?.();
@@ -4374,9 +4532,6 @@ class CoCreateServer {
                 console.error(`[@cocreate/cluster] Optional QUIC listener on ${port} is unavailable:`, error.message);
             }
         }));
-        if (!usingTcp && this.isWorker && !this.isPrimary && process.connected && this.send) {
-            await this.send({ execute: 'worker.listening', state: true });
-        }
         return registry;
     }
 
@@ -4387,10 +4542,13 @@ class CoCreateServer {
 
         this.isInitialized = true;
 
+        if (this.socket) this.send = this.socket.send.bind(this.socket);
+
         const config = await this.config.prompt({
             'organizationId': '',
             'host': '',
             'serverId': '',
+            'clusterId': '',
             'isDNS': this.isDNS,
             'isProxy': this.isProxy
         });
@@ -4402,18 +4560,21 @@ class CoCreateServer {
 
         this.organizationId = this.organizationId || config.organizationId || null;
         this.host = config.host || null;
+        this.clusterId = this.clusterId || config.clusterId || null;
+        if (this.clusterId) process.env.clusterId = this.clusterId;
+        else delete process.env.clusterId;
 
         // Resolve both process responsibilities before initializing modules or forking.
         this.workers.configureWorkers(this.config.get('workers'));
         this.isPrimary = this.workers.isPrimary;
         this.isWorker = this.workers.isWorker;
-        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(this);
+        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_9__/* ["default"].init */ .Ay.init(this);
 
         if (this.isPrimary) {
             if (config.serverId) {
                 this.id = config.serverId;
             } else {
-                this.id = process.env.serverId || this.id || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .uuid */ .uR)();
+                this.id = process.env.serverId || this.id || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .uuid */ .uR)();
                 await this.config.prompt({ serverId: { value: this.id } });
                 console.log(`[@cocreate/cluster] [PRIMARY] Generated & persisted new Server ID: ${this.id}`);
             }
@@ -4426,7 +4587,7 @@ class CoCreateServer {
         if (this.isPrimary) {
             const response = await this.db.execute({
                 execute: 'db.object.read', array: 'servers',
-                filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_6__/* .serverQuery */ .a)(this.id), limit: 1 },
+                filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .serverQuery */ .a)(this.id), limit: 1 },
                 organizationId: this.organizationId, host: this.host
             });
             if (!response || response.success === false ||
@@ -4437,25 +4598,21 @@ class CoCreateServer {
             persistedServer = response.object[0];
         }
         try {
-            await _apikey_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .A.init(this);
+            await _apikey_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .A.init(this);
         } catch {
             console.error('[@cocreate/cluster] Unable to initialize the node organization API key.');
         }
-        await _manager_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"].init */ .A.init(this);
-        if (!this.isPrimary) await this.cluster.init(this);
-
+        await _manager_js__WEBPACK_IMPORTED_MODULE_7__/* ["default"].init */ .A.init(this);
         if (this.isPrimary) {
             console.log(`[@cocreate/cluster] [PRIMARY] Orchestrator running with PID: ${process.pid} (Server ID: ${this.id})`);
-            const location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getClientInfo */ .m4)();
+            const location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)();
             this.ip = location.ip;
             await this.resolveBindIP();
-            this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_7__/* ["default"] */ .A)(this.id, {
+            this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id, {
                 ...persistedServer?.deployment,
                 ...this.deployment,
                 location: { ...persistedServer?.deployment?.location, ...location }
             });
-            await this.cluster.init(this);
-
             // Reset logs array for a fresh logging session on primary startup
             await this.db.execute(this.state.getServerObject({ logs: [] }));
 
@@ -4466,7 +4623,7 @@ class CoCreateServer {
                 console.warn('[@cocreate/cluster] Could not update the worker profile:', workerResponse.error);
             await this.state.save('running');
 
-            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_13__/* ["default"].init */ .A.init(this);
+            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .A.init(this);
 
             if (await this.workers.setupPrimaryCluster()) {
                 return this;
@@ -4477,34 +4634,36 @@ class CoCreateServer {
 
         if (this.isWorker) {
             this.workerId = this.workers.workerId;
-            await (0,_state_js__WEBPACK_IMPORTED_MODULE_10__/* .loadStateConfig */ .MX)();
+            await (0,_state_js__WEBPACK_IMPORTED_MODULE_9__/* .loadStateConfig */ .MX)();
 
             if (!this.isPrimary) {
                 console.log(`[@cocreate/cluster] [WORKER ${this.workerId}] running with PID: ${process.pid} (Server ID: ${this.id})`);
             }
 
             if (!this.ip) {
-                this.ip = process.env.SERVER_IP || (await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getClientInfo */ .m4)()).ip;
+                this.ip = process.env.SERVER_IP || (await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)()).ip;
             }
 
             if (!this.deployment) {
                 try {
                     this.deployment = process.env.SERVER_DEPLOYMENT
                         ? JSON.parse(process.env.SERVER_DEPLOYMENT)
-                        : await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_7__/* ["default"] */ .A)(this.id);
+                        : await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id);
                 } catch (error) {
-                    this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_7__/* ["default"] */ .A)(this.id);
+                    this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id);
                 }
             }
             if (!this.deployment.location) {
-                this.deployment.location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getClientInfo */ .m4)(this.id);
+                this.deployment.location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)(this.id);
             }
 
-            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .A.init(this);
+            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .A.init(this);
             this.socket?.attach();
             if (!this.state?.isCordon && !this.state?.isCordoned && !this.state?.isDraining && !this.state?.isShuttingDown) {
                 await this.startEdgeListeners();
             }
+
+            if (this.socket) this.send = this.socket.send.bind(this.socket);
 
             // Publish worker active running state object to DB upon creation/startup
             await this.state.save('running');
@@ -4571,7 +4730,7 @@ async function init(server) {
                 }
                 payload.organizationId = manager.organizationId;
                 payload.managedOrganization = server.organizationId;
-                delete payload.apikey;
+                delete payload.apiKey;
                 phase = 'transport';
                 const response = await server.fetch(`https://${manager.host}`, {
                     method: 'POST',
@@ -4595,7 +4754,7 @@ async function init(server) {
                 console.error('[@cocreate/cluster] Manager request failed; platform notification pending:', {
                     phase, httpStatus, execute: payload?.execute, method: payload?.method,
                     serverId: payload?.[executeKey]?.serverId || payload?.data?.serverId || payload?.object?.serverId || payload?.object?.uuid || server.id,
-                    cluster_id: payload?.data?.cluster_id || server.cluster_id,
+                    clusterId: payload?.data?.clusterId || server.clusterId,
                     error_code: error?.cause?.code || error?.code || error?.name
                 });
                 throw error;
@@ -5107,10 +5266,10 @@ async function saveRepository({ server, localFsRoot, settings = {}, reason = 'sh
 async function init(server) {
     if (!server.isPrimary) return;
     const repositories = [];
-    if (server.cluster_id) {
+    if (server.clusterId) {
         const result = await server.db.execute({
             execute: 'db.object.read', array: 'clusters', organizationId: server.organizationId, host: server.host,
-            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(server.cluster_id), key: { repositories: 1 }, limit: 1 }
+            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(server.clusterId), key: { repositories: 1 }, limit: 1 }
         });
         const errors = Array.isArray(result?.error) ? result.error.length : result?.error;
         if (!result || result.success === false || errors || !Array.isArray(result.object)) throw new Error('Unable to read cluster repositories.');
@@ -5329,7 +5488,7 @@ async function publishRepository(server, entry, { signal, runUpload = upload } =
     const scope = { organizationId: server.organizationId, host: server.host };
     const send = request => server.db.execute({ ...request, ...scope });
     const readEntry = async () => {
-        const response = await send({ execute: 'db.object.read', array: 'clusters', filter: { query: { uuid: server.cluster_id }, key: { repositories: 1 }, limit: 1 } });
+        const response = await send({ execute: 'db.object.read', array: 'clusters', filter: { query: { uuid: server.clusterId }, key: { repositories: 1 }, limit: 1 } });
         if (failed(response) || !Array.isArray(response.object?.[0]?.repositories)) throw new Error('Unable to read initial repository publication state.');
         const entries = response.object[0].repositories;
         const index = entries.findIndex(item => item.url === entry.url);
@@ -5339,11 +5498,11 @@ async function publishRepository(server, entry, { signal, runUpload = upload } =
     const current = await readEntry();
     if (current.entry.initialUpload?.enabled !== true || current.entry.initialUpload.completed === true) return { skipped: true };
     signal?.throwIfAborted();
-    const id = (0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.createHash)('sha256').update(`${server.cluster_id}\0${entry.url}`).digest('hex').slice(0, 24);
+    const id = (0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.createHash)('sha256').update(`${server.clusterId}\0${entry.url}`).digest('hex').slice(0, 24);
     let claim;
     try {
         claim = await send({ execute: 'db.object.create', array: 'repository_upload_reservations', object: {
-            _id: id, cluster_id: server.cluster_id, repository_url: entry.url,
+            _id: id, clusterId: server.clusterId, repository_url: entry.url,
             serverId: server.id, started_at: new Date().toISOString()
         } });
     } catch { claim = null; }
@@ -5369,7 +5528,7 @@ async function publishRepository(server, entry, { signal, runUpload = upload } =
         uploaded = true;
         const { index } = await readEntry();
         const patch = {
-            ...(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(server.cluster_id),
+            ...(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(server.clusterId),
             [`repositories.${index}.initialUpload.completed`]: true,
             [`repositories.${index}.initialUpload.completedAt`]: new Date().toISOString()
         };
@@ -5437,913 +5596,6 @@ async function ensureRepositoryPaths(settings, projectRoot) {
 
 /***/ },
 
-/***/ 5090
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   Ur: () => (/* binding */ selectDestinations),
-/* harmony export */   as: () => (/* binding */ hasRoutingAwareness),
-/* harmony export */   j1: () => (/* binding */ normalizeDestinations),
-/* harmony export */   pP: () => (/* binding */ evaluateDestinations),
-/* harmony export */   pW: () => (/* binding */ matchingWorkers)
-/* harmony export */ });
-/* harmony import */ var _cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8152);
-
-
-const items = value => Array.isArray(value) ? value : [value];
-const isExpression = value => typeof value === 'string' && value.includes('$');
-const isId = value => (typeof value === 'string' && value !== '' && !isExpression(value)) ||
-    (typeof value === 'number' && Number.isFinite(value));
-
-const hasDestinationExpression = value => items(value).some(isExpression);
-const discoversDestinations = value => value === '' || (Array.isArray(value) && !value.length);
-const matchesDestination = (target, id) => target === undefined ||
-    (id != null && items(target).some(value => isId(value) && String(value) === String(id)));
-
-function hasRoutingAwareness({ organizationId, awareness }) {
-    return Boolean(organizationId && Array.isArray(awareness) &&
-        awareness.some(value => typeof value === 'string' && value));
-}
-
-function matchingWorkers(server, payload) {
-    return (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_0__/* .getAwareness */ .Af)(server.workers.awareness ?? new Map(), payload.organizationId, payload.awareness);
-}
-
-function selectDestinations(original, candidates) {
-    const unique = new Map();
-    for (const id of candidates) {
-        if (isId(id) && !unique.has(String(id))) unique.set(String(id), id);
-    }
-    // Null is a terminal no-match, distinct from omission and discovery.
-    if (!unique.size) return null;
-    return Array.isArray(original) ? [...unique.values()] : unique.values().next().value;
-}
-
-function normalizeDestinations(payload) {
-    const normalized = {};
-    for (const field of ['server', 'worker']) {
-        const value = payload[field];
-        if (Array.isArray(value) && value.length) normalized[field] = selectDestinations(value, value);
-    }
-    return Object.keys(normalized).length ? { ...payload, ...normalized } : payload;
-}
-
-async function evaluateDestinations(server, payload) {
-    const resolved = {};
-    for (const field of ['server', 'worker']) {
-        const original = payload[field];
-        if (!hasDestinationExpression(original)) continue;
-        const event = payload.execute;
-        const node = new Proxy(Object(event), {
-            get(target, key) {
-                const value = target[key];
-                return typeof value === 'function' ? value.bind(event) : value;
-            }
-        });
-        const candidates = [];
-        for (const item of items(original)) {
-            const result = isExpression(item)
-                ? await server.evaluate({ executeAST: item, node, payload })
-                : item;
-            candidates.push(...items(result));
-        }
-        resolved[field] = selectDestinations(original, candidates);
-    }
-    return { ...payload, ...resolved };
-}
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "T", 0, /* binding */ hasDestinationExpression,
-/* harmony export */   "Wr", 0, /* binding */ matchesDestination,
-/* harmony export */   "eV", 0, /* binding */ discoversDestinations
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 8011
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   N: () => (/* reexport safe */ _socket_index_js__WEBPACK_IMPORTED_MODULE_1__.A),
-/* harmony export */   P: () => (/* reexport safe */ _ipc_js__WEBPACK_IMPORTED_MODULE_0__.A)
-/* harmony export */ });
-/* harmony import */ var _ipc_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2657);
-/* harmony import */ var _socket_index_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5121);
-
-
-
-
-/***/ },
-
-/***/ 2657
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export init */
-/* harmony import */ var node_cluster__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8698);
-/* harmony import */ var _cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8152);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6628);
-/* harmony import */ var _cocreate_coson__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(9032);
-/* harmony import */ var _destinations_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(5090);
-/********************************************************************************
- * Copyright (C) 2023 CoCreate and Contributors.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published
- * by the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- *
- ********************************************************************************/
-
-
-
-
-
-
-
-const presenceEvents = ['orgConnected', 'orgDisconnected'];
-const primaryControls = ['restart', 'reboot', 'shutdown'];
-const workerControls = ['cordon', 'shed', 'drain'];
-const missingId = value => value == null || value === '';
-const matchesOriginWorker = (payload, workerId) => (payload.workerId ?? null) === (workerId ?? null);
-const dynamicDestinations = payload =>
-    (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .hasDestinationExpression */ .T)(payload.server) || (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .hasDestinationExpression */ .T)(payload.worker);
-const deferredDelivery = payload =>
-    dynamicDestinations(payload) || (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .discoversDestinations */ .eV)(payload.server) || (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .discoversDestinations */ .eV)(payload.worker);
-
-function prepareEnvelope(payload) {
-    payload.uuid ||= (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .uuid */ .uR)();
-    if (payload.broadcast === 'false') payload.broadcast = false;
-}
-
-const organizationDelivery = payload => Boolean(payload.organizationId &&
-    !presenceEvents.includes(payload.execute) && !primaryControls.includes(payload.execute) &&
-    !workerControls.includes(payload.execute));
-
-/** IPC owns request/reply correlation; callers always receive the envelope. */
-function init(server, pendingPromises) {
-    if (server.isPrimary && !node_cluster__WEBPACK_IMPORTED_MODULE_0__["default"].isWorker && Object.keys(node_cluster__WEBPACK_IMPORTED_MODULE_0__["default"].workers).length === 0) {
-        node_cluster__WEBPACK_IMPORTED_MODULE_0__["default"].setupPrimary({ ...node_cluster__WEBPACK_IMPORTED_MODULE_0__["default"].settings, serialization: 'advanced' });
-    }
-    const organizationWorkers = server.organizationWorkers ||= new Map();
-
-    function transportEnvelope(payload) { return (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_3__/* .encode */ .lF)(payload, { operators: false }); }
-
-    function decodeEnvelope(payload) {
-        if (payload instanceof Uint8Array) return (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_3__/* .decode */ .D4)(payload, { operators: false });
-        if (payload instanceof ArrayBuffer) return (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_3__/* .decode */ .D4)(new Uint8Array(payload), { operators: false });
-        if (ArrayBuffer.isView(payload)) {
-            return (0,_cocreate_coson__WEBPACK_IMPORTED_MODULE_3__/* .decode */ .D4)(new Uint8Array(payload.buffer, payload.byteOffset, payload.byteLength), { operators: false });
-        }
-        throw new TypeError('IPC message must be a binary CoSON frame.');
-    }
-
-    function request(send, payload, key, workerId) {
-        return new Promise((resolve, reject) => {
-            pendingPromises.set(key, { resolve, reject, workerId });
-            try { send(transportEnvelope(payload)); }
-            catch (error) { pendingPromises.delete(key); reject(error); }
-        });
-    }
-
-    function resolveResponse(payload, key) {
-        const pending = pendingPromises.get(key);
-        pendingPromises.delete(key);
-        // Late and duplicate replies are terminal, never executable events.
-        pending?.resolve(payload);
-    }
-
-    function updateOrganizationWorker(payload) {
-        const { organizationId, workerId, execute } = payload;
-        const workers = organizationWorkers.get(organizationId) || new Set();
-        const wasActive = workers.size > 0;
-        if (execute === 'orgDisconnected') workers.delete(workerId);
-        else workers.add(workerId);
-        if (workers.size) organizationWorkers.set(organizationId, workers);
-        else organizationWorkers.delete(organizationId);
-        if (wasActive !== Boolean(workers.size)) {
-            server.emit(workers.size ? 'orgConnected' : 'orgDisconnected', { organizationId });
-        }
-    }
-
-    function deliverLocal(payload, executeLocally) {
-        if (!(0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchesDestination */ .Wr)(payload.server, server.id) ||
-            !(0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchesDestination */ .Wr)(payload.cluster, server.cluster_id) ||
-            !(0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchesDestination */ .Wr)(payload.worker, server.workerId)) return payload;
-        const canExecute = executeLocally && payload.execute && (!server.isPrimary || payload.primary !== false);
-        if (organizationDelivery(payload)) {
-            const local = [];
-            if (server.socket) {
-                local.push(Promise.resolve().then(() => server.socket.send({ ...payload })));
-            }
-            const fromAnotherProcess = payload.serverId !== server.id || !matchesOriginWorker(payload, server.workerId);
-            if (canExecute && fromAnotherProcess) {
-                local.push(Promise.resolve().then(() => server.emitAsync(payload.execute, { ...payload })));
-            }
-            return Promise.all(local).then(() => payload);
-        } else if (canExecute) {
-            return server.emitAsync(payload.execute, payload);
-        }
-        return payload;
-    }
-
-    async function route(payload, fromWorker = false) {
-        if (presenceEvents.includes(payload.execute)) {
-            updateOrganizationWorker(payload);
-            return payload;
-        }
-        const fromThisServer = payload.serverId === server.id;
-        const deferred = fromWorker && fromThisServer && deferredDelivery(payload);
-        const isCrudMethod = /\.(create|read|update|delete)$/.test(payload.execute);
-        const isCrudMutation = /\.(create|update|delete)$/.test(payload.execute);
-        if (isCrudMethod && Array.isArray(payload.awareness) && payload.success !== false && !payload.error &&
-            fromThisServer && payload.workerId != null) {
-            (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_1__/* .addAwareness */ .p2)(server.workers.awareness ||= new Map(), payload.organizationId, payload.awareness, payload.workerId);
-        }
-        if (dynamicDestinations(payload)) {
-            if (!fromThisServer) return payload;
-            payload = await (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .evaluateDestinations */ .pP)(server, payload);
-        }
-        payload = (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .normalizeDestinations */ .j1)(payload);
-        if ((0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .discoversDestinations */ .eV)(payload.server)) {
-            if (!fromThisServer) return payload;
-            const organizationEligible = !organizationDelivery(payload) ||
-                organizationWorkers.get(payload.organizationId)?.size || payload.organizationId === server.organizationId;
-            const localEligible = organizationEligible && (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchesDestination */ .Wr)(payload.cluster, server.cluster_id) &&
-                (!(0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .hasRoutingAwareness */ .as)(payload) || (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchingWorkers */ .pW)(server, payload).size);
-            const localIds = localEligible ? [server.id] : [];
-            const peers = payload.server === '' && localIds.length
-                ? [] : await server.cluster?.getDestinationIds?.(payload) ?? [];
-            payload = { ...payload, server: (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .selectDestinations */ .Ur)(payload.server, [...localIds, ...peers]) };
-        }
-        const targetsThisNode = (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchesDestination */ .Wr)(payload.server, server.id) &&
-            (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchesDestination */ .Wr)(payload.cluster, server.cluster_id);
-        const targetsOtherNodes = payload.server === undefined || (payload.server !== null &&
-            (Array.isArray(payload.server) ? payload.server : [payload.server])
-                .some(id => String(id) !== String(server.id)));
-        // Only the destination coordinator knows the eligible worker IDs.
-        const meshPayload = payload;
-
-        const discoverWorkers = (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .discoversDestinations */ .eV)(payload.worker);
-        const awarenessTargets = (discoverWorkers && (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .hasRoutingAwareness */ .as)(payload)) ||
-            (payload.worker === undefined && isCrudMutation && Array.isArray(payload.awareness))
-            ? (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchingWorkers */ .pW)(server, payload) : undefined;
-        const localReadResponse = fromWorker && fromThisServer && payload.workerId != null &&
-            payload.worker === undefined && isCrudMethod && payload.execute.endsWith('.read');
-        const organizationScoped = organizationDelivery(payload);
-        const workerEligible = id => {
-            const isOrigin = fromThisServer && matchesOriginWorker(payload, id);
-            if (localReadResponse) return deferred && isOrigin;
-            if (awarenessTargets && !awarenessTargets.has(id)) return false;
-            if (organizationScoped) {
-                return organizationWorkers.get(payload.organizationId)?.has(id) &&
-                    (!isOrigin || (deferred && !discoverWorkers));
-            }
-            return payload.worker !== undefined || payload.broadcast;
-        };
-        const targetsWorkers = targetsThisNode && !(payload.primary === true && primaryControls.includes(payload.execute));
-        const candidates = targetsWorkers
-            ? [...server.workers.values()].filter(worker => workerEligible(worker.id)) : [];
-        if (discoverWorkers) {
-            const ids = candidates.filter(worker => (worker.process || worker).isConnected?.() !== false)
-                .map(worker => worker.id);
-            if (targetsWorkers && server.workerId != null && payload.primary !== false &&
-                workerEligible(server.workerId)) ids.unshift(server.workerId);
-            payload = { ...payload, worker: (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .selectDestinations */ .Ur)(payload.worker, ids) };
-        }
-        const workers = candidates.filter(worker => (0,_destinations_js__WEBPACK_IMPORTED_MODULE_4__/* .matchesDestination */ .Wr)(payload.worker, worker.id));
-        // Queue local work so synchronous eviction cannot remove routes before dispatch.
-        const local = Promise.resolve().then(() =>
-            fromWorker && fromThisServer && payload.workerId === server.workerId
-                ? payload : deliverLocal(payload, true));
-        if (fromThisServer && targetsOtherNodes && meshPayload.worker !== null &&
-            (meshPayload.organizationId || meshPayload.server !== undefined || meshPayload.cluster !== undefined)) {
-            const delivery = server.cluster?.send?.(meshPayload);
-            delivery?.catch?.(error => console.error('[@cocreate/cluster] Peer delivery failed:', error.message));
-        }
-
-        if ((payload.worker === undefined || workers.length) &&
-            ['cordon', 'drain'].includes(payload.execute) && payload.value !== false) {
-            const targeted = new Set(workers.map(worker => worker.id));
-            const active = [...server.workers.values()].some(worker => !targeted.has(worker.id) &&
-                worker.isListening && !worker.isCordoned && !worker.isDraining);
-            if (!active) server.state.evaluatePrimaryFallback();
-        }
-
-        const replies = await Promise.all([local, ...workers.map(worker => {
-            const process = worker.process || worker;
-            const nativeId = process.id ?? worker.id;
-            return request(message => process.send(message), payload, `${payload.uuid}:${nativeId}`, nativeId);
-        })]);
-        return replies.find(reply => reply.error || reply.success === false) || replies[1] || replies[0];
-    }
-
-    async function receive(payload, reply, worker) {
-        payload = decodeEnvelope(payload);
-        if (payload.response === true) {
-            resolveResponse(payload, server.isPrimary ? `${payload.uuid}:${worker.id}` : payload.uuid);
-            return;
-        }
-        prepareEnvelope(payload);
-        let result;
-        try {
-            result = server.isPrimary ? await route(payload, true) : await deliverLocal(payload, true);
-        } catch (error) {
-            result = { ...payload, success: false, error: error.message };
-        }
-        reply(transportEnvelope({ ...result, response: true }));
-    }
-
-    for (const method of presenceEvents) {
-        process.on(method, (organizationId, details = {}) => {
-            const payload = { execute: method, organizationId, workerId: details.workerId ?? server.workerId };
-            if (server.isPrimary) updateOrganizationWorker(payload);
-            else server.send(payload);
-        });
-    }
-    if (server.isPrimary) {
-        node_cluster__WEBPACK_IMPORTED_MODULE_0__["default"].on('message', (worker, payload) =>
-            receive(payload, reply => (worker.process || worker).send(reply), worker));
-        node_cluster__WEBPACK_IMPORTED_MODULE_0__["default"].on('exit', worker => {
-            const id = [...server.workers.values()].find(record => record.process === worker)?.id ?? worker.id;
-            for (const organizationId of organizationWorkers.keys()) {
-                updateOrganizationWorker({ execute: 'orgDisconnected', organizationId, workerId: id });
-            }
-            for (const [key, pending] of pendingPromises) {
-                if (pending.workerId === worker.id) {
-                    pendingPromises.delete(key);
-                    pending.reject(new Error(`Worker ${worker.id} exited before replying`));
-                }
-            }
-        });
-    } else {
-        process.on('message', payload => receive(payload, reply => process.send(reply)));
-    }
-
-    return function send(payload = {}) {
-        prepareEnvelope(payload);
-        const origin = Object.entries({ serverId: server.id, workerId: server.workerId, clusterId: server.cluster_id });
-        const originatedHere = missingId(payload.serverId) || (payload.serverId === server.id &&
-            matchesOriginWorker(payload, server.workerId));
-        if (originatedHere && origin.every(([field, id]) => missingId(payload[field]) || payload[field] === id)) {
-            for (const [field, id] of origin) {
-                if (missingId(payload[field]) && !missingId(id)) payload[field] = id;
-            }
-        }
-        payload.status ||= 'sent';
-
-        const responseListener = server.responseListeners?.get(payload.uuid);
-        if (responseListener) {
-            server.responseListeners.delete(payload.uuid);
-            try { responseListener(payload); }
-            catch (error) {
-                console.error('[@cocreate/cluster] HTTP response listener failed:', error);
-            }
-        }
-
-        if (payload.response === true) {
-            if (server.isPrimary) {
-                if (payload.workerId == null) resolveResponse(payload, payload.uuid);
-                else {
-                    const worker = server.workers.get(payload.workerId);
-                    (worker.process || worker).send(transportEnvelope(payload));
-                }
-            } else process.send(transportEnvelope(payload));
-            return Promise.resolve(payload);
-        }
-        if (server.isPrimary) return route(payload);
-        const local = Promise.resolve().then(() => deferredDelivery(payload) ? payload : deliverLocal(payload, false));
-        const response = request(message => process.send(message), payload, payload.uuid);
-        return Promise.all([local, response]).then(([, envelope]) => envelope);
-    };
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 7464
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   K: () => (/* binding */ SocketMeshInbound)
-/* harmony export */ });
-/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(965);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2561);
-/* harmony import */ var node_events__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(2849);
-/* harmony import */ var _cocreate_socket_server__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(1734);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3458);
-/* harmony import */ var _destinations_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(5090);
-
-
-
-
-
-
-
-const socketProcessEvents = ['socket.destroyAll', 'socket.destroyOrgs', 'organization.balance'];
-
-/** Dedicated port-8090 HTTPS endpoint for the SocketServer upgrade handler. */
-class SocketMeshInbound {
-    constructor(experiment, options = {}) {
-        this.experiment = experiment;
-        this.server = experiment.server;
-        this.host = options.bindAddress || '0.0.0.0';
-        this.credentials = options.tls || experiment.server.meshTLS;
-        this.httpsServer = null;
-        this.socketServer = null;
-
-    }
-
-    async start() {
-        if (!this.credentials?.key || !this.credentials?.cert) {
-            throw new Error('Socket mesh requires a TLS certificate and key.');
-        }
-        this.httpsServer = node_https__WEBPACK_IMPORTED_MODULE_0__["default"].createServer(this.credentials);
-        const context = Object.assign(new node_events__WEBPACK_IMPORTED_MODULE_2__.EventEmitter(), {
-            id: this.server.id,
-            organizationId: this.server.organizationId,
-            https: this.httpsServer,
-            config: this.server.config,
-            usage: this.server.usage ?? { send() {} }
-        });
-        const before = new Map(socketProcessEvents.map(event => [event, process.listeners(event)]));
-        const socketServer = this.socketServer = new _cocreate_socket_server__WEBPACK_IMPORTED_MODULE_3__/* .SocketServer */ .$(context);
-        this.processListeners = new Map(socketProcessEvents.map(event => [
-            event, process.listeners(event).filter(listener => !before.get(event).includes(listener))
-        ]));
-        // Mesh presence belongs to the coordinator, not to worker application sockets.
-        socketServer.add = function (socket) {
-            if (!this.organizations.has(socket.organizationId)) {
-                this.organizations.set(socket.organizationId, { status: true, isRegistered: true, clients: new Map() });
-            }
-            const { meshSecret, ...clientInfo } = socket.clientInfo;
-            socket.clientInfo = clientInfo;
-            return _cocreate_socket_server__WEBPACK_IMPORTED_MODULE_3__/* .SocketServer */ .$.prototype.add.call(this, socket);
-        };
-        socketServer.emitOrganizationDisconnected = () => {};
-        socketServer.Message = socket => socket.close(1008, 'Peer connections receive publications');
-        socketServer.upgrade = (request, socket, head, protocol) => {
-            if (!this.acceptsPeer(request)) {
-                socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
-                return;
-            }
-            return _cocreate_socket_server__WEBPACK_IMPORTED_MODULE_3__/* .SocketServer */ .$.prototype.upgrade.call(socketServer, request, socket, head, protocol);
-        };
-        try {
-            await new Promise((resolve, reject) => {
-                this.httpsServer.once('error', reject);
-                this.httpsServer.listen(this.experiment.port, this.host, () => {
-                    this.httpsServer.off('error', reject);
-                    resolve();
-                });
-            });
-        } catch (error) {
-            await this.close();
-            throw error;
-        }
-    }
-
-    acceptsPeer(request) {
-        try {
-            const organizationId = new URL(request.url, 'https://mesh.local').pathname.slice(1);
-            const options = JSON.parse(decodeURIComponent(request.headers['sec-websocket-protocol']));
-            const info = options.clientInfo;
-            if (!this.experiment.organizations.has(organizationId) ||
-                typeof options.socketId !== 'string' || !options.socketId ||
-                typeof options.clientId !== 'string' || !options.clientId ||
-                this.socketServer.sockets.has(options.socketId) ||
-                typeof info?.meshServerId !== 'string' || !info.meshServerId || info.meshServerId === this.server.id ||
-                typeof info.meshSecret !== 'string') return false;
-            const supplied = Buffer.from(info.meshSecret);
-            const expected = Buffer.from(this.experiment.secret);
-            return supplied.length === expected.length && (0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.timingSafeEqual)(supplied, expected);
-        } catch {
-            return false;
-        }
-    }
-
-    async send(payload) {
-        const organizationId = payload.organizationId ?? this.server.organizationId;
-        const destinations = payload.server === undefined ? payload.servers : payload.server;
-        const aware = destinations === undefined && Array.isArray(payload.awareness) &&
-            /\.(create|update|delete)$/.test(payload.execute);
-        if (!aware && destinations === undefined && payload.organizationId) {
-            return this.socketServer.send(payload);
-        }
-
-        const clients = aware ? await this.getAwarenessClients(payload) : new Map();
-        const platformBroadcast = !payload.organizationId && payload.broadcast && payload.broadcast !== 'false';
-        if (!aware && (destinations !== undefined || platformBroadcast)) {
-            const organization = this.socketServer.organizations.get(organizationId);
-            for (const [clientId, group] of organization?.clients ?? []) {
-                const sockets = [...group.values()].filter(socket =>
-                    (0,_destinations_js__WEBPACK_IMPORTED_MODULE_5__/* .matchesDestination */ .Wr)(destinations, socket.clientInfo?.meshServerId));
-                if (sockets.length) clients.set(clientId, sockets);
-            }
-        }
-        // SocketServer resolves recipients synchronously. Scope the resolved
-        // lookup to this send so concurrent sends keep their own recipients.
-        const sender = Object.create(this.socketServer);
-        sender.getClients = () => clients;
-        return sender.send(payload);
-    }
-
-    async getDestinationIds(payload) {
-        if (!this.socketServer) return [];
-        const organizationId = payload.organizationId ?? this.server.organizationId;
-        const clients = (0,_destinations_js__WEBPACK_IMPORTED_MODULE_5__/* .hasRoutingAwareness */ .as)(payload)
-            ? await this.getAwarenessClients(payload, false)
-            : this.socketServer.organizations.get(organizationId)?.clients;
-        return [...(clients?.values() ?? [])].flatMap(group =>
-            [...group.values()]
-                .filter(socket => socket.readyState === socket.OPEN &&
-                    (0,_destinations_js__WEBPACK_IMPORTED_MODULE_5__/* .matchesDestination */ .Wr)(payload.cluster, socket.clientInfo?.meshClusterId))
-                .map(socket => socket.clientInfo?.meshServerId));
-    }
-
-    async getAwarenessClients(payload, includeOrigin = true) {
-        const { organizationId, awareness } = payload;
-        const values = [...new Set(awareness.filter(value => typeof value === 'string' && value))];
-        let peers = [];
-        if (organizationId && values.length) {
-            const result = await this.server.db.execute({
-                execute: 'db.object.read',
-                array: 'servers',
-                organizationId: this.server.organizationId,
-                host: this.server.host,
-                filter: {
-                    query: {
-                        uuid: { $ne: this.server.id },
-                        awareness: { $elemMatch: { organizationId, value: { $in: values } } }
-                    },
-                    limit: 0
-                }
-            });
-            peers = [result, result?.object, result?.data].find(Array.isArray);
-            const errors = Array.isArray(result?.error) ? result.error.length : result?.error;
-            if (!peers || result?.success === false || errors) {
-                throw new Error('Peer awareness lookup failed.');
-            }
-        }
-
-        // The default lookup with no awareness values still selects the origin.
-        const clients = includeOrigin
-            ? this.socketServer.getAwarenessClients({ ...payload, awareness: [] })
-            : new Map();
-        const organization = this.socketServer.organizations.get(organizationId);
-        for (const peer of peers) {
-            const clientId = peer?.socketClientId;
-            if (!clientId || clients.has(clientId)) continue;
-            const group = organization?.clients.get(clientId);
-            if (!group) continue;
-            const sockets = [...group.values()].filter(socket => socket.clientInfo?.meshServerId === (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .serverIdentity */ .u)(peer));
-            if (sockets.length) clients.set(clientId, sockets);
-        }
-        return clients;
-    }
-
-    async close() {
-        if (this.socketServer) {
-            for (const organizationId of this.socketServer.organizations.keys()) this.closeOrganization(organizationId);
-        }
-        this.socketServer?.close();
-        for (const [event, listeners] of this.processListeners ?? []) {
-            for (const listener of listeners) process.off(event, listener);
-        }
-        if (!this.httpsServer?.listening) return;
-        await new Promise((resolve, reject) => this.httpsServer.close(error => error ? reject(error) : resolve()));
-    }
-
-    closeOrganization(organizationId) {
-        const organization = this.socketServer?.organizations.get(organizationId);
-        if (!organization) return;
-        clearTimeout(organization.debounce);
-        this.socketServer.organizations.delete(organizationId);
-        this.socketServer.awareness.delete(organizationId);
-        for (const group of organization.clients.values()) {
-            for (const socket of group.values()) {
-                this.socketServer.delete(socket);
-                socket.close(1000);
-            }
-        }
-    }
-}
-
-
-/***/ },
-
-/***/ 5121
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export SocketMesh */
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8298);
-/* harmony import */ var _inbound_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7464);
-/* harmony import */ var _outbound_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8785);
-/* harmony import */ var _destinations_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5090);
-/** Primary-owned mesh transport using CoCreate Socket. */
-
-
-
-
-
-class SocketMesh {
-    constructor(server, options = {}) {
-        this.server = server;
-        this.port = options.port;
-        this.secret = options.secret;
-        this.discoveryInterval = options.discoveryInterval ?? 15000;
-        this.organizations = new Set();
-        this.onOrganizationConnected = ({ organizationId }) => this.openOrganization(organizationId);
-        this.onOrganizationDisconnected = ({ organizationId }) => this.closeOrganization(organizationId);
-        this.inbound = new _inbound_js__WEBPACK_IMPORTED_MODULE_1__/* .SocketMeshInbound */ .K(this, options);
-        this.outbound = new _outbound_js__WEBPACK_IMPORTED_MODULE_2__/* .SocketMeshOutbound */ .d(this, options);
-    }
-
-    init() {
-        return this.server.isPrimary === false ? this : this.start();
-    }
-
-    async start() {
-        if (this.started) return this;
-        this.secret ??= this.server.config.get('CLUSTER_SECRET');
-        if (!this.secret) {
-            console.warn('[@cocreate/server-mesh] Set CLUSTER_SECRET to enable peer connections.');
-            return this;
-        }
-        if (typeof this.secret !== 'string') throw new TypeError('CLUSTER_SECRET must be a string.');
-        const { organizationId } = this.server;
-        if (!organizationId) throw new Error('Mesh requires a platform organization ID.');
-        this.port = Number(this.port ?? (this.server.config.get('MESH_PORT') || 8090));
-        this.inbound.credentials ??= await this.loadTLS();
-        this.organizations.add(organizationId);
-        await this.inbound.start();
-        this.outbound.port = this.inbound.httpsServer.address().port;
-        this.started = true;
-        this.server.on('orgConnected', this.onOrganizationConnected);
-        this.server.on('orgDisconnected', this.onOrganizationDisconnected);
-        await this.discover(organizationId);
-        await this.publishAwareness();
-        if (this.started && this.discoveryInterval > 0) {
-            this.discoveryTimer = setInterval(() => {
-                for (const id of this.organizations) void this.discover(id);
-            }, this.discoveryInterval);
-            this.discoveryTimer.unref?.();
-        }
-        return this;
-    }
-
-    async loadTLS() {
-        const certificate = this.server.config.get('MESH_TLS_CERT');
-        const privateKey = this.server.config.get('MESH_TLS_KEY');
-        if (Boolean(certificate) !== Boolean(privateKey)) {
-            throw new Error('Set both MESH_TLS_CERT and MESH_TLS_KEY.');
-        }
-        if (!certificate) {
-            const { ensureLocalSelfSignedCert } = await Promise.resolve(/* import() */).then(() => (__webpack_require__(6931)));
-            return ensureLocalSelfSignedCert(this.server.ip);
-        }
-        const [cert, key] = await Promise.all([(0,node_fs_promises__WEBPACK_IMPORTED_MODULE_0__.readFile)(certificate), (0,node_fs_promises__WEBPACK_IMPORTED_MODULE_0__.readFile)(privateKey)]);
-        return { cert, key };
-    }
-
-    discover(organizationId) {
-        return this.outbound.discoverAndConnect(organizationId).catch(error => {
-            console.error('[@cocreate/server-mesh] Peer discovery failed:', error.message);
-        });
-    }
-
-    openOrganization(organizationId) {
-        if (!this.started || !organizationId || this.organizations.has(organizationId)) return;
-        this.organizations.add(organizationId);
-        return this.discover(organizationId);
-    }
-
-    closeOrganization(organizationId) {
-        if (organizationId === this.server.organizationId) return;
-        this.organizations.delete(organizationId);
-        this.outbound.closeOrganization(organizationId);
-        this.inbound.closeOrganization(organizationId);
-    }
-
-    getDestinationIds(payload) {
-        return this.started ? this.inbound.getDestinationIds(payload) : [];
-    }
-
-    async send(payload) {
-        if (this.server.isPrimary === false) return this.server.send(payload);
-        if (!this.started || !payload?.execute) return;
-        if (!payload.serverId) payload = { ...payload, serverId: this.server.id };
-        if ((0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .hasDestinationExpression */ .T)(payload.server) || (0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .hasDestinationExpression */ .T)(payload.worker)) {
-            payload = await (0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .evaluateDestinations */ .pP)(this.server, payload);
-        }
-        payload = (0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .normalizeDestinations */ .j1)(payload);
-        if ((0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .discoversDestinations */ .eV)(payload.server)) {
-            const candidates = await this.getDestinationIds(payload);
-            payload = { ...payload, server: (0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .selectDestinations */ .Ur)(payload.server, candidates) };
-        }
-        if (payload.server === null || payload.worker === null) return;
-        if (payload.serverId === this.server.id && payload.organizationId &&
-            payload.success !== false && !payload.error && Array.isArray(payload.awareness) &&
-            /\.(create|read|update|delete)$/.test(payload.execute)) {
-            // Persist local engagement independently of peer delivery.
-            void this.publishAwareness(payload.organizationId, payload.awareness);
-        }
-        return this.inbound.send(payload);
-    }
-
-    async publishAwareness(organizationId, awareness = []) {
-        const socketClientId = this.outbound.client.clientId;
-        const entries = organizationId
-            ? [...new Set(awareness.filter(value => typeof value === 'string' && value))]
-                .map(value => ({ organizationId, value }))
-            : [];
-        if (!entries.length && (!socketClientId || socketClientId === this.publishedClientId)) return;
-
-        try {
-            const update = this.server.state.getServerObject({
-                ...(socketClientId && { socketClientId }),
-                ...(entries.length && { '$addToSet.awareness': { $each: entries } })
-            });
-            const result = await this.server.db.execute(update);
-            const errors = Array.isArray(result?.error) ? result.error.length : result?.error;
-            if (!result || result.success === false || errors) {
-                throw new Error('Server record update failed.');
-            }
-            if (socketClientId) this.publishedClientId = socketClientId;
-        } catch (error) {
-            console.error('[@cocreate/server-mesh] Could not publish local awareness:', error.message);
-        }
-    }
-
-    async close() {
-        this.started = false;
-        clearInterval(this.discoveryTimer);
-        this.server.off?.('orgConnected', this.onOrganizationConnected);
-        this.server.off?.('orgDisconnected', this.onOrganizationDisconnected);
-        this.organizations.clear();
-        this.outbound.close();
-        await this.inbound.close();
-    }
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (SocketMesh);
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 8785
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   d: () => (/* binding */ SocketMeshOutbound)
-/* harmony export */ });
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3458);
-/* harmony import */ var _cocreate_socket_client__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8002);
-/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8299);
-/* harmony import */ var _destinations_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5090);
-
-
-
-
-
-const connectionEvents = new Set(['connect', 'disconnect', 'defer', 'heartbeat', 'ping', 'pong', 'Access Denied']);
-
-/** Peer inventory and outbound links through the shared Socket Client API. */
-class SocketMeshOutbound {
-    constructor(experiment, options = {}) {
-        this.experiment = experiment;
-        this.server = experiment.server;
-        this.client = options.client || _cocreate_socket_client__WEBPACK_IMPORTED_MODULE_1__/* .SocketClient */ .v;
-        this.port = experiment.port;
-        this.connections = new Map();
-    }
-
-    async discoverAndConnect(organizationId = this.server.organizationId) {
-        if (!this.server.db || !organizationId) return [];
-        const result = await this.server.db.execute({
-            execute: 'db.object.read',
-            array: 'servers',
-            filter: {
-                query: {
-                    'primary.status': 'running',
-                    uuid: { $ne: this.server.id },
-                    ...(organizationId !== this.server.organizationId && {
-                        tenant_organizationId: organizationId
-                    })
-                },
-                limit: 0
-            },
-            organizationId: this.server.organizationId,
-            host: this.server.host
-        });
-        if (!result || result.success === false ||
-            (Array.isArray(result.error) ? result.error.length : result.error) ||
-            !(Array.isArray(result) || Array.isArray(result.object) || Array.isArray(result.data))) {
-            throw new Error('Peer server inventory is unavailable.');
-        }
-        const rows = [result, result.object, result.data].find(Array.isArray);
-        const peers = rows
-            .filter(peer => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(peer) && peer.ip)
-            .sort((a, b) => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(a).localeCompare((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(b)));
-
-        if (organizationId === this.server.organizationId) this.peers = peers;
-        this.server.emit?.('organizationPeers', { organizationId, peers });
-
-        for (const peer of peers) await this.connectPeer(peer, organizationId);
-        return peers;
-    }
-
-    async connectPeer(peer, organizationId = this.server.organizationId) {
-        const id = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(peer);
-        if (!this.experiment.organizations.has(organizationId) || !peer?.ip || !id || id === this.server.id) return;
-        const connectionKey = `${organizationId}:${id}`;
-        if (this.connections.has(connectionKey)) return this.connections.get(connectionKey);
-
-        const address = (0,node_net__WEBPACK_IMPORTED_MODULE_2__.isIP)(peer.ip) === 6 ? `[${peer.ip}]` : peer.ip;
-        const host = `wss://${address}:${this.port}`;
-        const url = `${host}/${organizationId}`;
-        const client = Object.create(this.client);
-        const connection = { id, url, organizationId, client, closed: false };
-        this.connections.set(connectionKey, connection);
-        client.clientInfo = {
-            ...this.client.clientInfo,
-            meshServerId: this.server.id,
-            meshClusterId: this.server.cluster_id,
-            meshSecret: this.experiment.secret
-        };
-        client.create = options => {
-            if (!connection.closed) return this.client.create.call(client, options);
-        };
-        client.delete = key => {
-            if (!connection.closed) return this.client.delete.call(client, key);
-        };
-        client.reconnect = (options, socket) => {
-            if (!connection.closed) return this.client.reconnect.call(client, options, socket);
-        };
-        client.Message = (_socket, payload) => {
-            if (connection.closed || !payload?.execute || connectionEvents.has(payload.execute) ||
-                payload.serverId !== id ||
-                (payload.organizationId ?? this.server.organizationId) !== organizationId) return;
-            // A peer publication carries resolved server IDs and literal worker IDs or worker discovery.
-            if ((0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .discoversDestinations */ .eV)(payload.server) || (0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .hasDestinationExpression */ .T)(payload.server) ||
-                (0,_destinations_js__WEBPACK_IMPORTED_MODULE_3__/* .hasDestinationExpression */ .T)(payload.worker)) return;
-            return this.server.send(payload);
-        };
-        try {
-            await client.create({ host, organizationId });
-        } catch (error) {
-            this.connections.delete(connectionKey);
-            throw error;
-        }
-        if (connection.closed) {
-            this.disconnect(connection);
-            return;
-        }
-        await this.experiment.publishAwareness();
-        return connection;
-    }
-
-    disconnect(connection) {
-        connection.closed = true;
-        const socket = this.client.get(connection.url);
-        if (socket?.readyState === 0) socket.close();
-        this.client.delete(connection.url);
-    }
-
-    closeOrganization(organizationId) {
-        for (const [key, connection] of this.connections) {
-            if (organizationId && connection.organizationId !== organizationId) continue;
-            this.connections.delete(key);
-            this.disconnect(connection);
-        }
-    }
-
-    close() {
-        this.closeOrganization();
-    }
-}
-
-
-/***/ },
-
 /***/ 3521
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -6378,6 +5630,9 @@ class SocketMeshOutbound {
 
 
 
+const matchesDestination = (target, id) => target === undefined ||
+    (id != null && (Array.isArray(target) ? target : [target]).some(value =>
+        (typeof value === 'string' || typeof value === 'number') && String(value) === String(id)));
 
 let server = null;
 let fallbackServers = new Map();
@@ -6392,7 +5647,6 @@ function closeFallbackServers() {
 let stateConfig = {
     shutdownTimeoutMs: 15000,
     shutdownHandlersTimeoutMs: 10000,
-    meshCloseDelayMs: 1500,
     enabled: true
 };
 
@@ -6402,13 +5656,16 @@ function runShutdownHandlers(reason) {
     const handlers = [...(server.shutdownHandlers || [])];
     if (!handlers.length) return Promise.resolve();
     const controller = new AbortController();
+    if (server.state) server.state.shutdownSignal = controller.signal;
     const timeoutMs = Math.max(1, Number(stateConfig.shutdownHandlersTimeoutMs) || 10000);
+    const totalTimeoutMs = Math.max(timeoutMs, Number(stateConfig.shutdownTimeoutMs) || 15000);
     let timer;
-    const deadline = new Promise((_, reject) => {
+    let cleanupTimer;
+    const deadline = new Promise(resolve => {
         timer = setTimeout(() => {
             const error = new Error('Service shutdown deadline exceeded.');
             controller.abort(error);
-            reject(error);
+            resolve(false);
         }, timeoutMs);
     });
     const hooks = Promise.allSettled(handlers.map(handler => {
@@ -6420,23 +5677,45 @@ function runShutdownHandlers(reason) {
                 console.error('[@cocreate/cluster] Service shutdown handler failed:', result.reason?.message || 'Unknown error');
         }
     });
-    const pending = Promise.race([hooks, deadline]).catch(error => {
-        console.error('[@cocreate/cluster] Service shutdown handler failed:', error.message);
-    }).finally(() => clearTimeout(timer));
+    const pending = (async () => {
+        const completed = await Promise.race([hooks.then(() => true), deadline]);
+        if (!completed) {
+            const cleanupTimeoutMs = totalTimeoutMs - timeoutMs;
+            if (cleanupTimeoutMs > 0) {
+                const cleaned = await Promise.race([
+                    hooks.then(() => true),
+                    new Promise(resolve => {
+                        cleanupTimer = setTimeout(() => resolve(false), cleanupTimeoutMs);
+                    })
+                ]);
+                if (!cleaned)
+                    console.error('[@cocreate/cluster] Service shutdown cleanup exceeded the total shutdown deadline.');
+            } else {
+                console.error('[@cocreate/cluster] Service shutdown cleanup exceeded the total shutdown deadline.');
+            }
+        }
+    })().finally(() => {
+        clearTimeout(timer);
+        clearTimeout(cleanupTimer);
+        if (server.state?.shutdownSignal === controller.signal) delete server.state.shutdownSignal;
+    });
     if (server.state) server.state.shutdownHandlersPromise = pending;
     return pending;
 }
 
-/** Worker signals, application restarts, and primary shutdown messages share cleanup. */
+/** Native process signals and local State operations share bounded cleanup. */
 function shutdownWorker(reason) {
     if (server.state?.workerShutdownPromise) return server.state.workerShutdownPromise;
-    if (server.state) server.state.isShuttingDown = true;
+    if (server.state) {
+        server.state.isShuttingDown = true;
+    }
     const pending = (async () => {
         // Start services before drain tears down sockets and organization context.
         const services = runShutdownHandlers(reason);
         await drain(true, true);
         await services;
         await save('stopped');
+        process.exitCode = 0;
         process.exit(0);
     })();
     if (server.state) server.state.workerShutdownPromise = pending;
@@ -6460,7 +5739,6 @@ async function loadStateConfig() {
     const resolved = {
         shutdownTimeoutMs: 15000,
         shutdownHandlersTimeoutMs: 10000,
-        meshCloseDelayMs: 1500,
         enabled: true
     };
     if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(sysConfig, resolved);
@@ -6500,8 +5778,10 @@ async function applyTelemetryState(data = {}) {
             const value = telemetryMetric(data, rule.metric).min;
             return Number.isFinite(value) && value <= rule.off;
         });
-        if (!server.state.isCordon && cordonOn) await cordon(true, true);
-        else if (server.state.isCordon && cordonOff) await cordon(false, true);
+        if (!server.state.isCordon && cordonOn)
+            await server.state.execute({ execute: 'state.cordon', value: true });
+        else if (server.state.isCordon && cordonOff)
+            await server.state.execute({ execute: 'state.cordon', value: false });
     }
 
     const proxyPolicies = configuredPolicies(stateConfig.proxy);
@@ -6515,8 +5795,8 @@ async function applyTelemetryState(data = {}) {
             const value = telemetryMetric(data, rule.metric).min;
             return Number.isFinite(value) && value <= rule.off;
         });
-        if (!server.state.isDNS && dnsOn) await dns(true);
-        else if (server.state.isDNS && dnsOff) await dns(false);
+        if (!server.state.isDNS && dnsOn) await server.state.execute({ execute: 'state.dns', value: true });
+        else if (server.state.isDNS && dnsOff) await server.state.execute({ execute: 'state.dns', value: false });
     }
 
     if (server.isProxy !== false) {
@@ -6528,13 +5808,13 @@ async function applyTelemetryState(data = {}) {
             const value = telemetryMetric(data, rule.metric).min;
             return Number.isFinite(value) && value <= rule.off;
         });
-        if (!server.state.isProxy && proxyOn) await proxy(true);
-        else if (server.state.isProxy && proxyOff) await proxy(false);
+        if (!server.state.isProxy && proxyOn) await server.state.execute({ execute: 'state.proxy', value: true });
+        else if (server.state.isProxy && proxyOff) await server.state.execute({ execute: 'state.proxy', value: false });
     }
 }
 
 /**
- * Registers process signal handlers (SIGINT, SIGTERM, SIGBREAK) and primary/worker IPC event bindings.
+ * Registers native process signal handlers.
  */
 function setupSignalHandlers() {
     if (server?.isPrimary) {
@@ -6559,6 +5839,35 @@ function setupSignalHandlers() {
     }
 }
 
+const stateOperations = new Set(['cordon', 'shed', 'drain', 'dns', 'proxy', 'restart', 'reboot', 'shutdown']);
+
+async function executeState(payload = {}, options = {}) {
+    const [moduleName, operation] = String(payload.execute || '').split('.');
+    if (moduleName !== 'state' || !stateOperations.has(operation))
+        throw new Error(`Unknown State operation: ${payload.execute}`);
+
+    const targetsCurrentContext = matchesDestination(payload.server, server.id) &&
+        matchesDestination(payload.worker, server.workerId);
+    if (!targetsCurrentContext) {
+        if (typeof server.send === 'function') return server.send(payload);
+
+        throw new Error(`State destination is remote and server.send is unavailable: ${payload.execute}`);
+    }
+
+    const internalCall = options.internalCall === true;
+    switch (operation) {
+        case 'cordon': return cordon(payload, internalCall);
+        case 'shed': return shed(payload, internalCall);
+        case 'drain': return drain(payload, internalCall);
+        case 'dns': return dns(payload, internalCall);
+        case 'proxy': return proxy(payload, internalCall);
+        case 'restart': return restart(payload, true);
+        case 'reboot': return reboot(payload, true);
+        case 'shutdown':
+            return server.isPrimary ? shutdown(payload, true) : shutdownWorker('STATE_SHUTDOWN');
+    }
+}
+
 /**
  * Formats a CRUD update payload targeting the server document in the database.
  * 
@@ -6574,7 +5883,6 @@ function getServerObject(data = {}) {
             uuid: server.id
         },
         upsert: true,
-        broadcast: true,
         organizationId: server.organizationId,
         host: server.host
     };
@@ -6597,20 +5905,6 @@ async function persistLifecycle(payload, attempts = 5) {
                     : [];
 
             if (!errors.length) {
-                if (response?.success && payload.broadcast && typeof server.send === 'function') {
-                    void Promise.resolve().then(() => server.send({ ...response, execute: 'db.object.update' }))
-                        .catch(error => console.error('[@cocreate/cluster] Unable to broadcast server state:', error.message));
-                }
-                if (server.manager?.organizationId) {
-                    try {
-                        const { uuid, ...object } = payload.object;
-                        await server.manager.send({
-                            ...payload, execute: 'db.object.update', object,
-                            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(server.id), limit: 1 }
-                        }, { timeoutMs: 3000 });
-                    }
-                    catch { console.error('[@cocreate/cluster] Unable to mirror server state to its manager.'); }
-                }
                 return response;
             }
             lastError = new Error(errors
@@ -6649,9 +5943,7 @@ async function save(overrideStatus) {
             throw new Error('Unable to read server status before saving state.');
         }
         const primary = current.object?.[0]?.primary;
-        const recoveringMeshFailure = primary?.status === 'failed' && primary.failure?.source === 'mesh' &&
-            server.isPrimary && !server.state?.isShuttingDown && (!overrideStatus || overrideStatus === 'running');
-        if (primary?.status === 'terminating' || (primary?.status === 'failed' && !recoveringMeshFailure)) return;
+        if (primary?.status === 'terminating' || primary?.status === 'failed') return;
     }
     if (server?.isPrimary) {
         const primaryStatus = overrideStatus || (server.state?.isShuttingDown ? 'stopped' : 'running');
@@ -6749,13 +6041,10 @@ async function cordon(value = true, internalCall = false) {
         } else {
             await server.restoreEdgeListeners();
         }
-        if (!server.isPrimary && server.send) {
-            server.send({ execute: 'worker_state_change', isCordoned: isCordon });
-        }
     }
     if (server.isPrimary) evaluatePrimaryFallback();
 
-    if (server.isPrimary && !internalCall) {
+    if (!internalCall) {
         await save();
     }
     
@@ -6806,11 +6095,8 @@ async function shed(arg, internalCall = false) {
         await cordon(false, true);
     }
 
-    if (server.isWorker && !server.isPrimary && server.send) {
-        server.send({ execute: 'worker_state_change', isShedding: server?.state?.isShedding });
-    }
 
-    if (server.isPrimary && !internalCall) {
+    if (!internalCall) {
         await save();
     }
 
@@ -6849,11 +6135,8 @@ async function drain(value = true, internalCall = false) {
         await cordon(false, true);
     }
 
-    if (server.isWorker && !server.isPrimary && server.send) {
-        server.send({ execute: 'worker_state_change', isDraining: server?.state?.isDraining });
-    }
 
-    if (server.isPrimary && !internalCall) {
+    if (!internalCall) {
         await save();
     }
 
@@ -6869,12 +6152,7 @@ async function proxy(value = true, internalCall = false) {
     if (isProxy && server?.isProxy === false) return;
     if (!server?.state || server.state.isProxy === isProxy) return;
     server.state.isProxy = isProxy;
-    if (!internalCall && server.send) {
-        await server.send({ execute: 'proxy', value: isProxy, broadcast: true });
-    }
-    // The primary publishes dynamic state separately from configuration after
-    // worker telemetry has propagated through the normal IPC event.
-    if (server.isPrimary) await save();
+    await save();
 }
 
 /** Marks this node as DNS-only for routing, while preserving configured intent. */
@@ -6885,10 +6163,7 @@ async function dns(value = true, internalCall = false) {
     if (isDNS && server?.isDNS === false) return;
     if (!server?.state || server.state.isDNS === isDNS) return;
     server.state.isDNS = isDNS;
-    if (!internalCall && server.send) {
-        await server.send({ execute: 'dns', value: isDNS, broadcast: true });
-    }
-    if (server.isPrimary) await save();
+    await save();
 }
 
 /**
@@ -6899,10 +6174,7 @@ async function dns(value = true, internalCall = false) {
  */
 async function restart(payload = {}, fromEvent = false) {
     if (!fromEvent) {
-        const sendPayload = (payload && typeof payload === 'object') ? payload : {};
-        sendPayload.execute = 'restart';
-        if (server.send) server.send(sendPayload);
-        return;
+        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.restart' });
     }
 
     if (server.isPrimary) {
@@ -6927,11 +6199,7 @@ async function restart(payload = {}, fromEvent = false) {
  */
 function reboot(payload = {}, fromEvent = false) {
     if (!fromEvent) {
-        const sendPayload = (payload && typeof payload === 'object') ? payload : {};
-        sendPayload.execute = 'reboot';
-        if (!server.isPrimary) sendPayload.primary = true;
-        if (server.send) server.send(sendPayload);
-        return;
+        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.reboot' });
     }
 
     if (!server.isPrimary) return;
@@ -6939,9 +6207,6 @@ function reboot(payload = {}, fromEvent = false) {
     console.log(`[@cocreate/cluster] [PRIMARY] OS Reboot requested. Commencing graceful shutdown before kernel reboot...`);
     if (server.state) server.state.status = 'REBOOTING';
     
-    if (server.cluster) {
-        server.cluster.send({ execute: 'mesh.node_status_update', serverId: server.id, broadcast: true, status: 'REBOOTING' });
-    }
     save();
 
     triggerGlobalShutdown('OS_REBOOT', () => {
@@ -6963,11 +6228,7 @@ function reboot(payload = {}, fromEvent = false) {
  */
 function shutdown(payload = {}, fromEvent = false) {
     if (!fromEvent) {
-        const sendPayload = (payload && typeof payload === 'object') ? payload : {};
-        sendPayload.execute = 'shutdown';
-        if (!server.isPrimary) sendPayload.primary = true;
-        if (server.send) server.send(sendPayload);
-        return;
+        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.shutdown' });
     }
 
     if (!server.isPrimary) return;
@@ -6987,7 +6248,7 @@ function shutdown(payload = {}, fromEvent = false) {
 }
 
 /**
- * Orchestrates global cluster shutdown sequence across workers and mesh nodes.
+ * Orchestrates graceful shutdown across the primary and its native workers.
  * 
  * @param {string} reason - Cause for shutdown sequence initiation
  * @param {Function} [completionCallback] - Completion callback function
@@ -7015,25 +6276,6 @@ async function triggerGlobalShutdown(reason, completionCallback) {
 
     // Step 1: Execute primary drain
     await drain(true, true);
-
-    // Step 2: Notify mesh cluster
-    if (server.cluster) {
-        server.cluster.send({
-            execute: 'mesh.node_status_update',
-            serverId: server.id,
-            broadcast: true,
-            status: (server.state?.status || 'STOPPED').toLowerCase(),
-            reason: reason
-        });
-        
-        setTimeout(() => {
-            if (server.cluster && typeof server.cluster.close === 'function') {
-                server.cluster.close(reason);
-            }
-            if (server.state) server.state.isMeshClosed = true;
-            console.log("[@cocreate/cluster] [PRIMARY] Mesh closed successfully.");
-        }, stateConfig.meshCloseDelayMs);
-    }
 
     let finalizing;
     const finalizeShutdown = () => {
@@ -7067,10 +6309,9 @@ async function triggerGlobalShutdown(reason, completionCallback) {
         }, stateConfig.shutdownTimeoutMs);
     }
 
-    // Step 4: Command worker processes to shut down
-    if (server.send) {
-        server.send({ execute: 'shutdown', broadcast: true });
-    }
+    // Native cluster worker handles deliver SIGTERM; each worker's process
+    // signal handler runs its bounded State shutdown lifecycle.
+    server.workers?.clear?.();
     
     if (server.workers && server.workers.size === 0) {
         console.log("[@cocreate/cluster] [PRIMARY] No active workers detected. Concluding shutdown.");
@@ -7101,7 +6342,7 @@ function evaluatePrimaryFallback() {
     if (allWorkersDown || isCordoned) {
         if (!fallbackServers.size) {
             const ports = server.config.get('ports') || {};
-            const BIND_IP = process.env.BIND_IP || '0.0.0.0';
+            const BIND_IP = process.env.BIND_IP || server.bindIp || '0.0.0.0';
 
             const handleFallback = (req, res) => {
                 res.writeHead(503, {
@@ -7134,12 +6375,9 @@ function evaluatePrimaryFallback() {
     }
 }
 
-/** Applies worker listener readiness reported through the normal IPC route. */
-async function handleWorkerListening(payload) {
+/** Publishes readiness after Node reports every native worker listening. */
+async function handleWorkersReady() {
     if (!server?.isPrimary) return;
-    const worker = server.workers?.setListening(payload.workerId, payload.state);
-    if (!worker) return;
-
     evaluatePrimaryFallback();
     const workersReady = server.workers.size > 0 &&
         [...server.workers.values()].every(item => item.isListening);
@@ -7168,23 +6406,12 @@ async function init(serverInstance) {
     await loadStateConfig();
     setupSignalHandlers();
 
-    server.on('cordon', payload => cordon(payload));
-    server.on('shed', payload => shed(payload));
-    server.on('drain', payload => drain(payload));
-    server.on('proxy', payload => proxy(payload, true));
-    server.on('dns', payload => dns(payload, true));
     if (server.isWorker) {
         server.on('telemetry', payload => {
             applyTelemetryState(payload?.data || payload).catch(error => {
                 console.error('[@cocreate/cluster] Failed to apply telemetry state policy:', error.message);
             });
         });
-    }
-    server.on('restart', payload => restart(payload, true));
-    server.on('worker.listening', handleWorkerListening);
-    if (server.isPrimary) {
-        server.on('reboot', payload => reboot(payload, true));
-        server.on('shutdown', payload => shutdown(payload, true));
     }
 
     return {
@@ -7199,6 +6426,8 @@ async function init(serverInstance) {
         isDNS: false,
         isProxy: false,
         sheddingOrgs: new Set(),
+        execute: executeState,
+        workersReady: handleWorkersReady,
         getServerObject,
         save,
         cordon,
@@ -7282,7 +6511,6 @@ class Workers extends Map {
         super();
         this.server = server;
         this.isPrimary = node_cluster__WEBPACK_IMPORTED_MODULE_1__["default"].isPrimary;
-        this.pendingPromises = new Map();
         this.awareness = new Map();
         this.workerId = this.isPrimary ? null : (parseInt(process.env.WORKER_ID, 10) || 1);
     }
@@ -7335,6 +6563,8 @@ class Workers extends Map {
         const worker = this.get(workerId);
         if (!worker || this.#deleting.has(workerId)) return;
         worker.isListening = Boolean(isListening);
+        if (worker.isListening && [...this.values()].every(item => item.isListening))
+            this.server.state?.workersReady?.();
         return worker;
     }
 
@@ -7448,13 +6678,9 @@ class Workers extends Map {
         this.#deleting.add(workerId);
         record.isListening = false;
         this.server.state?.evaluatePrimaryFallback?.();
-        const stop = () => record.process.kill('SIGTERM');
-        if (typeof this.server.send !== 'function') {
-            stop();
-            return;
-        }
-        this.server.send({ execute: 'shutdown', primary: false, worker: workerId, server: this.server.id })
-            .catch(stop);
+        // Node's native cluster process handle delivers SIGTERM directly; the
+        // worker State signal handler performs bounded service cleanup.
+        record.process.kill('SIGTERM');
     }
 
     /** Clear the managed collection through the same worker shutdown lifecycle. */
@@ -7482,6 +6708,7 @@ class Workers extends Map {
         worker.on('error', error => {
             console.error(`[@cocreate/cluster] [PRIMARY] Error on Worker ${workerId}:`, error.message);
         });
+        worker.on('listening', () => this.setListening(workerId, true));
         const record = {
             id: workerId,
             pid: worker.process.pid,
@@ -7955,7 +7182,7 @@ async function queryForServer(type, serverContext) {
 
     const db = serverContext?.db;
     const organizationId = serverContext?.organizationId || serverContext?.uuid;
-    const cluster = serverContext?.cluster_id ? [serverContext.cluster_id] : [];
+    const cluster = serverContext?.clusterId ? [serverContext.clusterId] : [];
     const server = [serverContext?.id, serverContext?.host].filter(Boolean);
     const worker = serverContext?.workerId == null ? [] : [serverContext.workerId];
     const scope = { cluster, server, worker };
@@ -8227,9 +7454,9 @@ _core_js__WEBPACK_IMPORTED_MODULE_6__/* .configAPI */ .vt.init = init;
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   D4: () => (/* binding */ decode),
 /* harmony export */   FY: () => (/* binding */ decodeSegments),
-/* harmony export */   Lf: () => (/* binding */ encodeSegments),
-/* harmony export */   lF: () => (/* binding */ encode)
+/* harmony export */   Lf: () => (/* binding */ encodeSegments)
 /* harmony export */ });
+/* unused harmony export encode */
 
 const MAGIC = [0x53, 0x42, 0x43, 3];
 const OPERATORS = 1;
@@ -10633,6 +9860,213 @@ const cron = {
 
 /***/ },
 
+/***/ 9377
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   e: () => (/* binding */ createAwareness)
+/* harmony export */ });
+/** Volatile server/worker data location registry and direct UUID acquisition. */
+function createAwareness(server, send) {
+    return new Awareness(server, send)
+}
+
+class Awareness {
+    #server
+    #send
+    #registered = new Set()
+
+    constructor(server, send) {
+        this.#server = server
+        this.#send = send
+    }
+
+    async register(request, entry, response) {
+        const [target, operation] = String(request.execute ?? '').replace(/^db\./, '').split('.')
+        if (target !== 'object' || entry.awarenessPrimary && request.array?.uuid === entry.awarenessPrimary ||
+            !['create', 'read', 'update', 'delete'].includes(operation) ||
+            !Array.isArray(response[target]) || typeof request.storage !== 'string' ||
+            typeof request.database !== 'string') return
+        const serverId = this.#server.id == null ? undefined : String(this.#server.id)
+        if (!serverId) return
+        const awarenessArray = await this.#array(request, entry, true)
+        if (!awarenessArray) return
+        const workerId = this.#server.workerId ?? 1
+        const clusterId = this.#server.clusterId == null || this.#server.clusterId === ''
+            ? undefined : this.#server.clusterId
+        const scope = { organizationId: entry.uuid, storage: request.storage, database: request.database,
+            array: { uuid: awarenessArray.uuid }, _dbAwareness: true }
+        const leaves = [...new Map(response[target].filter(leaf => leaf?.uuid).map(leaf => [leaf.uuid, leaf])).values()]
+        const records = leaves.filter(leaf => operation === 'delete' ||
+            !this.#registered.has(`${entry.uuid}\0${serverId}\0${workerId}\0${leaf.uuid}`))
+        if (!records.length) return
+        const uuids = records.map(leaf => `awareness-${encodeURIComponent(serverId)}-${encodeURIComponent(leaf.uuid)}`)
+        const lookup = await this.#send({ ...scope, execute: 'db.object.read',
+            object: uuids.map(uuid => ({ uuid })) })
+        if (!lookup.success) return
+        const current = new Map((lookup.object ?? []).map(record => [record.leafId, record]))
+        const create = [], update = [], remove = []
+        for (const leaf of records) {
+            const key = `${entry.uuid}\0${serverId}\0${workerId}\0${leaf.uuid}`
+            const record = current.get(leaf.uuid)
+            if (operation === 'delete') {
+                if (!record) { this.#registered.delete(key); continue }
+                const workers = (record.workers ?? []).filter(id => id !== workerId)
+                if (workers.length) update.push({ uuid: record.uuid, workers })
+                else remove.push({ uuid: record.uuid })
+            } else if (!record) {
+                create.push({ uuid: uuids[records.indexOf(leaf)], serverId, leafId: leaf.uuid, workers: [workerId],
+                    ...(clusterId === undefined ? {} : { clusterId }) })
+            } else if ((record.workers ?? []).includes(workerId)) {
+                if (clusterId !== undefined && record.clusterId !== clusterId)
+                    update.push({ uuid: record.uuid, clusterId })
+                this.#registered.add(key)
+            } else update.push({ uuid: record.uuid, '$addToSet.workers': workerId,
+                ...(clusterId === undefined || record.clusterId === clusterId ? {} : { clusterId }) })
+        }
+        const publish = async (method, values) => {
+            if (!values.length) return false
+            const changed = await this.#send({ ...scope, execute: `db.object.${method}`, object: values })
+            if (!changed.success) return false
+            if (typeof this.#server.send === 'function') {
+                try { await this.#server.send({ ...changed, organizationId: entry.uuid }) }
+                catch (error) { console.error('DB awareness propagation failed:', error.message) }
+            }
+            return true
+        }
+        if (await publish('create', create)) for (const item of create)
+            this.#registered.add(`${entry.uuid}\0${serverId}\0${workerId}\0${item.leafId}`)
+        if (await publish('update', update)) for (const item of update) {
+            const leafId = records.find(leaf => current.get(leaf.uuid)?.uuid === item.uuid)?.uuid
+            if (leafId) {
+                const key = `${entry.uuid}\0${serverId}\0${workerId}\0${leafId}`
+                if (operation === 'delete') this.#registered.delete(key)
+                else this.#registered.add(key)
+            }
+        }
+        if (await publish('delete', remove)) for (const leaf of records) {
+            const record = current.get(leaf.uuid)
+            if (record && remove.some(item => item.uuid === record.uuid))
+                this.#registered.delete(`${entry.uuid}\0${serverId}\0${workerId}\0${leaf.uuid}`)
+        }
+    }
+
+    async acquire(request, entry, emptyResponse) {
+        if (typeof this.#server.send !== 'function' || typeof request.storage !== 'string' ||
+            typeof request.database !== 'string' ||
+            String(request.execute).replace(/^db\./, '') !== 'object.read' || request.object?.uuid == null)
+            return emptyResponse
+        const awarenessArray = await this.#array(request, entry, true)
+        const scope = { organizationId: entry.uuid, storage: request.storage, database: request.database,
+            ...(awarenessArray ? { array: { uuid: awarenessArray.uuid } } : {}), _dbAwareness: true }
+        let lookup = { success: true, object: [] }
+        if (awarenessArray) {
+            for (let attempt = 0; attempt < 4; attempt++) {
+                lookup = await this.#send({ ...scope, execute: 'db.object.read',
+                    filter: { query: { leafId: request.object.uuid }, limit: 0 } })
+                if (!lookup.success || lookup.object?.length) break
+                await new Promise(resolve => setTimeout(resolve, 0))
+            }
+        }
+        const sources = lookup?.success ? lookup.object ?? [] : []
+        const candidates = []
+        for (const source of sources) {
+            if (source.workers?.length)
+                for (const worker of source.workers) candidates.push({ serverId: source.serverId, worker })
+            else candidates.push({ serverId: source.serverId })
+        }
+        candidates.sort((left, right) => String(left.serverId).localeCompare(String(right.serverId)) ||
+            Number(left.worker ?? 0) - Number(right.worker ?? 0))
+        candidates.length = Math.min(candidates.length, 5)
+        const bootstrap = this.#server.bootstrapPeer
+        if (bootstrap && !candidates.some(item => item.serverId === bootstrap))
+            candidates.push({ serverId: bootstrap })
+        if (!candidates.some(item => item.broadcast)) candidates.push({ broadcast: true })
+        const deadline = Date.now() + 3000
+        const sendPeer = async location => {
+            const remaining = deadline - Date.now()
+            if (remaining <= 0) return undefined
+            const peerRequest = { ...request, organizationId: entry.uuid, _dbAcquire: true,
+                ...(location.broadcast ? { broadcast: true } : { server: location.serverId }),
+                ...(location.worker === undefined ? {} : { worker: location.worker }) }
+            let timer
+            try {
+                return await Promise.race([Promise.resolve(this.#server.send(peerRequest)),
+                    new Promise(resolve => { timer = setTimeout(() => resolve(undefined),
+                        location.broadcast ? remaining : Math.min(remaining, 500)) })])
+            } finally { clearTimeout(timer) }
+        }
+        const comparable = value => {
+            const copy = { ...value }
+            delete copy.parent
+            delete copy._tree
+            return JSON.stringify(copy)
+        }
+        let bestValue, bestVersion = -Infinity, ambiguousVersion = false
+        for (const location of candidates) {
+            if (Date.now() >= deadline) break
+            let remote
+            try { remote = await sendPeer(location) } catch { continue }
+            const value = remote?.success && remote.object?.find(item => item?.uuid === request.object.uuid)
+            if (!value) continue
+            const version = Date.parse(value.updated?.on ?? value.updated ?? '')
+            if (!bestValue || Number.isFinite(version) && version > bestVersion) {
+                bestValue = value
+                bestVersion = Number.isFinite(version) ? version : -Infinity
+                ambiguousVersion = false
+            } else if (Number.isFinite(version) && version === bestVersion && comparable(value) !== comparable(bestValue)) {
+                ambiguousVersion = true
+            }
+        }
+        if (!bestValue || ambiguousVersion && Number.isFinite(bestVersion)) return emptyResponse
+        const { server: _server, worker: _worker, _dbAcquire: _acquire, _dbAwareness: _awareness, ...sourceRequest } = request
+        const localValue = { ...bestValue }
+        delete localValue.parent
+        delete localValue._tree
+        const restored = await this.#send({ ...sourceRequest, execute: 'db.object.create', object: localValue,
+            _dbAcquire: true })
+        if (!restored.success) {
+            const fresh = await this.#send({ ...request, _dbAcquire: true, _dbAwareness: true })
+            return fresh.object?.length ? fresh : emptyResponse
+        }
+        const acquired = await this.#send({ ...request, _dbAcquire: true, _dbAwareness: true })
+        if (acquired.object?.length) {
+            await this.register({ ...request, execute: 'db.object.read' }, entry, acquired)
+            return acquired
+        }
+        return emptyResponse
+    }
+
+    async #array(request, entry, create) {
+        if (entry.awarenessUuid) return { uuid: entry.awarenessUuid }
+        const scope = { organizationId: entry.uuid, storage: request.storage, database: request.database,
+            _dbAwareness: true }
+        let result = await this.#send({ ...scope, execute: 'db.array.read', filter: { query: { name: 'awareness' }, limit: 1 } })
+        let array = result.success && result.array?.find(item => item.name === 'awareness')
+        const uuid = `awareness-${encodeURIComponent(entry.uuid)}-${encodeURIComponent(request.storage)}-${encodeURIComponent(request.database)}`
+        if (!array && create) {
+            result = await this.#send({ ...scope, execute: 'db.array.create', array: { uuid, name: 'awareness' } })
+            array = result.success && result.array?.find(item => item.name === 'awareness')
+            if (array && typeof this.#server.send === 'function') {
+                try { await this.#server.send({ ...result, organizationId: entry.uuid }) }
+                catch (error) { console.error('DB awareness array propagation failed:', error.message) }
+            }
+        }
+        if (!array && create) {
+            result = await this.#send({ ...scope, execute: 'db.array.read', array: { uuid } })
+            array = result.success && result.array?.find(item => item.uuid === uuid)
+        }
+        if (!array?.uuid) return undefined
+        entry.awarenessUuid = array.uuid
+        entry.awarenessPrimary = array.uuid
+        entry.awarenessParentPrimary = array.parent
+        return array
+    }
+}
+
+
+/***/ },
+
 /***/ 5578
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -10696,7 +10130,9 @@ const databaseRuntimes = new WeakMap()
 /* harmony import */ var _trees_index_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9006);
 /* harmony import */ var _configuration_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5578);
 /* harmony import */ var _context_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4147);
-/* harmony import */ var _trees_tree_index_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(175);
+/* harmony import */ var _awareness_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(9377);
+/* harmony import */ var _trees_tree_index_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(175);
+
 
 
 
@@ -10802,6 +10238,7 @@ async function init(server = {}, options = {}) {
 
 class DB {
     #server
+    #awareness
     #telemetryListener
     #requestListener
     #persistence
@@ -10831,6 +10268,7 @@ class DB {
         this.mode = mode
         this.planner = plan
         this.#server = server
+        this.#awareness = (0,_awareness_js__WEBPACK_IMPORTED_MODULE_5__/* .createAwareness */ .e)(server, request => this.send(request))
         this.#persistence = persistence
         this.#platformOrganizationUuid = server.organizationId ?? config.organizationId
         this.#treeOptions = { ...options.treeOptions, path: config.path,
@@ -11055,11 +10493,25 @@ class DB {
                 const target = host ? ` for host "${host}"` : ''
                 throw new Error(`Unable to resolve storage and database${target}; provide them explicitly or configure the organization host mapping`)
             }
-            if (typeof execute !== 'string' || !execute.startsWith(requestPrefix))
-                return await this.trees.executeRequest(entry, request)
+            if (typeof execute !== 'string' || !execute.startsWith(requestPrefix)) {
+                let response = await this.trees.executeRequest(entry, request)
+                if (response.success && request._dbAwareness !== true) {
+                    if (request._dbAcquire !== true && execute === 'object.read' && response.object?.length === 0)
+                        response = await this.#awareness.acquire(request, entry, response)
+                    if (response.success) await this.#awareness.register(request, entry, response)
+                }
+                return response
+            }
             request.execute = execute.slice(requestPrefix.length)
             const result = await this.trees.executeRequest(entry, request)
-            return { ...result, execute }
+            let response = { ...result, execute }
+            const lifecycleRequest = { ...request, execute }
+            if (response.success && request._dbAwareness !== true) {
+                if (request._dbAcquire !== true && execute === 'db.object.read' && response.object?.length === 0)
+                    response = await this.#awareness.acquire(lifecycleRequest, entry, response)
+                if (response.success) await this.#awareness.register(lifecycleRequest, entry, response)
+            }
+            return response
         }
         catch (error) { return { ...request, ...(request.execute !== execute && { execute }), success: false, error: [error.message],
             errorCode: error.code ?? 'DB_OPERATION_FAILED', retryable: error.retryable === true,
@@ -12345,7 +11797,8 @@ class Trees {
             tree = new _tree_index_js__WEBPACK_IMPORTED_MODULE_3__/* .Tree */ .P()
             tree.uuid = uuid
             tree.organizationId = entry.uuid
-            if (this.options.persistence) tree.persistence = this.options.persistence
+            const volatile = uuid === entry.awarenessPrimary
+            if (this.options.persistence && !volatile) tree.persistence = this.options.persistence
             if (this.options.planner) tree.planner = this.options.planner
             if (this.options.execute) tree.execute = this.options.execute
             tables.set(uuid, tree)
@@ -12365,6 +11818,7 @@ class Trees {
 
     #idle(entry, tree) {
         const context = _tree_context_js__WEBPACK_IMPORTED_MODULE_4__/* .treeContexts */ .b.get(tree)
+        if (tree.uuid === entry.awarenessPrimary || tree.uuid === entry.awarenessParentPrimary) return
         if ((this.options.diskFirst || context.diskFirst) && context.canDrop && entry.trees.get(tree.uuid) === tree)
             entry.trees.delete(tree.uuid)
         this.scheduleHarvest()
@@ -12859,6 +12313,7 @@ const uuidValue = () => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .uuid 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const STOP = Symbol.for('cocreate.db.tree.stop')
 const INDEX_BATCH_SIZE = 1024
+const volatileAwarenessArray = leaf => leaf?._tree === 'array' && leaf.name === 'awareness'
 
 const defer = callback => typeof globalThis.setImmediate === 'function'
     ? { handle: globalThis.setImmediate(callback), immediate: true }
@@ -13021,9 +12476,13 @@ async function createManager({ db, owner, size = 1024, leafSize = size, onIdle =
             let leaves
             if (owner.persistence !== _persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .emptyPersistence */ .ls) {
                 leaves = Object.create(null)
-                for (const { leaf } of batch) leaves[leaf.uuid] = deleted.get(leaf.uuid) === leaf
-                    ? { operation: 'delete' }
-                    : { operation: 'write', data: JSON.stringify({ object: leaf }) }
+                for (const { leaf } of batch) {
+                    // Awareness is runtime location state, never durable data.
+                    if (volatileAwarenessArray(leaf)) continue
+                    leaves[leaf.uuid] = deleted.get(leaf.uuid) === leaf
+                        ? { operation: 'delete' }
+                        : { operation: 'write', data: JSON.stringify({ object: leaf }) }
+                }
             }
             storeChanges(leaves, db.local?.takeChanges(), configurationFile())
             indexed = true
@@ -23187,26 +22646,32 @@ async function handleTransport(server, req, res) {
         payload.host = host;
         payload.clientId ??= req.headers['x-cocreate-client-id'];
         delete payload.token;
+        delete payload.authenticated;
+        delete payload.apiKey;
         if (token && server.authenticate?.execute) {
             try {
                 await server.authenticate.execute(payload, token);
             } catch { delete payload.userId; /* Invalid sessions remain anonymous. */ }
         } else delete payload.userId;
         const userId = payload.userId;
+        const authenticated = payload.authenticated === true;
+        const exchangedApiKey = authenticated ? payload.apiKey : undefined;
+        delete payload.authenticated;
+        delete payload.apiKey;
 
         const apiKeyHeader = req.headers['x-api-key'];
         if (bearer && apiKeyHeader && bearer !== apiKeyHeader && !userId) {
             return sendJson(res, 401, { error: 'Conflicting API keys were provided.' });
         }
-        const apikey = apiKeyHeader || (userId ? undefined : bearer);
-        if (apikey !== undefined && (typeof apikey !== 'string' || !apikey.trim())) {
+        const apiKey = apiKeyHeader || exchangedApiKey || (userId || authenticated ? undefined : bearer);
+        if (apiKey !== undefined && (typeof apiKey !== 'string' || !apiKey.trim())) {
             return sendJson(res, 401, { error: 'A valid API key is required.' });
         }
 
         const authorizationPayload = { ...payload };
         delete authorizationPayload.authorize;
-        delete authorizationPayload.apikey;
-        if (apikey) authorizationPayload.apikey = apikey;
+        delete authorizationPayload.apiKey;
+        if (apiKey) authorizationPayload.apiKey = apiKey;
         if (userId) authorizationPayload.userId = userId;
         else delete authorizationPayload.userId;
 
@@ -23229,7 +22694,10 @@ async function handleTransport(server, req, res) {
         const respond = result => {
             try {
                 const failed = result?.success === false || hasErrors(result?.error);
-                sendJson(res, failed ? 400 : 200, result);
+                const response = exchangedApiKey && result && typeof result === 'object'
+                    ? { ...result, apiKey: exchangedApiKey }
+                    : result;
+                sendJson(res, failed ? 400 : 200, response);
             } finally {
                 unregister();
             }
@@ -23361,6 +22829,9 @@ const MAX_TIMER_DELAY = 2_147_000_000;
 const instances = new WeakMap();
 const KEY_ARRAY = 'keys';
 const ENCRYPTION_PURPOSE = 'envelope-encryption';
+const DKIM_ALGORITHMS = ['rsa-sha256', 'ed25519-sha256'];
+const domainName = value => typeof value === 'string' && value.length <= 253 && value.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+const selectorName = value => typeof value === 'string' && value.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(value);
 const security = Object.freeze(Object.fromEntries(
     Object.entries({ ..._node_kms_js__WEBPACK_IMPORTED_MODULE_1__/* .kms */ .iv, encryptWebPush: _server_web_push_js__WEBPACK_IMPORTED_MODULE_2__/* .encryptWebPush */ .y, validateWebPushPayload: _server_web_push_js__WEBPACK_IMPORTED_MODULE_2__/* .validateWebPushPayload */ .$ })
         .filter(([name, helper]) => name !== 'KMS' && typeof helper === 'function')
@@ -23405,6 +22876,15 @@ function metadata(record) {
     const { key, ...result } = record;
     if (key?.publicKey) result.key = { publicKey: key.publicKey };
     return { ...result, status: lifecycle(record) };
+}
+
+function dkimPublicRecord(record) {
+    if (!record?.key?.publicKey || !DKIM_ALGORITHMS.includes(record.algorithm)) throw error('A managed DKIM key is required.');
+    const der = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createPublicKey)(record.key.publicKey).export({ type: 'spki', format: 'der' });
+    const key = record.algorithm === 'ed25519-sha256' ? der.subarray(-32) : der;
+    return { uuid: record.uuid, version: record.version, algorithm: record.algorithm,
+        domain: record.dkim.domain, selector: record.dkim.selector,
+        record: `v=DKIM1; k=${record.algorithm === 'rsa-sha256' ? 'rsa' : 'ed25519'}; p=${key.toString('base64')}` };
 }
 
 function normalize(value) {
@@ -23477,7 +22957,7 @@ function init(server) {
     }
 
     async function authorize(input, action) {
-        if (!input.userId && !input.apikey) return input;
+        if (!input.userId && !input.apiKey) return input;
         Object.assign(input, context(input), {
             api: 'kms', execute: `kms.${action}`, key: input.uuid ?? input.identifier
         });
@@ -23491,7 +22971,7 @@ function init(server) {
     function isManaged(record) {
         return SUPPORTED_TYPES.includes(record.type) &&
             (record.algorithm === ALGORITHM || record.type === TYPE &&
-                ['ES256', 'ECDSA-P256'].includes(record.algorithm));
+                ['ES256', 'ECDSA-P256', ...DKIM_ALGORITHMS].includes(record.algorithm));
     }
 
     async function query(input, query) {
@@ -23638,7 +23118,7 @@ function init(server) {
 
     async function create(input) {
         const scope = context(input);
-        const { identifier, algorithm = ALGORITHM, type = TYPE } = input;
+        const { identifier, algorithm = ALGORITHM, type = TYPE, dkim } = input;
         const version = input[internal]?.version ?? 1;
         const root = input[internal]?.root;
         // New named lineages and each rotation candidate have a common UUID across workers.
@@ -23658,6 +23138,7 @@ function init(server) {
             ...Object.fromEntries(['name', 'description', 'tags'].filter(field => input[field] != null)
                 .map(field => [field, input[field]])),
             ...(Object.keys(rotation).length && { rotation }),
+            ...(dkim && { dkim: { domain: dkim.domain.toLowerCase(), selector: dkim.selector } }),
             ...(activates && { activates }),
             ...(input.expires != null && { expires: date(input.expires) })
         };
@@ -23672,7 +23153,13 @@ function init(server) {
                 throw error('Key verification did not verify the requested version.');
             record.verification = { required: true, status: 'verified' };
         }
-        if (algorithm === ALGORITHM) record.key = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.randomBytes)(KEY_BYTES).toString('base64url');
+        if (DKIM_ALGORITHMS.includes(algorithm)) {
+            if (purpose !== 'dkim' || !domainName(dkim?.domain) || !selectorName(dkim?.selector))
+                throw error('DKIM keys require purpose "dkim", a valid domain, and a selector.');
+            record.key = security.generateKeyPair(algorithm === 'rsa-sha256' ? 'rsa' : 'ed25519',
+                algorithm === 'rsa-sha256' ? { modulusLength: 2048 } : undefined);
+        } else if (dkim !== undefined) throw error('DKIM metadata requires a DKIM signing algorithm.');
+        else if (algorithm === ALGORITHM) record.key = (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.randomBytes)(KEY_BYTES).toString('base64url');
         else if (algorithm === 'ES256') record.key = security.generateVapidKeys();
         else throw error(`Unsupported key algorithm: ${algorithm}`);
         const [saved] = await crud(input, 'create', { object: record });
@@ -23746,9 +23233,10 @@ function init(server) {
         const delay = input.delay ?? latest.rotation?.delay ?? DEFAULT_ROTATION_DELAY;
         if (!Number.isFinite(delay) || delay < 0) throw error('delay must be non-negative milliseconds.');
         const candidate = {
-            ...context(input), userId: input.userId, apikey: input.apikey,
+            ...context(input), userId: input.userId, apiKey: input.apiKey,
             identifier: latest.identifier, purpose: latest.purpose, algorithm: latest.algorithm,
             name: latest.name, description: latest.description, tags: latest.tags,
+            dkim: latest.dkim,
             rotation: latest.rotation, expires: latest.expires,
             activates: delay ? Date.now() + delay : undefined, verify: input.verify,
             [internal]: { root, version }
@@ -23763,8 +23251,28 @@ function init(server) {
         }
     }
 
+    async function signDkim(input = {}) {
+        if (!DKIM_ALGORITHMS.includes(input.algorithm) || !Buffer.isBuffer(input.data) ||
+            !domainName(input.domain) || !selectorName(input.selector)) throw error('Invalid DKIM signing request.');
+        input = await authorize({ ...input, key: input.uuid ?? input.identifier }, 'signDkim');
+        const record = await read({ ...input, material: true, algorithm: input.algorithm,
+            [internal]: { secret: true, current: true } });
+        if (!record || record.purpose !== 'dkim' || record.algorithm !== input.algorithm ||
+            record.dkim?.domain !== input.domain.toLowerCase() || record.dkim?.selector !== input.selector)
+            throw error('DKIM key scope or algorithm does not match the signing request.');
+        return (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.sign)(input.algorithm === 'rsa-sha256' ? 'RSA-SHA256' : null, input.data, record.key.privateKey);
+    }
+
+    async function readDkimPublicKey(input = {}) {
+        if (!domainName(input.domain) || !selectorName(input.selector)) throw error('Invalid DKIM key scope.');
+        const record = await read({ ...input, material: false, purpose: 'dkim' });
+        if (!record || record.dkim?.domain !== input.domain.toLowerCase() || record.dkim?.selector !== input.selector)
+            return null;
+        return dkimPublicRecord(record);
+    }
+
     function mark(input, action, field, value) {
-        return update({ ...context(input), uuid: input.uuid, userId: input.userId, apikey: input.apikey,
+        return update({ ...context(input), uuid: input.uuid, userId: input.userId, apiKey: input.apiKey,
             [internal]: { action, fields: { [field]: value, status: field === 'key' ? 'destroyed' : field } }
         });
     }
@@ -23846,13 +23354,13 @@ function init(server) {
     }
 
     const api = {
-        security, create, read, update, rotate, encrypt, decrypt,
+        security, create, read, update, rotate, encrypt, decrypt, signDkim, readDkimPublicKey,
         delete: input => mark(input, 'delete', 'deleted', input.userId ?? input.by ?? 'system'),
         revoke: input => mark(input, 'revoke', 'revoked', input.userId ?? input.by ?? 'system'),
         setExpiration(input) {
             if (!Object.hasOwn(input, 'expires')) throw error('expires is required.');
             return update({ ...context(input), uuid: input.uuid, userId: input.userId,
-                apikey: input.apikey, expires: input.expires, [internal]: { action: 'setExpiration' } });
+                apiKey: input.apiKey, expires: input.expires, [internal]: { action: 'setExpiration' } });
         },
         destroy(input) {
             if (!input.uuid || input.confirm !== input.uuid || input.dependenciesCleared !== true)
@@ -26339,14 +25847,14 @@ async function authenticateApiKey(server, req) {
     if (!organization?.uuid || organization.error)
         throw Object.assign(new Error('Organization not found for this host.'), { status: 404 });
 
-    const apikey = req.headers['x-api-key'];
-    if (typeof apikey !== 'string' || !apikey.trim())
+    const apiKey = req.headers['x-api-key'];
+    if (typeof apiKey !== 'string' || !apiKey.trim())
         throw Object.assign(new Error('An OAuth access token or X-Api-Key is required.'), { status: 401 });
 
     return {
         organizationId: organization.uuid,
         host,
-        apikey,
+        apiKey,
         client: req.headers['mcp-client-name'] || 'mcp-client'
     };
 }
@@ -26356,7 +25864,7 @@ function trustedAgentRequest(context, modelId) {
         organizationId: context.organizationId,
         host: context.host,
         ...(context.userId && { userId: context.userId }),
-        ...(context.apikey && { apikey: context.apikey }),
+        ...(context.apiKey && { apiKey: context.apiKey }),
         ...((context.model_id || modelId) && {
             model_id: context.model_id || modelId
         })
@@ -26375,7 +25883,7 @@ async function normalizeAgentCall(server, message, context, options) {
             organizationId: context.organizationId,
             host: context.host,
             ...(context.userId && { userId: context.userId }),
-            ...(context.apikey && { apikey: context.apikey }),
+            ...(context.apiKey && { apiKey: context.apiKey }),
             mcp: [{ provider, request: message, callId }]
         });
         if (workflowRequest.authorize !== true) throw Object.assign(new Error('MCP workflow is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
@@ -26509,13 +26017,13 @@ function init(server, options = {}) {
             if (!context && req.headers['x-api-key'])
                 context = await authenticateApiKey(server, req);
 
-            if (context?.apikey) {
+            if (context?.apiKey) {
                 const connectRequest = await server.authorize.request({
                     execute: 'mcp.connect',
                     organizationId: context.organizationId,
                     host: context.host,
                     ...(context.userId && { userId: context.userId }),
-                    apikey: context.apikey
+                    apiKey: context.apiKey
                 });
                 if (connectRequest.authorize !== true) throw Object.assign(new Error('MCP connection is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
             } else if (!context && !bootstrap) {
@@ -27845,7 +27353,7 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             throw error;
         }
 
-        const address = settings.address || process.env.BIND_IP || '0.0.0.0';
+        const address = settings.address || process.env.BIND_IP || this.server?.bindIp || '0.0.0.0';
         const endpointOptions = { ...(settings.endpoint || {}) };
         endpointOptions.address ??= formatAddress(address, port);
         const nativeOptions = { ...settings, endpoint: endpointOptions };
@@ -27924,7 +27432,7 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         return this.starting;
     }
 
-    listen(port = this.requestedPort, address = this.options.address || process.env.BIND_IP || '0.0.0.0', callback) {
+    listen(port = this.requestedPort, address = this.options.address || process.env.BIND_IP || this.server?.bindIp || '0.0.0.0', callback) {
         void this.start({ port: Number(port), address }).then(() => callback?.()).catch(() => {});
         return this;
     }
@@ -29420,6 +28928,182 @@ async function signDkim(raw, {domain: d, selector: s, algorithm = 'rsa-sha256', 
 
 /***/ },
 
+/***/ 4446
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   D: () => (/* binding */ emailToMessage),
+/* harmony export */   e: () => (/* binding */ normalizeEmail)
+/* harmony export */ });
+/* harmony import */ var _message_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3585);
+/* harmony import */ var _mime_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1444);
+
+
+
+const singleton = new Set(['from','sender','to','cc','bcc','reply-to','subject','date','message-id','in-reply-to','references','mime-version']);
+const clean = value => { value=String(value ?? ''); if(/[\r\n\0]/.test(value)) throw new TypeError('Invalid header value'); return value; };
+const header = (headers, name) => headers.filter(h => h.name === name).map(h => h.value);
+function decodeWords(value, utils) {
+    return value.replace(/=\?([^?]+)\?([bq])\?([^?]*)\?=/gi, (whole, charset, mode, payload) => {
+        try {
+            const bytes = mode.toLowerCase() === 'b' ? Buffer.from(payload, 'base64') : Buffer.from(payload.replace(/_/g,' ').replace(/=([\da-f]{2})/gi,(_,x)=>String.fromCharCode(parseInt(x,16))), 'latin1');
+            return utils.decodeContent({value:bytes,format:'text',charset,fatal:true});
+        } catch { return whole; }
+    });
+}
+function addresses(value, utils) {
+    if (!value) return [];
+    // Preserve mailbox order and display names; group syntax is represented as
+    // an address-list entry with its member mailboxes, following RFC 5322.
+    const out=[]; let token='', quote=false, angle=0, group=null;
+    const push = () => {
+        const part=token.trim(); token=''; if (!part) return;
+        if (group) { if (part !== ';') group.addresses.push(...addresses(part,utils)); return; }
+        const gm=/^([^:]+):$/.exec(part);
+        if (gm) { group={name:decodeWords(gm[1].trim(),utils),addresses:[]}; out.push(group); return; }
+        const m=/^(.*?)\s*<([^<>]+)>$/.exec(part); const address=(m?m[2]:part).trim();
+        if (address) out.push({...(m&&m[1].trim()?{name:decodeWords(m[1].trim().replace(/^"|"$/g,''),utils)}:{}),address});
+    };
+    for (const ch of value) { if(ch==='"') quote=!quote; if(!quote&&ch==='<') angle++; if(!quote&&ch==='>') angle--;
+        if(!quote&&!angle&&(ch===','||ch===';')) { if(ch===';'&&group){ if(token.trim())group.addresses.push(...addresses(token,utils)); token=''; group=null; } else push(); }
+        else token+=ch;
+    }
+    push(); return out;
+}
+function decodeHeaderAddress(headers,name,utils) { return header(headers,name).flatMap(v=>addresses(decodeWords(v,utils),utils)); }
+function decodedText(part) { return part?.text; }
+function attachment(part) {
+    const p=part.contentType.parameters;
+    const disposition=part.disposition;
+    const filename=disposition?.parameters.find(x=>x.name==='filename')?.value ?? part.contentType.parameters.find(x=>x.name==='name')?.value;
+    return { ...(filename?{filename}:{}), contentType:part.contentType.value, contentDisposition:disposition?.value ?? 'attachment', contentId:part.contentId ?? null, encoding:'base64', data:part.content?.data ?? '', mime:part };
+}
+function projectMime(mime) {
+    if (mime.disposition && ['attachment','inline'].includes(mime.disposition.value)) return {attachments:[attachment(mime)]};
+    if (!mime.parts) return mime.contentType.value==='text/plain'?{text:decodedText(mime)}:mime.contentType.value==='text/html'?{html:decodedText(mime)}:{attachments:[attachment(mime)]};
+    const result={};
+    for(const part of mime.parts){
+        const projection=projectMime(part);
+        if(projection.text!==undefined) result.text=projection.text;
+        if(projection.html!==undefined) result.html=projection.html;
+        if(projection.attachments) (result.attachments??=[]).push(...projection.attachments);
+    }
+    return result;
+}
+function normalizeEmail(message, {utils}={}) {
+    const parsed = message.headers ? message : null;
+    if(!parsed) throw new TypeError('Parsed message required');
+    const hs=parsed.headers;
+    const projected=parsed.mime ? projectMime(parsed.mime) : {};
+    const ids=name=>{const vals=header(hs,name); return vals.length===1?(vals[0].match(/<[^<>\s]+>/g)??[]):[];};
+    const email={
+        messageId: parsed.messageId ?? null, inReplyTo: parsed.inReplyTo ?? ids('in-reply-to'), references: parsed.references ?? ids('references'),
+        from: decodeHeaderAddress(hs,'from',utils), sender: decodeHeaderAddress(hs,'sender',utils),
+        to: decodeHeaderAddress(hs,'to',utils), cc:decodeHeaderAddress(hs,'cc',utils), bcc:decodeHeaderAddress(hs,'bcc',utils), replyTo:decodeHeaderAddress(hs,'reply-to',utils),
+        subject: header(hs,'subject').length===1?decodeWords(header(hs,'subject')[0],utils):null,
+        date: header(hs,'date').length===1 && Number.isFinite(Date.parse(header(hs,'date')[0]))?new Date(header(hs,'date')[0]).toISOString():null,
+        text:projected.text ?? null, html:projected.html ?? null, attachments:projected.attachments ?? [],
+        headers:hs, raw:parsed.raw, body:parsed.body, mime:parsed.mime
+    };
+    if (parsed.envelope !== undefined) email.envelope = parsed.envelope;
+    return email;
+}
+function formatAddress(item) {
+    if(Array.isArray(item.addresses)) return `${clean(item.name)}: ${item.addresses.map(formatAddress).join(', ')};`;
+    if(!item||typeof item.address!=='string'||/[\r\n<>\0]/.test(item.address)||!item.address.includes('@')) throw new TypeError('Invalid mailbox address');
+    if (!item.name) return item.address;
+    const display=clean(item.name);
+    const phrase=/^[\x20-\x7e]+$/.test(display) ? `"${display.replace(/\\/g,'\\\\').replace(/"/g,'\\"')}"` : encodeHeader(display);
+    return `${phrase} <${item.address}>`;
+}
+function b64(bytes) { return Buffer.from(bytes).toString('base64').replace(/.{1,76}/g,'$&\r\n').replace(/\r\n$/,''); }
+function encodeHeader(value) {
+    value=clean(value);
+    if (/^[\x20-\x7e]*$/.test(value)) return value;
+    return `=?UTF-8?B?${Buffer.from(value).toString('base64')}?=`;
+}
+function quotedPrintable(bytes) {
+    let out='', column=0;
+    for(let i=0;i<bytes.length;i++){
+        const byte=bytes[i], trailing=(byte===32||byte===9)&&(i===bytes.length-1||bytes[i+1]===10||bytes[i+1]===13);
+        const token=byte===13&&bytes[i+1]===10?'\r\n':(byte>=33&&byte<=60||byte>=62&&byte<=126||byte===32&&!trailing||byte===9&&!trailing)?String.fromCharCode(byte):`=${byte.toString(16).toUpperCase().padStart(2,'0')}`;
+        if(token==='\r\n'){out+='\r\n';column=0;i++;continue;}
+        if(column+token.length>73){out+='=\r\n';column=0;}
+        out+=token;column+=token.length;
+    }
+    return out;
+}
+function transfer(bytes, encoding) {
+    if(encoding==='quoted-printable') return quotedPrintable(bytes);
+    if(encoding!=='base64') throw new TypeError('Attachment encoding must be base64 or quoted-printable');
+    return b64(bytes);
+}
+function attachmentHeaders(a) {
+    const type=clean(a.contentType||'application/octet-stream');
+    const disposition=clean(a.contentDisposition||'attachment');
+    const filename=a.filename?`; filename*=UTF-8''${encodeURIComponent(a.filename)}`:'';
+    const encoding=a.encoding??'base64';
+    return [`Content-Type: ${type}${a.filename?`; name*=UTF-8''${encodeURIComponent(a.filename)}`:''}`,`Content-Disposition: ${disposition}${filename}`,...(a.contentId?[`Content-ID: <${clean(a.contentId).replace(/[<>]/g,'')}>`]:[]),`Content-Transfer-Encoding: ${encoding}`];
+}
+function part(headers, body) { return Buffer.from(headers.join('\r\n')+'\r\n\r\n'+body,'utf8'); }
+function composeBody(email) {
+    const text=email.text, html=email.html, attachments=email.attachments??[];
+    if(!Array.isArray(attachments)) throw new TypeError('attachments must be an array');
+    const leaf=(type,value)=>part([`Content-Type: ${type}; charset=UTF-8`,'Content-Transfer-Encoding: base64'],b64(Buffer.from(value,'utf8')));
+    let body;
+    if(text!=null&&html!=null){const boundary=`cocreate-alt-${crypto.randomUUID()}`; body=part([`Content-Type: multipart/alternative; boundary="${boundary}"`],`--${boundary}\r\n${leaf('text/plain',text).toString()}\r\n--${boundary}\r\n${leaf('text/html',html).toString()}\r\n--${boundary}--`);}
+    else if(html!=null) body=leaf('text/html',html);
+    else body=leaf('text/plain',text??'');
+    const inline=attachments.filter(a=>a.contentDisposition==='inline');
+    const regular=attachments.filter(a=>a.contentDisposition!=='inline');
+    if(inline.length){
+        const boundary=`cocreate-related-${crypto.randomUUID()}`;
+        const chunks=[`--${boundary}\r\n${body.toString()}`];
+        for(const a of inline){ if(typeof a.data!=='string'||Buffer.from(a.data,'base64').toString('base64')!==a.data) throw new TypeError('Attachment data must be canonical base64'); chunks.push(`--${boundary}\r\n${part(attachmentHeaders(a),transfer(Buffer.from(a.data,'base64'),a.encoding??'base64')).toString()}`); }
+        chunks.push(`--${boundary}--`);
+        body=part([`Content-Type: multipart/related; boundary="${boundary}"`],chunks.join('\r\n'));
+    }
+    if(!regular.length) return body;
+    const boundary=`cocreate-mixed-${crypto.randomUUID()}`;
+    const chunks=[`--${boundary}\r\n${body.toString()}`];
+    for(const a of regular){ if(typeof a.data!=='string'||Buffer.from(a.data,'base64').toString('base64')!==a.data) throw new TypeError('Attachment data must be canonical base64'); chunks.push(`--${boundary}\r\n${part(attachmentHeaders(a),transfer(Buffer.from(a.data,'base64'),a.encoding??'base64')).toString()}`); }
+    chunks.push(`--${boundary}--`);
+    return part([`Content-Type: multipart/mixed; boundary="${boundary}"`],chunks.join('\r\n'));
+}
+function emailToMessage(email, {utils, now=new Date()}={}) {
+    if(!email||typeof email!=='object') throw new TypeError('Email object required');
+    const headers=(email.headers??[]).filter(h=>!singleton.has(String(h.name).toLowerCase()) && !['content-type','content-transfer-encoding','content-disposition','content-id','dkim-signature'].includes(String(h.name).toLowerCase())).map(h=>({name:String(h.name).toLowerCase(),value:String(h.value)}));
+    const add=(name,value)=>{if(value!=null&&value!=='') headers.push({name,value:String(value)});};
+    for(const field of ['from','sender','to','cc','replyTo']) { const list=field==='from'?(Array.isArray(email.from)?email.from:email.from?[email.from]:[]):email[field]??[]; if(list.length)add(field==='replyTo'?'reply-to':field,list.map(formatAddress).join(', ')); }
+    add('subject',email.subject==null?null:encodeHeader(email.subject));
+    const date=email.date==null?now:new Date(email.date);
+    if(!Number.isFinite(date.getTime())) throw new TypeError('Invalid email date');
+    add('date',date.toUTCString());
+    const messageId=email.messageId??`<${crypto.randomUUID()}@cocreate>`; add('message-id',messageId);
+    if(email.inReplyTo?.length)add('in-reply-to',email.inReplyTo.join(' ')); if(email.references?.length)add('references',email.references.join(' '));
+    add('mime-version','1.0');
+    const body=composeBody(email);
+    const parsed=(0,_message_js__WEBPACK_IMPORTED_MODULE_0__/* .parseMessage */ .vY)(body);
+    const top=parsed.headers;
+    const all=[...headers,...top];
+    // Keep protocol body bytes in the established serializer primitive.
+    const wire=(0,_message_js__WEBPACK_IMPORTED_MODULE_0__/* .serializeMessage */ .Ex)({headers:all,body:parsed.body});
+    const recipients=[...(email.to??[]),...(email.cc??[]),...(email.bcc??[])].flatMap(a=>Array.isArray(a.addresses)?a.addresses.map(x=>x.address):[a.address]);
+    const from=(Array.isArray(email.from)?email.from[0]:email.from)?.address ?? null;
+    const fromList=Array.isArray(email.from)?email.from:email.from?[email.from]:[];
+    const senderList=Array.isArray(email.sender)?email.sender:email.sender?[email.sender]:[];
+    const authorCount=fromList.reduce((n,a)=>n+(Array.isArray(a.addresses)?a.addresses.length:1),0);
+    if(authorCount>1 && senderList.length!==1) throw new TypeError('A single Sender is required when From contains multiple mailboxes');
+    const envelope=(0,_message_js__WEBPACK_IMPORTED_MODULE_0__/* .normalizeEnvelope */ .mE)(email.envelope??{from,to:recipients});
+    const result=(0,_message_js__WEBPACK_IMPORTED_MODULE_0__/* .parseMessage */ .vY)(wire,{envelope});
+    result.messageId=messageId;
+    const publicEmail={...email,messageId,date:date.toISOString(),envelope,headers:result.headers,body:result.body,raw:result.raw};
+    return {message:result, email:publicEmail, wire};
+}
+
+
+/***/ },
+
 /***/ 3585
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -29500,8 +29184,15 @@ function serializeMessage({ headers, body }) {
     const lines = [];
     for (const { name, value } of headers) {
         if (typeof name !== 'string' || !fieldName.test(name) || typeof value !== 'string' || invalidValue.test(value) || /[^\x00-\xff]/.test(value)) throw new Error('Invalid header field.');
-        const line = `${name}: ${value}`;
+        let line = `${name}: ${value}`;
         if (line.length > 998) throw new Error('Header line exceeds 998 bytes.');
+        while (line.length > 78) {
+            let split = line.lastIndexOf(' ', 78);
+            if (split <= line.indexOf(':') + 1) split = line.indexOf(' ', 78);
+            if (split < 0 || split > 998) break;
+            lines.push(line.slice(0, split));
+            line = ` ${line.slice(split + 1)}`;
+        }
         lines.push(line);
     }
     if (body?.encoding !== 'base64' || typeof body.data !== 'string') throw new TypeError('Body must be base64.');
@@ -29795,13 +29486,19 @@ async function authenticate(raw, object, context, options) {
 /* harmony export */ });
 /* harmony import */ var _storage_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9163);
 /* harmony import */ var _core_message_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3585);
-/* harmony import */ var _session_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(2682);
+/* harmony import */ var _core_email_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4446);
+/* harmony import */ var _core_mime_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(1444);
+/* harmony import */ var _session_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(2682);
+
+
 
 
 
 // Internal parsing entry point; not an SMTP listener or durable acceptance API.
 function parse(raw, options) {
-    return (0,_core_message_js__WEBPACK_IMPORTED_MODULE_1__/* .parseMessage */ .vY)(raw, options);
+    const parsed = (0,_core_message_js__WEBPACK_IMPORTED_MODULE_1__/* .parseMessage */ .vY)(raw, options);
+    if (options?.utils) parsed.mime = (0,_core_mime_js__WEBPACK_IMPORTED_MODULE_3__/* .parseMime */ .q)(parsed, {utils: options.utils});
+    return (0,_core_email_js__WEBPACK_IMPORTED_MODULE_2__/* .normalizeEmail */ .e)(parsed, {utils: options?.utils});
 }
 
 ;
@@ -29845,7 +29542,7 @@ function createServer(server, { port = 25, hostname, authorizeRecipient, accept,
         ? () => new Promise((resolve, reject) => server.tls.SNICallback(hostname, (error, context) => error ? reject(error) : resolve(context)))
         : undefined;
     if (requireTLS && !secureContext && !getSecureContext) throw new TypeError('TLS context required');
-    return server.tcp.createServer(port, false, socket => (0,_session_js__WEBPACK_IMPORTED_MODULE_2__/* .session */ .d)(socket, { hostname, authorizeRecipient, accept, utils, maxBytes, timeout, maxRecipients, secureContext, getSecureContext, requireTLS, authentication }), { proxy: false });
+    return server.tcp.createServer(port, false, socket => (0,_session_js__WEBPACK_IMPORTED_MODULE_4__/* .session */ .d)(socket, { hostname, authorizeRecipient, accept, utils, maxBytes, timeout, maxRecipients, secureContext, getSecureContext, requireTLS, authentication }), { proxy: false });
 }
 
 
@@ -29861,6 +29558,8 @@ function createServer(server, { port = 25, hostname, authorizeRecipient, accept,
 /* harmony import */ var node_tls__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7893);
 /* harmony import */ var _core_message_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3585);
 /* harmony import */ var _core_mime_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(1444);
+/* harmony import */ var _core_email_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4446);
+
 
 
 
@@ -29893,7 +29592,7 @@ function session(socket, { hostname, authorizeRecipient, accept, utils, maxBytes
                 const raw = Buffer.concat(chunks, size), envelope = { from, to }, context = { organizationId, remoteAddress, encrypted, helo };
                 reset();
                 let object;
-                try { object = (0,_core_message_js__WEBPACK_IMPORTED_MODULE_2__/* .parseMessage */ .vY)(raw, { envelope }); object.mime = (0,_core_mime_js__WEBPACK_IMPORTED_MODULE_3__/* .parseMime */ .q)(object, { utils }); }
+                try { object = (0,_core_message_js__WEBPACK_IMPORTED_MODULE_2__/* .parseMessage */ .vY)(raw, { envelope }); object.mime = (0,_core_mime_js__WEBPACK_IMPORTED_MODULE_3__/* .parseMime */ .q)(object, { utils }); object = (0,_core_email_js__WEBPACK_IMPORTED_MODULE_4__/* .normalizeEmail */ .e)(object, { utils }); }
                 catch { return reply('554 Invalid message format'); }
                 try { if (authentication) object.authentication = await bounded(() => (0,_core_policy_js__WEBPACK_IMPORTED_MODULE_0__/* .authenticate */ .QF)(raw, object, context, authentication)); if (await bounded(() => accept(object, context)) !== true) return reply('451 Message not accepted'); }
                 catch { return reply('451 Message not accepted'); }
@@ -30049,12 +29748,14 @@ function createStorage(server, { storage, database, array, authorizeRecipient, c
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _inbound_index_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6862);
 /* harmony import */ var _outbound_index_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9265);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3357);
+/* harmony import */ var _core_email_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4446);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3357);
 
 
 
 
-const utils = { encodeContent: _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .encodeContent */ .s, decodeContent: _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .decodeContent */ .K };
+
+const utils = { encodeContent: _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .encodeContent */ .s, decodeContent: _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .K };
 
 async function authorize(server, request) {
     if (typeof server.authorize?.request !== 'function') throw new Error('CoCreate Authorize is required for SMTP sending.');
@@ -30062,7 +29763,7 @@ async function authorize(server, request) {
         throw new TypeError('Trusted SMTP authorization scope is required.');
     const result = await server.authorize.request(request);
     if (result?.authorize !== true) throw Object.assign(new Error('SMTP operation is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
-    for (const key of ['organizationId','host','from','recipients','signingDomain'])
+    for (const key of ['organizationId','host','from','recipients','signingDomain','signingSelector','signingKeyId','signingAlgorithm'])
         if (JSON.stringify(result[key]) !== JSON.stringify(request[key])) throw new Error(`SMTP authorization changed ${key}.`);
     return result;
 }
@@ -30071,19 +29772,36 @@ async function init(server) {
     if (!server || typeof server !== 'object') throw new TypeError('SMTP.init requires a server instance.');
     if (server.smtp) throw new Error('SMTP is already initialized.');
     const api = {
-        parse: _inbound_index_js__WEBPACK_IMPORTED_MODULE_0__/* .parse */ .q,
+        parse: (raw, options = {}) => (0,_inbound_index_js__WEBPACK_IMPORTED_MODULE_0__/* .parse */ .q)(raw, {...options, utils}),
         async send(message, options = {}) {
+            const prepared = message?.headers && message?.body ? {message, wire: null} : message && (message.from || message.to || message.subject || message.text || message.html || message.attachments) ? (0,_core_email_js__WEBPACK_IMPORTED_MODULE_2__/* .emailToMessage */ .D)(message, {utils}) : {message, wire:null};
+            const outgoing = prepared.message;
             const trusted = options.authorization;
-            const recipients = message?.envelope?.to;
+            const recipients = outgoing?.envelope?.to ?? [];
             const request = {
                 ...trusted,
                 api: 'smtp', execute: 'smtp.send',
-                from: message?.envelope?.from ?? null,
+                from: outgoing?.envelope?.from ?? null,
                 recipients: Array.isArray(recipients) ? [...recipients] : [],
-                signingDomain: options.dkim?.domain ?? null
+                signingDomain: options.dkim?.domain ?? null,
+                signingSelector: options.dkim?.selector ?? null,
+                signingKeyId: options.dkim?.keyId ?? options.dkim?.uuid ?? null,
+                signingAlgorithm: options.dkim?.algorithm ?? (options.dkim ? 'rsa-sha256' : null)
             };
             await authorize(server, request);
-            return (0,_outbound_index_js__WEBPACK_IMPORTED_MODULE_1__/* .send */ .t)(message, options);
+            const dkim = options.dkim && {...options.dkim};
+            if (dkim && typeof dkim.sign !== 'function') {
+                const keyId = dkim.keyId ?? dkim.uuid;
+                if (!keyId || typeof server.kms?.signDkim !== 'function')
+                    throw new Error('Managed DKIM signing requires server.kms.signDkim and dkim.keyId.');
+                dkim.sign = ({algorithm, domain, selector, data}) => server.kms.signDkim({
+                    ...trusted, uuid:keyId, algorithm, domain, selector, data
+                });
+            }
+            const result = await (0,_outbound_index_js__WEBPACK_IMPORTED_MODULE_1__/* .send */ .t)(outgoing, {...options, dkim, ...(prepared.wire ? {serialized: prepared.wire} : {})});
+            if (prepared.email) result.message = {...prepared.email,
+                headers:result.message.headers, body:result.message.body, raw:result.message.raw, envelope:result.message.envelope};
+            return result;
         },
         createServer: options => (0,_inbound_index_js__WEBPACK_IMPORTED_MODULE_0__/* .createServer */ .s)(server, options)
     };
@@ -30272,13 +29990,13 @@ async function deliver(host, recipients, envelope, wire, options) {
 }
 
 // Direct MTA delivery with authenticated STARTTLS by default.
-async function send(message, {hostname, allowPlaintext = false, ca, dkim, resolver = node_dns_promises__WEBPACK_IMPORTED_MODULE_3__["default"], connect, port = 25, timeout = 30000, transactionTimeout = 300000, maxBytes = 10*1024*1024} = {}) {
+async function send(message, {hostname, allowPlaintext = false, ca, dkim, resolver = node_dns_promises__WEBPACK_IMPORTED_MODULE_3__["default"], connect, port = 25, timeout = 30000, transactionTimeout = 300000, maxBytes = 10*1024*1024, serialized} = {}) {
     const envelope = (0,_core_message_js__WEBPACK_IMPORTED_MODULE_4__/* .normalizeEnvelope */ .mE)(message?.envelope);
     if (!domainPattern.test(hostname ?? '') || !Number.isSafeInteger(timeout) || timeout <= 0 || !Number.isSafeInteger(transactionTimeout) || transactionTimeout <= 0 || transactionTimeout > 2147483647 || timeout > 2147483647 || !Number.isSafeInteger(maxBytes) || maxBytes <= 0 || !Number.isInteger(port) || port < 1 || port > 65535) throw new TypeError('Invalid outbound configuration');
     if (envelope.from !== null) domain(envelope.from);
     const groups = new Map();
     for (const recipient of new Set(envelope.to)) { const host = domain(recipient); if (!groups.has(host)) groups.set(host,[]); groups.get(host).push(recipient); }
-    let raw = (0,_core_message_js__WEBPACK_IMPORTED_MODULE_4__/* .serializeMessage */ .Ex)(message);
+    let raw = serialized ?? (0,_core_message_js__WEBPACK_IMPORTED_MODULE_4__/* .serializeMessage */ .Ex)(message);
     if (raw.length > maxBytes) throw new Error('Message exceeds size limit');
     if (dkim) raw = await bounded((0,_core_authentication_js__WEBPACK_IMPORTED_MODULE_2__/* .signDkim */ .D)(raw,dkim),timeout);
     if (raw.length > maxBytes || raw.some(byte => byte > 127 || byte === 0)) throw new Error('Only bounded 7-bit SMTP messages supported');
@@ -30314,7 +30032,7 @@ async function send(message, {hostname, allowPlaintext = false, ca, dkim, resolv
             if (!remaining.length) break;
         }
     }
-    return {recipients:results};
+    return {recipients:results, message:(0,_core_message_js__WEBPACK_IMPORTED_MODULE_4__/* .parseMessage */ .vY)(Buffer.from(data,'ascii'),{envelope})};
 }
 
 
@@ -30323,6 +30041,7 @@ async function send(message, {hostname, allowPlaintext = false, ca, dkim, resolv
 /***/ 8002
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
+/* unused harmony export SocketClient */
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(906);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1737);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6628);
@@ -30937,7 +30656,7 @@ const CoCreateSocketClient = {
         if (!data.organizationId)
             data.organizationId = await this.organizationId();
 
-        if (!data.apikey && this.apikey) data.apikey = this.apikey;
+        if (!data.apiKey && this.apiKey) data.apiKey = this.apiKey;
 
         if (!data.userId && this.userId)
             data.userId = this.userId;
@@ -31441,8 +31160,7 @@ if (isBrowser) {
  */
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__,
-/* harmony export */   "v", 0, /* binding */ CoCreateSocketClient
+/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
 /* harmony export */ ]);
 
 
@@ -32479,6 +32197,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _core_transport_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(9264);
 /* harmony import */ var _cocreate_events_core__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(5670);
 /* harmony import */ var _core_receive_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(2864);
+/* harmony import */ var _client_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(8002);
 /********************************************************************************
  * Copyright (C) 2023 CoCreate and Contributors.
  *
@@ -32500,6 +32219,7 @@ __webpack_require__.r(__webpack_exports__);
 // For commercial use of this software without the copyleft provisions of the AGPLv3,
 // you must obtain a commercial license from CoCreate LLC.
 // For details, visit <https://CoCreateJS.com/licenses/> or contact us at sales@CoCreateJS.com.
+
 
 
 
@@ -32538,9 +32258,44 @@ function parseCookies(header = "") {
     return cookies;
 }
 
+function redactCredentials(value) {
+    if (Array.isArray(value)) return value.map(redactCredentials);
+    if (!value || Object.getPrototypeOf(value) !== Object.prototype) return value;
+    const redacted = {};
+    for (const [key, entry] of Object.entries(value)) {
+        const name = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+        redacted[key] = /(token|apikey|password|secret|authorization|cookie)/.test(name)
+            ? '[REDACTED]'
+            : redactCredentials(entry);
+    }
+    return redacted;
+}
+
 function isApplicationMessage(data) {
     return Boolean((data?.execute || data?.endpoint) &&
         !(data.execute && socketProtocolExecutes.has(data.execute)));
+}
+
+const targetValues = value => value === undefined ? [] : Array.isArray(value) ? value : [value];
+const matchesTarget = (target, value) => target === undefined || target === '' ||
+    Array.isArray(target) && target.length === 0 || value != null &&
+    targetValues(target).some(candidate => String(candidate) === String(value));
+const rowsFrom = result => [result?.object, result?.data, result].find(Array.isArray) || [];
+const errorsInResult = result => Array.isArray(result?.error) ? result.error.length : result?.error;
+
+function workerIds(record) {
+    const ids = new Set();
+    if (record?.workerId != null) ids.add(String(record.workerId));
+    for (const [key, value] of Object.entries(record?.workers || {})) {
+        if (value === false || value?.active === false) continue;
+        let id = value?.workerId;
+        if (id == null && key.startsWith('worker-')) {
+            try { id = JSON.parse(Buffer.from(key.slice(7), 'base64url').toString())[1]; } catch {}
+        }
+        if (id != null) ids.add(String(id));
+        else if (key.startsWith('worker-')) ids.add('0');
+    }
+    return [...ids];
 }
 
 /**
@@ -32576,7 +32331,32 @@ class SocketServer {
         this.authenticate = server.authenticate;
         this.authorize = server.authorize;
 
-        server.config.prompt({ organizationId: { prompt: "Enter your organizationId: " } });
+        this.client = Object.create(_client_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A);
+        this.client.clientId = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .uuid */ .uR)();
+        this.client.clientInfo = {
+            ..._client_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A.clientInfo,
+            type: 'server',
+            serverId: server.id,
+            workerId: server.workerId ?? null,
+            clusterId: server.clusterId ?? server.cluster_id,
+            workerHttpsPort: server.workerHttpsPort
+        };
+
+        this.onWorkerOrganizationConnected = (organizationId, details = {}) => {
+            const id = typeof organizationId === 'string' ? organizationId : organizationId?.organizationId;
+            if (server.isWorker && id) this.setWorkerPresence(id, true);
+        };
+        this.onWorkerOrganizationDisconnected = (organizationId, details = {}) => {
+            const id = typeof organizationId === 'string' ? organizationId : organizationId?.organizationId;
+            if (server.isWorker && id) this.setWorkerPresence(id, false);
+        };
+        if (server.isWorker) {
+            process.on('orgConnected', this.onWorkerOrganizationConnected);
+            process.on('orgDisconnected', this.onWorkerOrganizationDisconnected);
+            if (server.organizationId) this.setWorkerPresence(server.organizationId, true);
+        }
+
+        if (server.isWorker) server.config.prompt({ organizationId: { prompt: "Enter your organizationId: " } });
 
         this.wss = new _core_index_js__WEBPACK_IMPORTED_MODULE_0__/* .WebSocketServer */ .zu({ noServer: true });
 
@@ -32630,6 +32410,13 @@ class SocketServer {
 
     close() {
         this.closing = true;
+        process.off('orgConnected', this.onWorkerOrganizationConnected);
+        process.off('orgDisconnected', this.onWorkerOrganizationDisconnected);
+        if (this.server.isWorker) {
+            for (const organizationId of new Set([...this.organizations.keys(), this.server.organizationId].filter(Boolean))) {
+                this.setWorkerPresence(organizationId, false);
+            }
+        }
         clearInterval(this.heartbeatInterval);
         for (const organization of this.organizations.values()) clearTimeout(organization.debounce);
         for (const user of this.users.values()) clearTimeout(user.debounce);
@@ -32687,6 +32474,32 @@ class SocketServer {
         if (!Number.isFinite(max)) return;
         if (!this.isDeferActive && max >= on) this.isDeferActive = true;
         else if (this.isDeferActive && max <= off) this.isDeferActive = false;
+    }
+
+    setWorkerPresence(organizationId, active) {
+        if (!organizationId || !this.client?.clientId) return;
+        const base = Number(this.server.config?.get?.('ports.workerBase') ??
+            this.server.config?.get?.('ports')?.workerBase ?? 8000);
+        const workerId = this.server.workerId ?? 0;
+        const workerHttpsPort = this.server.workerHttpsPort ?? base + Number(workerId);
+        this.client.clientInfo = {
+            ...this.client.clientInfo,
+            type: 'server',
+            serverId: this.server.id,
+            workerId,
+            clusterId: this.server.clusterId ?? this.server.cluster_id,
+            workerHttpsPort
+        };
+        const organization = this.organizations.get(organizationId);
+        const host = organization?.host || this.server.host || '';
+        const socket = {
+            clientId: this.client.clientId,
+            organizationId,
+            host,
+            clientInfo: this.client.clientInfo,
+            socketUrl: `https://${host}:${workerHttpsPort}/${organizationId}`
+        };
+        void this.saveClientPresence(socket, active, active);
     }
 
     deferMessage(socket, data) {
@@ -32801,6 +32614,8 @@ class SocketServer {
                             host: socket.host,
                             userId: options.userId,
                             clientId: socket.clientId,
+                            serverId: options.serverId ?? options.clientInfo?.serverId,
+                            clusterId: options.clusterId ?? options.clientInfo?.clusterId,
                             socketId: socket.id
                         };
                         delete payload.token;
@@ -32819,6 +32634,7 @@ class SocketServer {
                             userStatus.userStatus = "on";
                             self.server.emit("notification.user", socket);
                         }
+                        socket.apiKey = payload.apiKey ?? null;
 
                         self.server.emit("userStatus", userStatus);
 
@@ -32870,7 +32686,10 @@ class SocketServer {
             self.delete(socket);
         });
 
-        this._safeSend(socket, { execute: "connect", connectedKey: socket.pathname });
+        this._safeSend(socket, {
+            execute: "connect", connectedKey: socket.pathname,
+            ...(socket.apiKey ? { apiKey: socket.apiKey } : {})
+        });
     }
 
     add(socket) {
@@ -32884,6 +32703,7 @@ class SocketServer {
                 isRegistered: true,
                 organizationBalance: this.organizationBalances.get(organizationId),
                 clients: new Map(),
+                host: socket.host,
                 debounce: null
             };
 
@@ -32902,6 +32722,7 @@ class SocketServer {
 
         } else {
             clearTimeout(organization.debounce);
+            organization.host ||= socket.host;
             if (!organization.isRegistered) {
                 organization.isRegistered = true;
             }
@@ -32916,12 +32737,17 @@ class SocketServer {
         }
 
         this.sockets.set(socket.id, socket);
+        socket.serverId = this.serverId;
+        socket.workerId = this.workerId;
+        socket.clusterId = this.server.clusterId ?? this.server.cluster_id;
         this.clients.get(socket.clientId).set(socket.id, socket);
         organization.clients.get(socket.clientId).set(socket.id, socket);
         this.saveClientPresence(socket, true, organization.clients.get(socket.clientId).size === 1);
 
         if (firstConnection) {
-            process.emit('orgConnected', organizationId, { organizationId, workerId: this.workerId });
+            const event = { organizationId, workerId: this.workerId };
+            process.emit('orgConnected', organizationId, event);
+            this.server.emit('orgConnected', event);
         }
 
         if (socket.userId) {
@@ -32954,19 +32780,34 @@ class SocketServer {
         // Worker IDs are local to a server. Use a path-safe key for the pair.
         const worker = Buffer.from(JSON.stringify([this.serverId, this.workerId ?? null])).toString("base64url");
         const workerPath = `workers.worker-${worker}`;
-        const connected = { serverId: this.serverId, workerId: this.workerId ?? null, connectedAt: Date.now() };
+        const workerId = socket.workerId ?? socket.clientInfo?.workerId ?? this.workerId ?? null;
+        const connected = { serverId: this.serverId, workerId, connectedAt: Date.now() };
         const scope = { array: "clients", organizationId, host };
         const object = { uuid: clientId, active };
         if (active) {
             Object.assign(object, { clientId, serverId: this.serverId });
+            if (this.server.clusterId != null && this.server.clusterId !== '')
+                object.clusterId = this.server.clusterId;
+            if (socket.clientInfo?.type === 'server') {
+                Object.assign(object, {
+                    type: 'server',
+                    workerId,
+                    workerHttpsPort: socket.clientInfo.workerHttpsPort ?? this.server.workerHttpsPort,
+                    host
+                });
+            }
             if (socket.userId) object.userId = socket.userId;
 
             // Handshake metadata is supplied by the client. Persist known fields only.
             const info = socket.clientInfo;
             if (info && typeof info === "object") {
                 const clientInfo = {};
-                for (const key of ["ip", "city", "region", "country", "countryCode", "continent", "timezone", "org", "source"]) {
+                for (const key of ["ip", "city", "region", "country", "countryCode", "continent", "timezone", "org", "source",
+                    "type", "serverId", "clusterId"]) {
                     if (typeof info[key] === "string") clientInfo[key] = info[key].slice(0, 256);
+                }
+                for (const key of ["workerId", "workerHttpsPort"]) {
+                    if (Number.isInteger(Number(info[key]))) clientInfo[key] = Number(info[key]);
                 }
                 for (const [key, max] of [["latitude", 90], ["longitude", 180]]) {
                     if (Number.isFinite(info[key]) && Math.abs(info[key]) <= max) clientInfo[key] = info[key];
@@ -33051,37 +32892,12 @@ class SocketServer {
         this.setAwareness(socket, data.awareness);
     }
 
-    getAwarenessClients(data) {
-        const clients = new Map();
-        const organization = this.organizations.get(data.organizationId);
-        const origin = (!data.serverId || data.serverId === this.serverId) &&
-            (data.workerId == null || this.workerId == null || String(data.workerId) === String(this.workerId)) &&
-            this.sockets.get(data.socketId);
-        const clientIds = /\.(create|update|delete)$/.test(data.execute)
-            ? (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__/* .getAwareness */ .Af)(this.awareness, data.organizationId, data.awareness) : new Set();
-        if (origin && origin.organizationId === data.organizationId) clientIds.add(origin.clientId);
-        for (const clientId of clientIds) {
-            const sockets = [...organization?.clients?.get(clientId)?.values() ?? []];
-            if (origin?.organizationId === data.organizationId && origin.clientId === clientId) {
-                clients.set(clientId, [origin, ...sockets.filter(socket => socket !== origin)]);
-            } else if (sockets.length) clients.set(clientId, sockets);
-        }
-        return clients;
-    }
-
     getClients(data) {
         try {
-            if (Array.isArray(data.awareness)) return this.getAwarenessClients(data);
-            if (data.broadcast === "false") data.broadcast = false;
-
             const clients = new Map();
             const organization = this.organizations.get(data.organizationId);
             const clientsMap = organization?.clients || new Map();
-            const clientIds = Array.isArray(data.clientId)
-                ? data.clientId
-                : data.clientId
-                    ? [data.clientId]
-                    : [];
+            const clientIds = targetValues(data.client);
             const socketById = this.sockets.get(data.socketId);
             const origin = socketById?.organizationId === data.organizationId
                 ? socketById
@@ -33098,25 +32914,9 @@ class SocketServer {
                 if (sockets.length) clients.set(clientId, sockets);
             };
 
-            if (data.broadcast) {
-                for (const [clientId, clientSocketsMap] of clientsMap.entries()) {
-                    addClient(
-                        clientId,
-                        clientSocketsMap,
-                        origin?.clientId === clientId ? origin : undefined
-                    );
-                }
-            } else if (origin) {
-                addClient(
-                    origin.clientId,
-                    clientsMap.get(origin.clientId),
-                    origin
-                );
-            } else {
-                for (const clientId of clientIds) {
-                    addClient(clientId, clientsMap.get(clientId));
-                }
-            }
+            if (clientIds.length) {
+                for (const clientId of clientIds) addClient(clientId, clientsMap.get(clientId));
+            } else if (origin) addClient(origin.clientId, clientsMap.get(origin.clientId), origin);
             // The requester receives its response independently of recipient lookup.
             if (origin) {
                 addClient(
@@ -33132,12 +32932,277 @@ class SocketServer {
         }
     }
 
+    async resolveDestinations(data) {
+        const selectors = { ...data };
+        for (const field of ['server', 'worker']) {
+            const values = targetValues(selectors[field]);
+            if (!values.some(value => typeof value === 'string' && value.includes('$'))) continue;
+            if (typeof this.server.evaluate !== 'function') continue;
+            const event = selectors.execute;
+            const node = new Proxy(Object(event), {
+                get(target, key) {
+                    const value = target[key];
+                    return typeof value === 'function' ? value.bind(event) : value;
+                }
+            });
+            const resolved = [];
+            for (const value of values) {
+                const result = typeof value === 'string' && value.includes('$')
+                    ? await this.server.evaluate({ executeAST: value, node, payload: selectors })
+                    : value;
+                resolved.push(...targetValues(result));
+            }
+            selectors[field] = Array.isArray(data[field]) ? [...new Set(resolved.map(String))] : resolved[0];
+        }
+        data = selectors;
+        const origin = this.sockets.get(data.socketId);
+        const clientTarget = data.client;
+        const awarenessSupplied = Array.isArray(data.awareness) && data.awareness.length > 0;
+        const explicitClient = clientTarget !== undefined;
+        const scoped = awarenessSupplied || explicitClient;
+        const hasSelectors = scoped || ['cluster', 'server', 'worker'].some(key => data[key] !== undefined);
+        if (!hasSelectors || !data.organizationId || !this.server.db?.execute) return [];
+
+        const scope = { organizationId: data.organizationId, host: data.host || this.server.host };
+        let awarenessRoutes;
+        if (awarenessSupplied) {
+            const result = await this.server.db.execute({
+                execute: 'db.object.read', array: 'awareness', ...scope,
+                filter: { query: { leafId: { $in: [...new Set(data.awareness)] } }, limit: 0 }
+            }, { send: false });
+            if (!result || result.success === false || errorsInResult(result)) return [];
+            awarenessRoutes = new Set();
+            for (const entry of rowsFrom(result)) {
+                if (!entry?.serverId) continue;
+                const workers = Array.isArray(entry.workers) ? entry.workers : [];
+                if (!workers.length) awarenessRoutes.add(`${entry.serverId}:*`);
+                for (const worker of workers) awarenessRoutes.add(`${entry.serverId}:${worker}`);
+            }
+        }
+
+        const query = { active: true };
+        if (clientTarget !== undefined && clientTarget !== '' && !(Array.isArray(clientTarget) && !clientTarget.length)) {
+            query.clientId = { $in: targetValues(clientTarget) };
+        }
+        const result = await this.server.db.execute({ execute: 'db.object.read', array: 'clients', ...scope,
+            filter: { query, limit: 0 } }, { send: false });
+        if (!result || result.success === false || errorsInResult(result)) return [];
+
+        const records = [];
+        for (const record of rowsFrom(result)) {
+            if (record?.active !== true && record?.active !== 'true') continue;
+            const clientId = record.clientId ?? record.uuid;
+            if (clientTarget !== undefined && !matchesTarget(clientTarget, clientId)) continue;
+            const serverId = record.serverId ?? record.clientInfo?.serverId;
+            if (!serverId) continue;
+            const clusterId = record.clusterId ?? record.clientInfo?.clusterId ??
+                (this.server.clusterId ?? this.server.cluster_id);
+            const ids = workerIds(record);
+            if (!ids.length && record.workerId != null) ids.push(String(record.workerId));
+            for (const workerId of ids) {
+                if (awarenessRoutes && !awarenessRoutes.has(`${serverId}:${workerId}`) && !awarenessRoutes.has(`${serverId}:*`)) continue;
+                if (data.server !== undefined && !matchesTarget(data.server, serverId)) continue;
+                if (data.worker !== undefined && !matchesTarget(data.worker, workerId)) continue;
+                if (data.cluster !== undefined && !matchesTarget(data.cluster, clusterId)) continue;
+                records.push({ clientId, serverId, workerId, clusterId, type: record.type,
+                    host: record.host || record.clientInfo?.host || scope.host,
+                    port: Number(record.workerHttpsPort ?? record.clientInfo?.workerHttpsPort ??
+                        Number(this.server.config?.get?.('ports.workerBase') ?? this.server.config?.get?.('ports')?.workerBase ?? 8000) + Number(workerId)) });
+            }
+        }
+        records.sort((a, b) => String(a.clusterId).localeCompare(String(b.clusterId)) ||
+            String(a.serverId).localeCompare(String(b.serverId)) || Number(a.workerId) - Number(b.workerId) ||
+            String(a.clientId).localeCompare(String(b.clientId)));
+        const visitedRoutes = new Set(Array.isArray(data._socketRoute) ? data._socketRoute : []);
+
+        const select = (items, key, selector, defaultOne, preferred) => {
+            const groups = new Map();
+            for (const item of items) {
+                const value = String(item[key]);
+                if (!groups.has(value)) groups.set(value, []);
+                groups.get(value).push(item);
+            }
+            if (selector === undefined) {
+                if (!defaultOne) return items;
+                const wanted = preferred != null && groups.has(String(preferred)) ? String(preferred) : groups.keys().next().value;
+                return wanted == null ? [] : groups.get(wanted);
+            }
+            if (selector === '') {
+                const wanted = preferred != null && groups.has(String(preferred)) ? String(preferred) : groups.keys().next().value;
+                return wanted == null ? [] : groups.get(wanted);
+            }
+            if (Array.isArray(selector) && selector.length === 0) return items;
+            return items.filter(item => matchesTarget(selector, item[key]));
+        };
+
+        let candidates = records;
+        const currentCluster = this.server.clusterId ?? this.server.cluster_id;
+        if (data.cluster === undefined && !scoped) candidates = candidates.filter(item => String(item.clusterId ?? '') === String(currentCluster ?? ''));
+        else if (data.cluster === '') candidates = select(candidates, 'clusterId', '', false, currentCluster);
+        candidates = select(candidates, 'clusterId', data.cluster, data.cluster === undefined && !scoped, currentCluster);
+
+        const out = new Map();
+        const byCluster = new Map();
+        for (const item of candidates) {
+            const key = String(item.clusterId ?? '');
+            if (!byCluster.has(key)) byCluster.set(key, []);
+            byCluster.get(key).push(item);
+        }
+        for (const clusterItems of byCluster.values()) {
+            const externalCluster = String(clusterItems[0]?.clusterId ?? '') !== String(currentCluster ?? '');
+            let selected = clusterItems;
+            if (externalCluster) selected = select(selected, 'serverId', '', false);
+            else if (!scoped) selected = select(selected, 'serverId', data.server, true, this.serverId);
+            else if (data.server !== undefined) selected = select(selected, 'serverId', data.server, false, this.serverId);
+            if (clientTarget !== undefined) selected = select(selected, 'clientId', clientTarget, false);
+
+            const serverGroups = new Map();
+            for (const item of selected) {
+                const key = String(item.serverId);
+                if (!serverGroups.has(key)) serverGroups.set(key, []);
+                serverGroups.get(key).push(item);
+            }
+            for (const serverItems of serverGroups.values()) {
+                const remoteServer = String(serverItems[0]?.serverId) !== String(this.serverId);
+                const selectedWorkers = externalCluster || remoteServer
+                    ? select(serverItems, 'workerId', '', false)
+                    : !scoped
+                        ? select(serverItems, 'workerId', data.worker, true,
+                            this.serverId === serverItems[0]?.serverId ? this.workerId ?? 0 : undefined)
+                        : data.worker !== undefined ? select(serverItems, 'workerId', data.worker, false) : serverItems;
+                const workerGroups = new Map();
+                for (const item of selectedWorkers) {
+                    const key = String(item.workerId);
+                    if (!workerGroups.has(key)) workerGroups.set(key, []);
+                    workerGroups.get(key).push(item);
+                }
+                for (const workerItems of workerGroups.values()) {
+                    const representative = workerItems.find(item => item.type === 'server') || workerItems[0];
+                    if (!representative) continue;
+                    const routeKey = `${representative.clusterId ?? ''}:${representative.serverId}:${representative.workerId}`;
+                    const localWorker = String(representative.serverId) === String(this.serverId) &&
+                        String(representative.workerId) === String(this.workerId ?? 0);
+                    if (visitedRoutes.has(routeKey) && !localWorker) continue;
+                    const scopeSelectors = {};
+                    if (externalCluster) {
+                        scopeSelectors.cluster = representative.clusterId;
+                        if (data.server !== undefined) scopeSelectors.server = Array.isArray(data.server)
+                            ? [...data.server] : data.server;
+                        if (data.worker !== undefined) scopeSelectors.worker = Array.isArray(data.worker)
+                            ? [...data.worker] : data.worker;
+                        if (clientTarget !== undefined) scopeSelectors.client = Array.isArray(clientTarget)
+                            ? [...clientTarget] : clientTarget;
+                        if (awarenessSupplied) scopeSelectors.awareness = [...data.awareness];
+                    } else if (String(representative.serverId) !== String(this.serverId)) {
+                        scopeSelectors.cluster = representative.clusterId;
+                        scopeSelectors.server = representative.serverId;
+                        if (data.worker !== undefined) scopeSelectors.worker = Array.isArray(data.worker)
+                            ? [...data.worker] : data.worker;
+                        if (clientTarget !== undefined) scopeSelectors.client = Array.isArray(clientTarget)
+                            ? [...clientTarget] : clientTarget;
+                        if (awarenessSupplied) scopeSelectors.awareness = [...data.awareness];
+                    } else if (!localWorker) {
+                        scopeSelectors.cluster = representative.clusterId;
+                        scopeSelectors.server = representative.serverId;
+                        scopeSelectors.worker = representative.workerId;
+                        if (clientTarget !== undefined) scopeSelectors.client = clientTarget;
+                        if (awarenessSupplied) scopeSelectors.awareness = data.awareness;
+                    }
+                    const endpointKey = localWorker ? `local:${representative.clientId}` :
+                        `${representative.clusterId}:${representative.serverId}:${representative.workerId}`;
+                    const previous = out.get(endpointKey);
+                    const item = { ...representative, local: localWorker, scope: scopeSelectors,
+                        clientIds: workerItems.map(value => value.clientId).filter(Boolean) };
+                    if (!previous) out.set(endpointKey, item);
+                    else previous.clientIds = [...new Set([...previous.clientIds, ...item.clientIds])];
+                }
+            }
+        }
+        return [...out.values()];
+    }
+
+    async deliverRemote(data, destinations, options) {
+        if (!this.client || !destinations.length) return [];
+        const byEndpoint = new Map();
+        for (const destination of destinations) {
+            if (!Number.isInteger(destination.port) || destination.port < 1 || destination.port > 65535) continue;
+            const sameServer = String(destination.serverId) === String(this.serverId);
+            if (sameServer && String(destination.workerId) === String(this.workerId ?? 0)) continue;
+            const host = sameServer
+                ? 'localhost'
+                : `${destination.serverId}.${destination.host}`;
+            const key = `${destination.serverId}:${destination.workerId}:${host}:${destination.port}`;
+            if (!byEndpoint.has(key)) byEndpoint.set(key, { ...destination, address: host,
+                clientIds: new Set(destination.clientIds || []) });
+            if (destination.clientId) byEndpoint.get(key).clientIds.add(destination.clientId);
+        }
+        const endpoints = [...byEndpoint.values()];
+        if (!endpoints.length) return [];
+
+        this.client.clientInfo = {
+            ...this.client.clientInfo,
+            type: 'server',
+            serverId: this.serverId,
+            workerId: this.workerId ?? null,
+            clusterId: this.server.clusterId ?? this.server.cluster_id,
+            workerHttpsPort: this.server.workerHttpsPort
+        };
+        const sendOne = async (destination, uuid) => {
+            const sourceHost = String(data.host || '');
+            const requestedProtocol = String(data.protocol || sourceHost.split(':')[0] || '').toLowerCase();
+            const protocol = requestedProtocol === 'ws' || requestedProtocol === 'http' ? 'ws' : 'wss';
+            const payload = {
+                ...data,
+                ...destination.scope,
+                host: `${protocol}://${destination.address}:${destination.port}`,
+                _socketRoute: [...new Set([...(Array.isArray(data._socketRoute) ? data._socketRoute : []),
+                    `${this.server.clusterId ?? this.server.cluster_id ?? ''}:${this.serverId}:${this.workerId ?? 0}`,
+                    `${destination.clusterId ?? ''}:${destination.serverId}:${destination.workerId}`])],
+                ...(uuid ? { uuid } : {})
+            };
+            return this.client.send(payload, { timeoutMs: options.timeoutMs });
+        };
+
+        const awaited = options.returnRecipients || options.awaitOutbound || data.response === true;
+        if (awaited) {
+            for (let i = 0; i < endpoints.length; i++) {
+                const destination = endpoints[i];
+                const uuid = endpoints.length > 1 && data.uuid
+                    ? `${data.uuid}:${destination.serverId}:${destination.workerId}`
+                    : undefined;
+                const response = await sendOne(destination, uuid);
+                if (options.returnRecipients && data.uuid && response) {
+                    this.emit(data.uuid, {
+                        ...response,
+                        uuid: data.uuid,
+                        socketId: data.socketId,
+                        clientId: data.clientId
+                    });
+                }
+            }
+            return endpoints.flatMap(destination => [...destination.clientIds]);
+        }
+
+        // Non-response outbound sends should not hold the local socket write
+        // path on remote completion.
+        for (const destination of endpoints) {
+            void sendOne(destination).catch(error => {
+                console.error('[@cocreate/socket] Remote Socket Client delivery failed:', error.message);
+            });
+        }
+        return endpoints.map(destination => destination.clientId).filter(Boolean);
+    }
+
     invalidateClientSession({ organizationId, clientId, userId, preserveSocketId, clearPreservedSocket = false } = {}) {
         const sockets = this.organizations.get(organizationId)?.clients?.get(clientId);
         for (const socket of [...(sockets?.values() || [])]) {
             if (userId && socket.userId !== userId) continue;
             if (socket.id === preserveSocketId) {
-                if (clearPreservedSocket) socket.userId = socket.expires = null;
+                if (clearPreservedSocket) {
+                    socket.userId = socket.expires = null;
+                    socket.authenticated = false;
+                    socket.apiKey = null;
+                }
                 continue;
             }
             if (socket.userId) this.delete(socket.id);
@@ -33353,6 +33418,7 @@ class SocketServer {
         };
 
         process.emit('orgDisconnected', organizationId, event);
+        this.server.emit('orgDisconnected', event);
     }
 
     setOrganizationBalance(data = {}, options = {}) {
@@ -33452,7 +33518,7 @@ class SocketServer {
             this.server.usage.send({
                 organizationId: socket.organizationId,
                 type: "ingress",
-                payload: complete.legacy || complete.json,
+                payload: data && typeof data === 'object' ? redactCredentials(data) : '[REDACTED]',
                 bytes: complete.legacy?.byteLength ?? (complete.json.length + complete.binaries.reduce((size, binary) => size + binary.byteLength, 0))
             });
 
@@ -33471,6 +33537,11 @@ class SocketServer {
         try {
             this.pendingRequests ||= new Map();
             const organizationId = socket.organizationId;
+            const isServerPeer = socket.clientInfo?.type === 'server';
+            const authenticatedApiKey = socket.apiKey || data.apiKey;
+            delete data.apiKey;
+            delete data.authenticated;
+            const peerData = { ...data };
 
 
             // Connection identity and scope are authoritative; never accept per-message overrides.
@@ -33480,13 +33551,16 @@ class SocketServer {
             data.clientId = socket.clientId;
             data.organizationId = organizationId;
             data.host = socket.host;
-            delete data.worker;
-            delete data.workerId;
-            delete data.server;
-            delete data.serverId;
-            delete data.cluster;
-            delete data.clusterId;
-            delete data.awareness;
+            if (!isServerPeer) {
+                delete data.worker;
+                delete data.workerId;
+                delete data.server;
+                delete data.serverId;
+                delete data.cluster;
+                delete data.clusterId;
+                delete data.awareness;
+                delete data._socketRoute;
+            }
             delete data.authorize;
 
             const organization = this.organizations.get(organizationId);
@@ -33496,12 +33570,8 @@ class SocketServer {
                 return this._safeSend(socket, data);
             }
 
-            if (
-                socket.userId &&
-                socket.expires &&
-                new Date(new Date().toISOString()).getTime() >= socket.expires
-            ) {
-                await this.server.send({
+            if (socket.authenticated && socket.expires && Date.now() >= socket.expires) {
+                if (socket.userId) await this.server.send({
                     execute: "updateUserStatus",
                     userId: socket.userId,
                     host: socket.host,
@@ -33511,6 +33581,8 @@ class SocketServer {
                     organizationId
                 });
                 socket.userId = socket.expires = null;
+                socket.apiKey = null;
+                socket.authenticated = false;
                 return;
             }
 
@@ -33529,7 +33601,10 @@ class SocketServer {
 
                 let authorized;
                 try {
-                    authorized = await authorizeService.request(data);
+                    authorized = await authorizeService.request({
+                        ...data,
+                        ...(authenticatedApiKey ? { apiKey: authenticatedApiKey } : {})
+                    });
                 } catch (error) {
                     data.error = error.message || "authorization failed";
                     return this._safeSend(socket, data);
@@ -33540,6 +33615,64 @@ class SocketServer {
                     return this._safeSend(socket, data);
                 }
             } // End of Authorization Block
+
+            // A worker response arriving over Socket Client is already an
+            // application result. Deliver it to this worker's local sockets,
+            // then acknowledge the outbound Socket Client request so its
+            // existing UUID lifecycle can complete without forwarding again.
+            if (isServerPeer && peerData.response === true) {
+                peerData.organizationId = organizationId;
+                delete peerData.socketId;
+                const pending = peerData.uuid && this.pendingRequests.get(peerData.uuid);
+                if (pending) {
+                    await (0,_core_receive_js__WEBPACK_IMPORTED_MODULE_7__/* .receiveMessage */ .V)({ ...peerData,
+                        socketId: pending.request?.socketId,
+                        clientId: pending.request?.clientId
+                    }, {
+                        pendingRequests: this.pendingRequests,
+                        emit: (event, payload) => this.emit(event, payload)
+                    });
+                } else {
+                    await this.send(peerData, { peerDelivery: true, excludeSocketId: socket.id });
+                }
+                return this._safeSend(socket, {
+                    execute: peerData.execute,
+                    uuid: peerData.uuid,
+                    response: true,
+                    success: true
+                }, { operators: true });
+            }
+
+            if (isServerPeer) {
+                const hasRouteSelector = ['cluster', 'server', 'worker', 'client'].some(key => data[key] !== undefined) ||
+                    Array.isArray(data.awareness) && data.awareness.length > 0;
+                const isTargetedHere = matchesTarget(data.cluster,
+                    this.server.clusterId ?? this.server.cluster_id) &&
+                    matchesTarget(data.server, this.serverId) &&
+                    matchesTarget(data.worker, this.workerId ?? 0);
+                const sendsToClients = data.client !== undefined ||
+                    Array.isArray(data.awareness) && data.awareness.length > 0;
+                const hasFanoutSelectors = ['cluster', 'server', 'worker', 'client'].some(key =>
+                    Array.isArray(data[key]) && (data[key].length === 0 || data[key].length > 1));
+                if (hasRouteSelector && (sendsToClients || !isTargetedHere || hasFanoutSelectors)) {
+                    if (!sendsToClients && !isTargetedHere && data.uuid) {
+                        try {
+                            const response = await this.request({ ...data, socketId: undefined, clientId: undefined },
+                                { excludeSocketId: socket.id });
+                            return this._safeSend(socket, { ...response, execute: data.execute,
+                                uuid: data.uuid, response: true }, { operators: true });
+                        } catch (error) {
+                            return this._safeSend(socket, { execute: data.execute, uuid: data.uuid,
+                                response: true, success: false, error: [error.message] }, { operators: true });
+                        }
+                    }
+                    await this.send(data, { excludeSocketId: socket.id });
+                    if (sendsToClients || !isTargetedHere) {
+                        return this._safeSend(socket, { execute: data.execute,
+                            uuid: data.uuid, response: true, success: true }, { operators: true });
+                    }
+                }
+            }
 
             Object.defineProperty(data, Symbol.for("cocreate.socket.routed"), { value: true });
             await (0,_core_receive_js__WEBPACK_IMPORTED_MODULE_7__/* .receiveMessage */ .V)(data, {
@@ -33570,7 +33703,6 @@ class SocketServer {
                     socketId: socket.id,
                     clientId: socket.clientId,
                     organizationId: socket.organizationId,
-                    broadcast: false,
                     broadcastClient: false,
                     broadcastSender: false
                 })
@@ -33598,6 +33730,7 @@ class SocketServer {
             const expectedClientId = payload.clientId;
             this.pendingRequests.set(uuid, {
                 listener,
+                request: payload,
                 accept: value =>
                     (!expectedSocketId || value.socketId === expectedSocketId) &&
                     (!expectedClientId ||
@@ -33640,6 +33773,7 @@ class SocketServer {
 
     async send(data, options = { operators: false }) {
         data = { ...data };
+        delete data.broadcast;
         this.registerAwareness(data);
 
         if (data.execute === 'socket.session.invalidate') {
@@ -33668,7 +33802,6 @@ class SocketServer {
         }
 
         for (const property of [
-            "broadcast",
             "broadcastClient",
             "broadcastSender"
         ]) {
@@ -33722,8 +33855,34 @@ class SocketServer {
             });
         }
 
-        const clients = this.getClients(data);
+        let destinations = [];
+        try {
+            destinations = await this.resolveDestinations(data);
+        } catch (error) {
+            console.error('[@cocreate/socket] Destination lookup failed:', error.message);
+        }
+        const destinationIds = [...new Set(destinations.filter(destination => destination.local)
+            .flatMap(destination => destination.clientIds || [destination.clientId]).filter(Boolean))];
+        const localAwarenessRouting = Array.isArray(data.awareness) && data.awareness.length &&
+            /\.(create|update|delete)$/.test(data.execute);
+        if (localAwarenessRouting) {
+            const localWorker = String(this.workerId ?? 0);
+            const localCluster = this.server.clusterId ?? this.server.cluster_id;
+            for (const clientId of (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__/* .getAwareness */ .Af)(this.awareness, data.organizationId, data.awareness)) {
+                if (this.organizations.get(data.organizationId)?.clients?.get(clientId)?.size &&
+                    matchesTarget(data.client, clientId) && matchesTarget(data.server, this.serverId) &&
+                    matchesTarget(data.worker, localWorker) && matchesTarget(data.cluster, localCluster)) {
+                    destinationIds.push(clientId);
+                }
+            }
+        }
+        const localClientIds = [...new Set(destinationIds)];
+        const localData = { ...data, awareness: undefined,
+            ...(destinations.length || localClientIds.length ? { client: localClientIds } : {}) };
+        const clients = this.getClients(localData);
         let cleanData = { ...data };
+        delete cleanData.apiKey;
+        delete cleanData.authenticated;
         if (cleanData.filter?.query) {
             cleanData.filter = { ...cleanData.filter, query: { ...cleanData.filter.query } };
         }
@@ -33756,8 +33915,12 @@ class SocketServer {
                 if (authResult.authorize !== true) continue;
                 finalDataObj = { ...authResult };
             }
+            delete finalDataObj.apiKey;
+            delete finalDataObj.authenticated;
 
             for (const recipientSocket of sockets) {
+                if (recipientSocket.id === options.excludeSocketId ||
+                    options.peerDelivery && recipientSocket.clientInfo?.type === 'server') continue;
                 const bytes = await this._safeSend(recipientSocket, finalDataObj, options);
                 if (!bytes) continue;
 
@@ -33769,6 +33932,48 @@ class SocketServer {
                     bytes
                 });
                 break;
+            }
+        }
+
+        const remoteDestinations = options.peerDelivery
+            ? []
+            : destinations.filter(destination => !destination.local);
+        const socketClientDestinations = [];
+        const organization = this.organizations.get(data.organizationId);
+        const visited = Array.isArray(cleanData._socketRoute) ? cleanData._socketRoute : [];
+        for (const destination of remoteDestinations) {
+            const peerSocket = [...(organization?.clients?.values() || [])]
+                .flatMap(sockets => [...sockets.values()])
+                .find(socket => socket.id !== options.excludeSocketId &&
+                    socket.readyState === _core_index_js__WEBPACK_IMPORTED_MODULE_0__/* .WebSocket */ .kb.OPEN && socket.clientInfo?.type === 'server' &&
+                    String(socket.clientInfo.serverId) === String(destination.serverId) &&
+                    String(socket.clientInfo.workerId ?? 0) === String(destination.workerId));
+            if (!peerSocket) {
+                socketClientDestinations.push(destination);
+                continue;
+            }
+            const payload = {
+                ...cleanData,
+                ...(destination.scope || {}),
+                _socketRoute: [...new Set([...visited,
+                    `${this.server.clusterId ?? this.server.cluster_id ?? ''}:${this.serverId}:${this.workerId ?? 0}`,
+                    `${destination.clusterId ?? ''}:${destination.serverId}:${destination.workerId}`])]
+            };
+            const bytes = await this._safeSend(peerSocket, payload, options);
+            if (bytes) {
+                sent.push(...(destination.clientIds || [destination.clientId]).filter(Boolean));
+                this.server.usage.send({ organizationId: peerSocket.organizationId,
+                    type: 'egress', payload, bytes });
+            } else socketClientDestinations.push(destination);
+        }
+        if (socketClientDestinations.length && this.client && !options.peerDelivery) {
+            const outbound = this.deliverRemote(cleanData, socketClientDestinations, options);
+            if (options.returnRecipients || options.awaitOutbound || data.response === true) {
+                const remoteRecipients = await outbound;
+                sent.push(...remoteRecipients);
+            } else {
+                void outbound.catch(error => console.error('[@cocreate/socket] Remote Socket Client delivery failed:', error.message));
+                sent.push(...socketClientDestinations.flatMap(destination => destination.clientIds || [destination.clientId]).filter(Boolean));
             }
         }
 
@@ -33822,13 +34027,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   readClientHelloServerName: () => (/* binding */ readClientHelloServerName),
 /* harmony export */   resolveOrganizationForHost: () => (/* binding */ resolveOrganizationForHost)
 /* harmony export */ });
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3458);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8038);
-/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8299);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8038);
+/* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8299);
 
 
 
-const BIND_IP = process.env.BIND_IP || '0.0.0.0';
 const CONNECT_TIMEOUT = 5000;
 const CLIENT_HELLO_TIMEOUT = 5000;
 const CLIENT_HELLO_MAX_BYTES = 64 * 1024;
@@ -34002,8 +34205,8 @@ async function inspectOrganizationAffinity(server, socket, config = server.tcp, 
 }
 
 function resolveTcpConfig(server, staticConfig) {
-    const config = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(structuredClone(staticConfig), { ...DEFAULT_TCP_CONFIG });
-    return server.config.query('tcp').then(dynamic => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(dynamic || {}, config));
+    const config = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(structuredClone(staticConfig), { ...DEFAULT_TCP_CONFIG });
+    return server.config.query('tcp').then(dynamic => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(dynamic || {}, config));
 }
 
 async function loadPeers(server, filter) {
@@ -34016,9 +34219,9 @@ async function loadPeers(server, filter) {
     });
     const peers = response?.object;
     return peers
-        .filter(peer => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(peer) && (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(peer) !== server.id && peer.ip &&
+        .filter(peer => peer.uuid && peer.uuid !== server.id && peer.host &&
             !peer.state?.isDNS && !peer.state?.isProxy)
-        .map(peer => ({ uuid: peer.uuid, ip: peer.ip }));
+        .map(peer => ({ uuid: peer.uuid, hostname: `${peer.uuid}.${peer.host}` }));
 }
 
 function forwardConnection(server, client, port, peers) {
@@ -34036,7 +34239,7 @@ function forwardConnection(server, client, port, peers) {
             return;
         }
 
-        const upstream = node_net__WEBPACK_IMPORTED_MODULE_2__["default"].connect(port, peer.ip);
+        const upstream = node_net__WEBPACK_IMPORTED_MODULE_1__["default"].connect(port, peer.hostname);
         activeUpstream = upstream;
         let connected = false;
         let failed = false;
@@ -34082,7 +34285,7 @@ function forwardConnection(server, client, port, peers) {
 }
 
 function createListener(server, tcp, port, secure) {
-    return node_net__WEBPACK_IMPORTED_MODULE_2__["default"].createServer(socket => {
+    return node_net__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(socket => {
         socket.pause();
         const onError = () => {};
         socket.on('error', onError);
@@ -34138,7 +34341,7 @@ async function init(server) {
 
     const ports = server.config.get('ports') || {};
     const staticConfig = server.config.get('tcp') || {};
-    const tcpConfig = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .dotNotationToObject */ .O)(staticConfig, { ...DEFAULT_TCP_CONFIG });
+    const tcpConfig = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(staticConfig, { ...DEFAULT_TCP_CONFIG });
     const tcp = {
         config: tcpConfig,
         affinity: staticConfig.affinity ?? null,
@@ -34165,7 +34368,7 @@ async function init(server) {
                 return tcp[serverPort];
             }
             const raw = settings.raw === true;
-            const listener = raw ? node_net__WEBPACK_IMPORTED_MODULE_2__["default"].createServer() : createListener(server, tcp, serverPort, Boolean(secure));
+            const listener = raw ? node_net__WEBPACK_IMPORTED_MODULE_1__["default"].createServer() : createListener(server, tcp, serverPort, Boolean(secure));
             if (typeof onConnection === 'function') tcp.handlers.set(serverPort, { onConnection, proxy: settings.proxy !== false });
             listener.port = serverPort;
             listener.secure = Boolean(secure);
@@ -34613,6 +34816,9 @@ function read() {
 
     // Populate active telemetry payload
     currentTelemetry = {
+        ...(server?.clusterId ? { clusterId: server.clusterId } : {}),
+        serverId: server?.id ?? server?.serverId ?? process.env.serverId ?? null,
+        workerId: server?.workerId ?? 1,
         cpu: {
             totalUsage: parseFloat(cpuTotalUsage.toFixed(2)),
             cores: coresUsage
@@ -34804,17 +35010,20 @@ async function save() {
         dbBuffer = [];
         lastFlushTimestamp = Date.now();
 
-        // Dispatch locally and route the same event to the primary.
+        const identity = {
+            ...(server?.clusterId ? { clusterId: server.clusterId } : {}),
+            serverId: server?.id ?? server?.serverId ?? process.env.serverId ?? null,
+            workerId: server?.workerId ?? 1,
+            timestamp: new Date().toISOString()
+        };
+        Object.assign(aggregatedPayload, identity);
+
+        // State policies consume the local event. DB execution owns persistence
+        // and distribution through the standard CRUD lifecycle.
         const telemetryEvent = {
             execute: 'telemetry',
             data: aggregatedPayload
         };
-        if (server && typeof server.send === 'function') {
-            const dispatch = server.send(telemetryEvent);
-            Promise.resolve(dispatch).catch(error => {
-                console.error('[@cocreate/telemetry] Failed to send telemetry to the primary:', error.message);
-            });
-        }
         if (server && typeof server.emit === 'function') {
             try {
                 server.emit('telemetry', telemetryEvent);
@@ -34835,8 +35044,6 @@ async function save() {
 
             if (dbResponse && dbResponse.error) {
                 console.error(`[@cocreate/telemetry] [WORKER ${server.workerId}] Database telemetry registration rejected:`, dbResponse.error);
-            } else if (dbResponse) {
-                server.send(dbResponse);
             }
         }
 
@@ -37851,6 +38058,7 @@ async function signUp(data) {
                     object: {
                         ...data.userKey.object,
                         type: "user",
+                        userId: resolvedUserId,
                         key: resolvedUserId,
                         email: targetEmail
                     }
@@ -37977,28 +38185,29 @@ async function signIn(data) {
 
         if (
             result.object?.[0] &&
-            result.object[0].uuid &&
+            (result.object[0].userId || result.object[0].key) &&
             server.authenticate
         ) {
-            const userId = result.object[0].uuid;
+            const userId = result.object[0].userId ?? result.object[0].key;
             const keyResult = await server.db.execute({
                 execute: "db.object.read", host: data.host,
                 organizationId: data.organizationId, array: "keys",
-                object: { uuid: userId }
+                filter: { query: { type: { $in: ["user", "password"] }, $or: [{ userId }, { key: userId }] }, limit: 1 }
             });
             const userKey = Array.isArray(keyResult?.object) ? keyResult.object[0] : keyResult?.object;
             const generated = server.kms.security.generateApiKey({ prefix: "", byteLength: 32, encoding: "base64url" });
             const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-            if (userKey?.uuid === userId && ["user", "password"].includes(userKey.type) && isClientId(data.clientId) && generated?.apiKey && generated?.hashedKey) {
+            if ((userKey?.userId === userId || userKey?.key === userId) && ["user", "password"].includes(userKey.type) && isClientId(data.clientId) && generated?.apiKey && generated?.hashedKey) {
                 const $set = {
+                    userId,
                     [`clients.${data.clientId}.session`]: { token: generated.hashedKey, expires }
                 };
                 if (userKey.type === "password") $set.type = "user";
                 const saved = await server.db.execute({
                     execute: "db.object.update", host: data.host,
                     organizationId: data.organizationId, array: "keys",
-                    object: { uuid: userId, $update: { $set } },
-                    filter: { query: { uuid: userId, type: { $in: ["user", "password"] } }, limit: 1 }
+                    object: { $update: { $set } },
+                    filter: { query: { type: { $in: ["user", "password"] }, $or: [{ userId }, { key: userId }] }, limit: 1 }
                 });
                 if (saved?.success === false || saved?.error || !saved?.object?.length) {
                     response.message = "Sign-in session persistence failed";
@@ -38011,6 +38220,7 @@ async function signIn(data) {
                 if (socket) {
                     socket.userId = userId;
                     socket.expires = Date.parse(expires);
+                    socket.authenticated = true;
                 }
                 response.success = true;
                 response.message = "signIn successful";
@@ -38047,8 +38257,8 @@ async function signOut(data) {
     const result = await server.db.execute({
         execute: "db.object.update", host: data.host,
         organizationId: data.organizationId, array: "keys",
-        object: { uuid: userId, $update: { $unset: { [`clients.${data.clientId}.session`]: true } } },
-        filter: { query: { uuid: userId, type: "user" }, limit: 1 }
+        object: { $update: { $unset: { [`clients.${data.clientId}.session`]: true } } },
+        filter: { query: { userId, type: "user" }, limit: 1 }
     });
     const success = result?.success !== false && !result?.error;
     if (success) {
@@ -38056,6 +38266,8 @@ async function signOut(data) {
         if (socket?.userId === userId) {
             socket.userId = null;
             socket.expires = null;
+            socket.apiKey = null;
+            socket.authenticated = false;
         }
         server.send({
             ...connectionFields(data), execute: "updateUserStatus",
@@ -38081,7 +38293,7 @@ async function userStatus(data) {
                 host: data.host,
                 array: "keys",
                 filter: {
-                    query: { uuid: data.userId, type: "user" },
+                    query: { userId: data.userId, type: "user" },
                     limit: 1
                 },
                 organizationId: data.organizationId
@@ -38164,7 +38376,7 @@ async function inviteUser(data) {
             host: data.host,
             array: "keys",
             filter: {
-                query: { uuid: data.userId, type: "user" },
+                query: { userId: data.userId, type: "user" },
                 limit: 1
             },
             organizationId: data.organizationId
@@ -38281,7 +38493,7 @@ async function acceptInvite(data) {
         const identityResult = await server.db.execute({
             execute: "db.object.read", host: data.host,
             organizationId: data.organizationId, array: "keys",
-            object: { uuid: data.userId }
+            filter: { query: { userId: data.userId, type: "user" }, limit: 1 }
         });
         const profileId = identityResult?.object?.[0]?.key ?? data.userId;
 
@@ -42652,6 +42864,8 @@ try {
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.api = await _cocreate_api__WEBPACK_IMPORTED_MODULE_8__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.workflow = await _cocreate_workflow__WEBPACK_IMPORTED_MODULE_9__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
     _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_1__/* ["default"] */ .A;
+    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket = new (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7177)))).SocketServer(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay, undefined, { deferAttach: true });
+    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.send = _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket.send.bind(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket);
 
     if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.isPrimary) {
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.autoscaler = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7995)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
@@ -42666,7 +42880,6 @@ try {
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.quic = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(5566)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.http = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(2360)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.files = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(6883)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket = new (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7177)))).SocketServer(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay, undefined, { deferAttach: true });
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.telemetry = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(4989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.usage = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
         _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.notification = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(2675)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
