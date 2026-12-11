@@ -18,7 +18,7 @@
 
 import server from '@cocreate/cluster';
 import fetch from '@cocreate/fetch';
-import Send from '@cocreate/send';
+import send from '@cocreate/send';
 import config from '@cocreate/config';
 import { uuid } from '@cocreate/utils';
 import db from '@cocreate/db';
@@ -59,7 +59,7 @@ try {
     server.workflow = await workflow.init(server);
     server.fetch = fetch;
     server.socket = await (await import('@cocreate/socket')).SocketServer.init(server);
-    server.send = await Send.init(server);
+    server.send = await send.init(server);
 
     server.state = await state.init(server);
 
