@@ -20,6 +20,7 @@ import server from '@cocreate/cluster';
 import fetch from '@cocreate/fetch';
 import send from '@cocreate/send';
 import config from '@cocreate/config';
+import events from '@cocreate/events';
 import { uuid, getDeployment } from '@cocreate/utils';
 import db from '@cocreate/db';
 import kms from '@cocreate/kms';
@@ -33,6 +34,7 @@ import worker from '@cocreate/worker';
 import state from '@cocreate/state';
 
 try {
+    Object.assign(server, events);
     server.config = await config.init(server);
 
     const { serverId, host, organizationId } = await server.config.prompt({
