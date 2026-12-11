@@ -49,13 +49,9 @@ try {
     });
 
     server.worker = await worker.init(server, server.config.get('workers'));
-    server.id = server.isPrimary ? (serverId || process.env.serverId || uuid()) : process.env.serverId;
-    if (!server.id) throw new Error('Missing server identity in fork');
-    if (server.isPrimary && !serverId) await server.config.prompt({ serverId: { value: server.id } });
-    process.env.serverId = server.id;
-    server.clusterId = clusterId || process.env.clusterId || null;
-    if (server.clusterId) process.env.clusterId = server.clusterId;
-    else delete process.env.clusterId;
+    server.id = serverId || uuid();
+    if (!serverId) await server.config.prompt({ serverId: { value: server.id } });
+    server.clusterId = clusterId;
     server.host = host || null;
     server.organizationId = organizationId || null;
 
