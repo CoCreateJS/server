@@ -20,7 +20,7 @@ import server from '@cocreate/cluster';
 import fetch from '@cocreate/fetch';
 import send from '@cocreate/send';
 import config from '@cocreate/config';
-import { uuid, getDeployment, serverQuery } from '@cocreate/utils';
+import { uuid, getDeployment } from '@cocreate/utils';
 import db from '@cocreate/db';
 import kms from '@cocreate/kms';
 import authenticate from '@cocreate/authenticate';
@@ -53,36 +53,11 @@ try {
         server.id = process.env.serverId || server.id;
     }
 
+    server.deployment = await getDeployment(server.id);
+    server.ip = server.deployment.location.ip;
+
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
-    if (server.isPrimary) {
-        const response = await server.db.execute({
-            execute: 'db.object.read', array: 'servers',
-            filter: { query: serverQuery(server.id), limit: 1 },
-            organizationId: server.organizationId, host: server.host
-        });
-        if (!response || response.success === false ||
-            (Array.isArray(response.error) ? response.error.length : response.error) ||
-            !Array.isArray(response.object)) {
-            throw new Error('Unable to read the saved server deployment.');
-        }
-        const existing = response.object[0]?.deployment;
-        server.deployment = await getDeployment(server.id, {
-            ...existing,
-            ...server.deployment,
-            location: { ...existing?.location, ...server.deployment?.location }
-        });
-    } else {
-        try {
-            server.deployment = JSON.parse(process.env.SERVER_DEPLOYMENT || 'null');
-        } catch {
-            server.deployment = null;
-        }
-        if (!server.deployment?.location) {
-            server.deployment = await getDeployment(server.id, server.deployment || {});
-        }
-    }
-    server.ip = (!server.isPrimary && process.env.SERVER_IP) || server.deployment.location.ip;
 
     server.worker = await worker.init(server);
     server.log = await log.init(server);
