@@ -123,10 +123,7 @@ try {
     }
 
     if (server.isWorker) {
-        await server.state.loadStateConfig();
         server.socket?.attach();
-        if (server.state.isCordon || server.state.isCordoned || server.state.isDraining || server.state.isShuttingDown)
-            await server.emit('state.cordon', { value: true, await: true });
         await server.emit('server.ready', { await: true });
         await server.state.save('running');
     }
