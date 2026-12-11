@@ -85,7 +85,7 @@
     "@cocreate/usage": "^3.0.1",
     "@cocreate/udp": "^1.0.1",
     "@cocreate/users": "^3.1.0",
-    "@cocreate/worker": "github:CoCreateJS/worker#5dde0103bcbc82a906bde0d9d885aa1c866cc129",
+    "@cocreate/worker": "github:CoCreateJS/worker#728fd2370fea2fc02d811a37d2fb0f7440b8c8fa",
     "@cocreate/workflow": "^2.0.1",
     "@cocreate/state": "github:CoCreateJS/state#323c7444bec21d2023127b7eea063a0180a5efcf"
   },
