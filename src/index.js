@@ -123,7 +123,6 @@ try {
     }
 
     if (server.isWorker) {
-        server.socket?.attach();
         await server.emit('server.ready', { await: true });
         await server.state.save('running');
     }

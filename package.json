@@ -77,7 +77,7 @@
     "@cocreate/notification": "^3.0.1",
     "@cocreate/quic": "^1.0.1",
     "@cocreate/send": "^1.0.0",
-    "@cocreate/socket": "^4.1.0",
+    "@cocreate/socket": "github:CoCreateJS/socket#2904a59da748f9127ae7fb0d1d6eb32219563edb",
     "@cocreate/smtp": "^1.0.2",
     "@cocreate/telemetry": "^3.1.0",
     "@cocreate/tcp": "^1.1.0",
