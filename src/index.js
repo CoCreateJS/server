@@ -16,6 +16,9 @@
  *
  ********************************************************************************/
 
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import server from '@cocreate/cluster';
 import fetch from '@cocreate/fetch';
 import send from '@cocreate/send';
@@ -52,6 +55,17 @@ try {
     server.deployment = await getDeployment(server.id);
     server.ip = server.deployment.location.ip;
 
+    server.fetch = fetch;
+    server.send = await send.init(server);
+    server.apiKey = server.config.get('apiKey');
+
+    const entryDirectory = dirname(resolve(process.argv[1]));
+    const startupPath = resolve(entryDirectory, 'startup.js');
+    const { default: startup } = await import(/* webpackIgnore: true */ pathToFileURL(
+        existsSync(startupPath) ? startupPath : resolve(entryDirectory, '../startup.js')
+    ).href);
+    await startup(server);
+
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
 
@@ -63,10 +77,7 @@ try {
     server.authorize = authorize.init(server);
     server.api = await api.init(server);
     server.workflow = await workflow.init(server);
-    server.fetch = fetch;
     server.socket = await (await import('@cocreate/socket')).SocketServer.init(server);
-    server.send = await send.init(server);
-
     server.state = await state.init(server);
 
     if (server.isPrimary) {
