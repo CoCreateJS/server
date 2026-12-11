@@ -113,7 +113,6 @@ try {
             !Array.isArray(response.object)) {
             throw new Error('Unable to read the saved server deployment.');
         }
-        await server.db.execute(server.state.getServerObject({ logs: [] }));
         const initialWorkerStates = server.workers.initialState(response.object[0]);
         const workerResponse = await server.db.execute(server.state.getServerObject(initialWorkerStates));
         if (workerResponse?.error?.length || (workerResponse?.error && !Array.isArray(workerResponse.error)))

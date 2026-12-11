@@ -72,7 +72,7 @@
     "@cocreate/file": "^3.0.0",
     "@cocreate/http": "^1.0.1",
     "@cocreate/kms": "^3.0.0",
-    "@cocreate/log": "^2.0.1",
+    "@cocreate/log": "github:CoCreateJS/log#a57d7a5af9a567953dc6421022f5170381970ba2",
     "@cocreate/mcp": "^2.0.1",
     "@cocreate/notification": "^3.0.1",
     "@cocreate/quic": "^1.0.1",
