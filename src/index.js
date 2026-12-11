@@ -23,7 +23,7 @@ import fetch from '@cocreate/fetch';
 import send from '@cocreate/send';
 import config from '@cocreate/config';
 import events from '@cocreate/events';
-import { uuid, getDeployment, serverQuery } from '@cocreate/utils';
+import { uuid, getDeployment } from '@cocreate/utils';
 import db from '@cocreate/db';
 import kms from '@cocreate/kms';
 import authenticate from '@cocreate/authenticate';
@@ -111,7 +111,7 @@ try {
     if (server.isPrimary) {
         const response = await server.db.execute({
             execute: 'db.object.read', array: 'servers',
-            filter: { query: serverQuery(server.id), limit: 1 },
+            filter: { query: { uuid: server.id }, limit: 1 },
             organizationId: server.organizationId, host: server.host
         });
         if (!response || response.success === false ||
