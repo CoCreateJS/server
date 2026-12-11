@@ -19,12 +19,11 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import server from '@cocreate/cluster';
 import fetch from '@cocreate/fetch';
 import send from '@cocreate/send';
 import config from '@cocreate/config';
 import events from '@cocreate/events';
-import { uuid, getDeployment } from '@cocreate/utils';
+import { uuid, getDeployment, serverQuery } from '@cocreate/utils';
 import db from '@cocreate/db';
 import kms from '@cocreate/kms';
 import authenticate from '@cocreate/authenticate';
@@ -36,21 +35,29 @@ import log from '@cocreate/log';
 import worker from '@cocreate/worker';
 import state from '@cocreate/state';
 
+const server = {};
+
 try {
     Object.assign(server, events);
     server.config = await config.init(server);
 
-    const { serverId, host, organizationId } = await server.config.prompt({
+    const { serverId, host, organizationId, clusterId } = await server.config.prompt({
         organizationId: '',
         host: '',
-        serverId: ''
+        serverId: '',
+        clusterId: ''
     });
 
-    server.id = serverId || uuid();
+    server.worker = await worker.init(server, server.config.get('workers'));
+    server.id = server.isPrimary ? (serverId || process.env.serverId || uuid()) : process.env.serverId;
+    if (!server.id) throw new Error('Missing server identity in fork');
+    if (server.isPrimary && !serverId) await server.config.prompt({ serverId: { value: server.id } });
+    process.env.serverId = server.id;
+    server.clusterId = clusterId || process.env.clusterId || null;
+    if (server.clusterId) process.env.clusterId = server.clusterId;
+    else delete process.env.clusterId;
     server.host = host || null;
     server.organizationId = organizationId || null;
-    // Resolve both process responsibilities before initializing modules.
-    server.workers.configureWorkers(server.config.get('workers'));
 
     server.deployment = await getDeployment(server.id);
     server.ip = server.deployment.location.ip;
@@ -69,7 +76,6 @@ try {
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
 
-    server.worker = await worker.init(server);
     server.log = await log.init(server);
     server.kms = await kms.init(server);
 
@@ -102,7 +108,34 @@ try {
         await (await import('@cocreate/users')).init(server);
     }
 
-    await server.init();
+    if (server.isPrimary) {
+        const response = await server.db.execute({
+            execute: 'db.object.read', array: 'servers',
+            filter: { query: serverQuery(server.id), limit: 1 },
+            organizationId: server.organizationId, host: server.host
+        });
+        if (!response || response.success === false ||
+            (Array.isArray(response.error) ? response.error.length : response.error) ||
+            !Array.isArray(response.object)) {
+            throw new Error('Unable to read the saved server deployment.');
+        }
+        await server.db.execute(server.state.getServerObject({ logs: [] }));
+        const initialWorkerStates = server.workers.initialState(response.object[0]);
+        const workerResponse = await server.db.execute(server.state.getServerObject(initialWorkerStates));
+        if (workerResponse?.error?.length || (workerResponse?.error && !Array.isArray(workerResponse.error)))
+            console.warn('[@cocreate/server] Could not update the worker profile:', workerResponse.error);
+        await server.state.save('running');
+        await server.worker.fork();
+    }
+
+    if (server.isWorker) {
+        await server.state.loadStateConfig();
+        server.socket?.attach();
+        if (server.state.isCordon || server.state.isCordoned || server.state.isDraining || server.state.isShuttingDown)
+            await server.emit('state.cordon', { value: true, await: true });
+        await server.emit('server.ready', { await: true });
+        await server.state.save('running');
+    }
 
 } catch (error) {
     console.error('[@cocreate/server] Critical error during server bootstrap:', error);

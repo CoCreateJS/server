@@ -82,11 +82,6 @@ export default {
      */
     modules: {
         // --- Core Server & Deployment Modules ---
-        cluster: {
-            import: "@cocreate/cluster",
-            path: "../modules/cluster",
-            repo: "github.com/CoCreateJS/cluster.git"
-        },
         state: {
             import: "@cocreate/state",
             path: "../modules/state",

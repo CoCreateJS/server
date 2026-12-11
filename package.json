@@ -63,7 +63,6 @@
     "@cocreate/authenticate": "^3.1.0",
     "@cocreate/authorize": "^3.0.1",
     "@cocreate/autoscaler": "^3.0.1",
-    "@cocreate/cluster": "^4.1.0",
     "@cocreate/events": "^3.0.2",
     "@cocreate/fetch": "^1.0.0",
     "@cocreate/cron": "^3.0.1",
@@ -86,9 +85,9 @@
     "@cocreate/usage": "^3.0.1",
     "@cocreate/udp": "^1.0.1",
     "@cocreate/users": "^3.1.0",
-    "@cocreate/worker": "^2.0.1",
+    "@cocreate/worker": "github:CoCreateJS/worker#99994f50852b733a44f8ba09b8b173af8aa514da",
     "@cocreate/workflow": "^2.0.1",
-    "@cocreate/state": "github:CoCreateJS/state#2dff9e4d5ce4f0ca4dee1ef235426cb609c2cabb"
+    "@cocreate/state": "github:CoCreateJS/state#109112ff096a921c0b9c62226d7d2cbf2a83193e"
   },
   "devDependencies": {
     "@cocreate/cli": "^3.1.0",
