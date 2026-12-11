@@ -87,7 +87,7 @@
     "@cocreate/users": "^3.1.0",
     "@cocreate/worker": "github:CoCreateJS/worker#5bd3019aa407fcdb4828dd9528f3619dbd1c88a1",
     "@cocreate/workflow": "^2.0.1",
-    "@cocreate/state": "github:CoCreateJS/state#323c7444bec21d2023127b7eea063a0180a5efcf"
+    "@cocreate/state": "github:CoCreateJS/state#7eac55068cb78ef8ba0e131881ad3a77eefee74c"
   },
   "devDependencies": {
     "@cocreate/cli": "^3.1.0",

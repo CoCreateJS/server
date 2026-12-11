@@ -102,28 +102,10 @@ try {
         await (await import('@cocreate/users')).init(server);
     }
 
-    if (server.isPrimary) {
-        const response = await server.db.execute({
-            execute: 'db.object.read', array: 'servers',
-            filter: { query: { uuid: server.id }, limit: 1 },
-            organizationId: server.organizationId, host: server.host
-        });
-        if (!response || response.success === false ||
-            (Array.isArray(response.error) ? response.error.length : response.error) ||
-            !Array.isArray(response.object)) {
-            throw new Error('Unable to read the saved server deployment.');
-        }
-        const initialWorkerStates = server.workers.initialState(response.object[0]);
-        const workerResponse = await server.db.execute(server.state.getServerObject(initialWorkerStates));
-        if (workerResponse?.error?.length || (workerResponse?.error && !Array.isArray(workerResponse.error)))
-            console.warn('[@cocreate/server] Could not update the worker profile:', workerResponse.error);
-        await server.state.save('running');
-        await server.worker.fork();
-    }
+    await server.emit('server.ready', { await: true });
 
-    if (server.isWorker) {
-        await server.emit('server.ready', { await: true });
-        await server.state.save('running');
+    if (server.isPrimary) {
+        await server.worker.fork();
     }
 
 } catch (error) {
