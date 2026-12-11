@@ -2,7 +2,9 @@ export default {
     organizationId: "",
     apiKey: "",
     host: "",
-    workers: 2, // Number of worker processes
+    worker: {
+        forks: -0 // Number of worker processes
+    },
     manager: {
         organizationId: "", // Static CoCreate manager organization ID
         host: "CoCreateJS.com", // Manager API host; manager.js sends requests to https://<host>/
