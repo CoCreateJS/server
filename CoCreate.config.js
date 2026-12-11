@@ -87,6 +87,11 @@ export default {
             path: "../modules/cluster",
             repo: "github.com/CoCreateJS/cluster.git"
         },
+        state: {
+            import: "@cocreate/state",
+            path: "../modules/state",
+            repo: "github.com/CoCreateJS/state.git"
+        },
         fetch: {
             import: "@cocreate/fetch",
             path: "../modules/fetch",
