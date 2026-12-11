@@ -1,38 +1,35 @@
-/** Ubuntu cloud-init script used to bootstrap a CoCreate Server runtime archive. */
+/** Minimal Ubuntu cloud-init launcher. Artifact URLs are supplied in bootstrapConfigBase64. */
 const startupScript = `#!/usr/bin/env bash
 set -euo pipefail
 umask 077
 
-ARCHIVE_URL={{binaryUrl}}
-organizationId={{organizationId}}
-serverId={{serverId}}
-clusterId={{clusterId}}
-host={{host}}
 bootstrapConfigBase64={{bootstrapConfigBase64}}
-INSTALL_DIR=/opt/cocreatews
-
 apt-get update
-apt-get install -y ca-certificates curl libcap2-bin tar
-mkdir -p "$INSTALL_DIR"
-curl --fail --location --retry 3 "$ARCHIVE_URL" -o /tmp/cocreate-server.tar.gz
-tar -xzf /tmp/cocreate-server.tar.gz -C "$INSTALL_DIR"
-chmod 755 "$INSTALL_DIR/node"
-setcap cap_net_bind_service=+ep "$INSTALL_DIR/node"
+apt-get install -y ca-certificates curl tar xz-utils python3
+install -d -m 700 /root/.cocreate /opt/cocreatews /opt/cocreate-node
+printf '%s' "$bootstrapConfigBase64" | base64 --decode > /root/.cocreate/bootstrap.json
+unset bootstrapConfigBase64
 
-install -d -m 700 /root/.cocreate
-printf '%s' "$bootstrapConfigBase64" | base64 --decode > /root/.cocreate/config.js
-"$INSTALL_DIR/node" -e '
-const fs = require("node:fs");
-const path = "/root/.cocreate/config.js";
-const config = JSON.parse(fs.readFileSync(path, "utf8"));
-Object.assign(config, Object.fromEntries(
-    ["organizationId", "serverId", "clusterId", "host"].map((key, index) => [key, process.argv[index + 1]])
-));
-fs.writeFileSync(path, "export default " + JSON.stringify(config, null, 2) + String.fromCharCode(10), { mode: 0o600 });
-' "$organizationId" "$serverId" "$clusterId" "$host"
-chmod 600 /root/.cocreate/config.js
-
-exec "$INSTALL_DIR/node" "$INSTALL_DIR/startup.js"
+read_url() {
+    python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["url"])' /root/.cocreate/bootstrap.json "$1"
+}
+download() {
+    case "$1" in
+        https://*|file://*) curl --fail --location --retry 3 --proto '=https,file' --proto-redir '=https' "$1" -o "$2" ;;
+        /*) cp -- "$1" "$2" ;;
+        *) echo "Unsupported artifact location" >&2; exit 1 ;;
+    esac
+}
+STAGING=$(mktemp -d)
+trap 'rm -rf "$STAGING"' EXIT
+download "$(read_url node)" "$STAGING/node.archive"
+tar -xf "$STAGING/node.archive" -C "$STAGING"
+NODE=$(find "$STAGING" -type f -name node -print -quit)
+test -n "$NODE"
+install -m 755 "$NODE" /opt/cocreate-node/node
+/opt/cocreate-node/node --version
+download "$(read_url startup)" /opt/cocreatews/provision.mjs
+/opt/cocreate-node/node /opt/cocreatews/provision.mjs /root/.cocreate/bootstrap.json
 `;
 
 export default startupScript;
