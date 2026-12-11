@@ -92,6 +92,11 @@ export default {
             path: "../modules/state",
             repo: "github.com/CoCreateJS/state.git"
         },
+        send: {
+            import: "@cocreate/send",
+            path: "../modules/send",
+            repo: "github.com/CoCreateJS/send.git"
+        },
         fetch: {
             import: "@cocreate/fetch",
             path: "../modules/fetch",
