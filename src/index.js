@@ -46,12 +46,6 @@ try {
     server.organizationId = organizationId || null;
     // Resolve both process responsibilities before initializing modules.
     server.workers.configureWorkers(server.config.get('workers'));
-    if (server.isPrimary && !serverId) {
-        server.id = process.env.serverId || server.id;
-        await server.config.prompt({ serverId: { value: server.id } });
-    } else if (!server.isPrimary) {
-        server.id = process.env.serverId || server.id;
-    }
 
     server.deployment = await getDeployment(server.id);
     server.ip = server.deployment.location.ip;
