@@ -335,6 +335,33 @@ These responsibilities are modular and depend on the installed components and co
 
 CoCreateServer distinguishes between primary and worker processes.
 
+### Server identity and deployment context
+
+During bootstrap, CoCreateServer resolves its configured server ID, host,
+organization and process responsibilities. Once the database is initialized,
+the primary reads its saved server inventory record and uses the server-side
+`getDeployment()` utility from `@cocreate/utils` to reconcile deployment
+metadata.
+
+```js
+import { getDeployment } from '@cocreate/utils';
+
+// After resolving server.id and reading the existing deployment:
+server.deployment = await getDeployment(server.id, existingDeployment);
+server.ip = server.deployment.location.ip;
+```
+
+The deployment utility includes location discovery automatically. Its result
+contains provider, region, zone, provider resource ID, instance type and nested
+`location` metadata, alongside existing configured deployment fields.
+`server.id` identifies the CoCreate server; `server.deployment.id` identifies
+the hosting provider's resource when available.
+
+Workers inherit the primary's deployment and IP through their environment.
+If inherited deployment location is unavailable, Server resolves it through
+the same utility. Cluster consumes the initialized context and remains
+responsible for local binding IP resolution and worker lifecycle management.
+
 ### Primary Process
 
 The primary process coordinates responsibilities associated with the local runtime node.
