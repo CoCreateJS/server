@@ -41,17 +41,15 @@ try {
     Object.assign(server, events);
     server.config = await config.init(server);
 
-    const { serverId, host, organizationId, clusterId } = await server.config.prompt({
+    const { host, organizationId } = await server.config.prompt({
         organizationId: '',
-        host: '',
-        serverId: '',
-        clusterId: ''
+        host: ''
     });
 
     server.worker = await worker.init(server, server.config.get('workers'));
-    server.id = serverId || uuid();
-    if (!serverId) await server.config.prompt({ serverId: { value: server.id } });
-    server.clusterId = clusterId;
+    server.id = server.config.get('serverId') || uuid();
+    server.config.set('serverId', server.id);
+    server.clusterId = server.config.get('clusterId');
     server.host = host || null;
     server.organizationId = organizationId || null;
 
