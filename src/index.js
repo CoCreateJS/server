@@ -46,7 +46,7 @@ try {
         host: ''
     });
 
-    server.worker = await worker.init(server, server.config.get('workers'));
+    server.worker = await worker.init(server);
     server.id = server.config.get('serverId') || uuid();
     server.config.set('serverId', server.id);
     server.clusterId = server.config.get('clusterId');
