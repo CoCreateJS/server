@@ -58,7 +58,7 @@ try {
     server.api = await api.init(server);
     server.workflow = await workflow.init(server);
     server.fetch = fetch;
-    server.socket = new (await import('@cocreate/socket')).SocketServer(server, undefined, { deferAttach: true });
+    server.socket = await (await import('@cocreate/socket')).SocketServer.init(server);
     server.send = await Send.init(server);
 
     server.state = await state.init(server);
