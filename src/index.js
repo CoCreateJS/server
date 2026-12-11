@@ -29,6 +29,7 @@ import workflow from '@cocreate/workflow';
 import evaluate from '@cocreate/evaluate';
 import log from '@cocreate/log';
 import worker from '@cocreate/worker';
+import state from '@cocreate/state';
 
 try {
     server.config = await config.init(server);
@@ -58,6 +59,8 @@ try {
     server.fetch = fetch;
     server.socket = new (await import('@cocreate/socket')).SocketServer(server, undefined, { deferAttach: true });
     server.send = server.socket.send.bind(server.socket);
+
+    server.state = await state.init(server);
 
     if (server.isPrimary) {
         server.autoscaler = await (await import('@cocreate/autoscaler')).default.init(server);

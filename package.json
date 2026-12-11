@@ -85,7 +85,8 @@
     "@cocreate/udp": "^1.0.1",
     "@cocreate/users": "^3.1.0",
     "@cocreate/worker": "^2.0.1",
-    "@cocreate/workflow": "^2.0.1"
+    "@cocreate/workflow": "^2.0.1",
+    "@cocreate/state": "github:CoCreateJS/state#2dff9e4d5ce4f0ca4dee1ef235426cb609c2cabb"
   },
   "devDependencies": {
     "@cocreate/cli": "^3.1.0",
