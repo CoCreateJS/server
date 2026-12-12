@@ -10,9 +10,9 @@ function run(command, args) {
     execFileSync(command, args, { cwd, stdio: "inherit" });
 }
 if (args.includes("--plugins")) {
-    run(process.execPath, ["scripts/build-plugins.js"]);
+    run(process.execPath, ["build/plugins.js"]);
 }
-run(process.execPath, ["node_modules/webpack/bin/webpack.js", "--config", "webpack.config.js"]);
-run(process.execPath, ["scripts/verify-application.js"]);
-run(process.execPath, ["scripts/verify-application-artifact.js"]);
-run("bash", ["scripts/package-application-archive.sh"]);
+run(process.execPath, ["node_modules/webpack/bin/webpack.js", "--config", "build/webpack.config.js"]);
+run(process.execPath, ["build/verify.js"]);
+run(process.execPath, ["build/verify-artifact.js"]);
+run("bash", ["build/package.sh"]);

@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import webpack from "webpack";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 class RuntimeAssetsPlugin {
     apply(compiler) {
         compiler.hooks.afterEmit.tap("RuntimeAssetsPlugin", () => {
@@ -28,6 +28,7 @@ class RuntimeAssetsPlugin {
 export default {
     mode: "production",
     target: "node26",
+    context: __dirname,
     entry: "./src/index.js",
     experiments: {
         outputModule: true
