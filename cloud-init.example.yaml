@@ -1,0 +1,33 @@
+#cloud-config
+# Replace example values before submitting as instance user data.
+# Use a cloud-init-enabled Ubuntu image.
+# Both archive URLs must have a matching .sha256 sidecar.
+write_files:
+  - path: /root/.cocreate/bootstrap.json
+    owner: root:root
+    permissions: '0600'
+    content: |
+      {
+        "startup": {
+          "standalone": true,
+          "lockdown": true
+        },
+        "organizationId": "REPLACE_ORGANIZATION_ID",
+        "host": "manager.example.com",
+        "token": "REPLACE_SHORT_LIVED_TOKEN"
+      }
+
+runcmd:
+  - |
+    set -eu
+    umask 077
+    apt-get update
+    apt-get install -y ca-certificates curl
+    chmod 700 /root/.cocreate
+    curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
+      'https://raw.githubusercontent.com/CoCreateJS/server/dev/startup.sh' \
+      -o /root/.cocreate/startup.sh
+    bash /root/.cocreate/startup.sh \
+      'https://distribution.example.com/node-v26.15.0-linux-x64.tar.gz' \
+      'https://distribution.example.com/cocreate-server-application.tar.gz' \
+      /root/.cocreate/bootstrap.json
