@@ -83,10 +83,20 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     }
     run('ufw', ['--force', 'enable']);
 
+    const quicProbe = 'if (!process.features.quic) process.exit(1); await import("node:quic");';
+    let quicFlag = '';
+    try {
+        execFileSync(process.execPath, ['--input-type=module', '-e', quicProbe], { stdio: 'ignore' });
+    } catch {
+        try {
+            execFileSync(process.execPath, ['--experimental-quic', '--input-type=module', '-e', quicProbe], { stdio: 'ignore' });
+            quicFlag = ' --experimental-quic';
+        } catch {}
+    }
     writeFileSync('/etc/systemd/system/cocreatews.service', [
         '[Unit]', 'Description=CoCreate Server', 'After=network-online.target', 'Wants=network-online.target',
         '[Service]', 'Type=simple', 'User=root', 'WorkingDirectory=/root',
-        'ExecStart=/opt/cocreate-node/current/bin/node --experimental-quic --max-old-space-size-percentage=75 /opt/cocreatews/index.js',
+        'ExecStart=/opt/cocreate-node/current/bin/node' + quicFlag + ' --max-old-space-size-percentage=75 /opt/cocreatews/index.js',
         'Restart=on-failure', 'RestartSec=5', 'KillSignal=SIGTERM', 'TimeoutStopSec=110',
         'StandardOutput=journal+console', 'StandardError=journal+console',
         '[Install]', 'WantedBy=multi-user.target', ''
