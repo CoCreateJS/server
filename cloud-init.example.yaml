@@ -10,7 +10,11 @@ write_files:
       {
         "startup": {
           "standalone": true,
-          "lockdown": true
+          "lockdown": true,
+          "firewall": {
+            "tcp": [53, 80, 443, 8443],
+            "udp": [53, 443]
+          }
         },
         "organizationId": "REPLACE_ORGANIZATION_ID",
         "host": "manager.example.com",
