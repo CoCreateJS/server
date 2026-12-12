@@ -1,35 +1,28 @@
 #cloud-config
 # Replace example values before submitting as instance user data.
-# Use a cloud-init-enabled Ubuntu image.
-# Both archive URLs must have a matching .sha256 sidecar.
-write_files:
-  - path: /root/.cocreate/bootstrap.json
-    owner: root:root
-    permissions: '0600'
-    content: |
-      {
-        "startup": {
-          "firewall": {
-            "tcp": [53, 80, 443, 8443],
-            "udp": [53, 443]
-          }
-        },
-        "organizationId": "REPLACE_ORGANIZATION_ID",
-        "host": "manager.example.com",
-        "token": "REPLACE_SHORT_LIVED_TOKEN"
-      }
-
 runcmd:
   - |
     set -eu
     umask 077
     apt-get update
     apt-get install -y ca-certificates curl
-    chmod 700 /root/.cocreate
-    curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' \
-      'https://raw.githubusercontent.com/CoCreateJS/server/dev/startup.sh' \
-      -o /root/.cocreate/startup.sh
-    bash /root/.cocreate/startup.sh \
-      'https://distribution.example.com/node-v26.15.0-linux-x64.tar.gz' \
-      'https://distribution.example.com/cocreate-server-application.tar.gz' \
-      /root/.cocreate/bootstrap.json
+    mkdir -p "$HOME/.cocreate"
+    chmod 700 "$HOME/.cocreate"
+    if [ ! -e "$HOME/.cocreate/config.js" ]; then
+      cat > "$HOME/.cocreate/config.js" <<'CONFIG'
+    export default {
+      "organizationId": "REPLACE_ORGANIZATION_ID",
+      "host": "manager.example.com",
+      "token": "REPLACE_SHORT_LIVED_TOKEN",
+      "startup": {
+        "firewall": {
+          "tcp": [53, 80, 443, 8443],
+          "udp": [53, 443]
+        }
+      }
+    };
+    CONFIG
+    fi
+    chmod 600 "$HOME/.cocreate/config.js"
+    curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' 'https://raw.githubusercontent.com/CoCreateJS/server/dev/startup.sh' -o "$HOME/.cocreate/startup.sh"
+    bash "$HOME/.cocreate/startup.sh" 'https://github.com/CoCreateJS/nodejs/releases/download/v26.15.0-quic/node-v26.15.0-linux-x64.tar.gz' 'https://distribution.example.com/cocreate-server-application.tar.gz'
