@@ -5,7 +5,7 @@ set -euo pipefail
 NODE_VERSION="v26.15.0"
 NODE_SOURCE_COMMIT="d818f1a89471e73fe9d139b743784b7a9d24224c"
 RELEASE_TAG="${NODE_VERSION}-quic"
-INSTALL_ROOT="${1:-/opt/cocreate-node}"
+INSTALL_ROOT="${1:-/opt/cocreate/node}"
 
 case "$(uname -m)" in
     x86_64|amd64) NODE_ARCH=x64 ;;
