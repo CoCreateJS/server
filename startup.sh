@@ -2,13 +2,12 @@
 set -euo pipefail
 umask 077
 
-# Usage: startup.sh NODE_URL APPLICATION_URL [BOOTSTRAP_PATH]
+# Usage: startup.sh NODE_URL APPLICATION_URL
 NODE_URL="${1:?Node archive URL required}"
 APPLICATION_URL="${2:?Application archive URL required}"
-BOOTSTRAP="${3:-/root/.cocreate/bootstrap.json}"
 [[ "$(id -u)" == 0 ]] || { echo "Host setup requires root" >&2; exit 1; }
 grep -q '^ID=ubuntu$' /etc/os-release || { echo "Ubuntu required" >&2; exit 1; }
-test -f "$BOOTSTRAP"
+test -f "$HOME/.cocreate/config.js"
 apt-get update
 apt-get install -y ca-certificates curl tar xz-utils
 STAGING="$(mktemp -d)"
@@ -81,4 +80,4 @@ test -f "$STAGING/application/startup.js"
 # Provisioning owns all host and service setup.
 install -d -m 755 /opt/cocreatews
 cp -a "$STAGING/application/." /opt/cocreatews/
-"$NODE" /opt/cocreatews/startup.js "$BOOTSTRAP"
+"$NODE" /opt/cocreatews/startup.js
