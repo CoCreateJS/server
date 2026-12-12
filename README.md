@@ -1548,4 +1548,4 @@ Installation entry points: `install/node.sh NODE_URL INSTALL_ROOT`, `install/ser
 
 ## Build distribution
 
-Run `yarn build` to bundle, verify and package CoCreate Server into `dist/cocreate-server.tar.gz` and its `.sha256` checksum. Run `yarn build --plugins` to rebuild and verify configured plugins before bundling the server. The default build does not rebuild plugins. Existing build command aliases remain temporarily for automation compatibility.
+Run `yarn build` to bundle, verify and package CoCreate Server into `dist/cocreate-server.tar.gz` and its `.sha256` checksum. Run `yarn build --plugins` to rebuild and verify configured plugins before bundling the server. The default build does not rebuild plugins. Run `yarn build:plugins` to rebuild and verify plugins independently. Internal verification scripts can be invoked directly by automation.

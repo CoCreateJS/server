@@ -11,7 +11,6 @@ function run(command, args) {
 }
 if (args.includes("--plugins")) {
     run(process.execPath, ["scripts/build-plugins.js"]);
-    run(process.execPath, ["scripts/verify-plugins.js"]);
 }
 run(process.execPath, ["node_modules/webpack/bin/webpack.js", "--config", "webpack.config.js"]);
 run(process.execPath, ["scripts/verify-application.js"]);

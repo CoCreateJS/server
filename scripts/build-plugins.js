@@ -110,3 +110,8 @@ if (builtPlugins.ai) {
     }, null, 2) + "\n");
     console.log(`Wrote plugin build manifest for ${Object.keys(builtPlugins).length} plugins.`);
 }
+
+// Verify the complete plugin distribution after a full rebuild.
+if (!requestedPlugins.size) {
+    execFileSync(process.execPath, [path.join(root, "scripts/verify-plugins.js")], { cwd: root, stdio: "inherit" });
+}

@@ -43,16 +43,11 @@
   "type": "module",
   "main": "./src/index.js",
   "scripts": {
-    "build:plugins": "node scripts/build-plugins.js",
-    "verify:plugins": "node scripts/verify-plugins.js",
-    "build": "node scripts/build.js",
-    "verify:application": "node scripts/verify-application.js",
-    "verify:application:artifact": "node scripts/verify-application-artifact.js",
-    "package:application": "node scripts/build.js",
-    "build:application": "node scripts/build.js",
     "start": "node --experimental-quic src/index.js",
-    "dev": "nodemon --exec 'node --experimental-quic' src/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node --experimental-quic --watch src/index.js",
+    "test": "node --test",
+    "build": "node scripts/build.js",
+    "build:plugins": "node scripts/build-plugins.js"
   },
   "dependencies": {
     "@cocreate/agent": "^2.0.2",
