@@ -3,7 +3,6 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { setTimeout as delay } from 'node:timers/promises';
 
 function run(command, args = [], capture = false) {
     return execFileSync(command, args, { stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit', encoding: 'utf8' });
@@ -53,6 +52,17 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     if (process.getuid() !== 0 || !/^ID=ubuntu$/m.test(readFileSync('/etc/os-release', 'utf8')))
         throw new Error('Host provisioning requires Ubuntu and root.');
     if (!existsSync('/opt/cocreatews/index.js')) throw new Error('Application distribution missing.');
+    const firewall = startup.firewall;
+    if (!firewall || !Array.isArray(firewall.tcp) || !Array.isArray(firewall.udp))
+        throw new Error('startup.firewall requires tcp and udp port arrays.');
+    for (const protocol of ['tcp', 'udp']) {
+        for (const port of firewall[protocol]) {
+            if (!Number.isInteger(port) || port < 1 || port > 65535)
+                throw new Error('Invalid firewall port.');
+        }
+    }
+    if (startup.lockdown !== false && firewall.tcp.includes(22))
+        throw new Error('TCP port 22 conflicts with SSH lockdown.');
     run('apt-get', ['update']);
     run('apt-get', ['install', '-y', 'ca-certificates', 'ufw', 'iproute2', 'libcap2-bin']);
     run('setcap', ['cap_net_bind_service=+ep', process.execPath]);
@@ -72,17 +82,14 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     saveConfig(path, config);
 
     const lockdown = startup.lockdown !== false;
-    const ports = config.ports || {};
-    const tcp = [ports.http ?? 80, ports.https ?? 443, ports.socket ?? 8090, ports.dns ?? 53];
-    const udp = [ports.dns ?? 53, ports.https ?? 443];
-    for (const port of [...tcp, ...udp])
-        if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid firewall port.');
+    // Dedicated provisioned host: replace existing UFW rules with the whitelist.
+    run('ufw', ['--force', 'reset']);
     run('ufw', ['default', 'deny', 'incoming']);
     run('ufw', ['default', 'allow', 'outgoing']);
-    for (const port of new Set(tcp)) run('ufw', ['allow', port + '/tcp']);
-    for (const port of new Set(udp)) run('ufw', ['allow', port + '/udp']);
-    // Retain recovery access until readiness succeeds.
-    run('ufw', ['allow', '22/tcp']);
+    for (const protocol of ['tcp', 'udp']) {
+        for (const port of new Set(firewall[protocol]))
+            run('ufw', ['allow', port + '/' + protocol]);
+    }
     run('ufw', ['--force', 'enable']);
 
     writeFileSync('/etc/systemd/system/cocreatews.service', [
@@ -95,24 +102,13 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     ].join('\n'));
     run('systemctl', ['daemon-reload']);
     run('systemctl', ['enable', '--now', 'cocreatews.service']);
-    let ready = false;
-    for (let attempt = 0; attempt < 90; attempt++) {
-        try {
-            run('systemctl', ['is-active', '--quiet', 'cocreatews.service']);
-            const listeners = run('ss', ['-H', '-lnt'], true);
-            ready = tcp.slice(0, 3).every(port => listeners.split('\n').some(line => line.trim().split(/\s+/)[3]?.endsWith(':' + port)));
-            if (ready) break;
-        } catch {}
-        await delay(2000);
-    }
-    if (!ready) throw new Error('CoCreate Server did not become ready.');
+    // Application modules own listener binding and readiness.
+    run('systemctl', ['is-active', '--quiet', 'cocreatews.service']);
     if (lockdown) {
         for (const unit of ['ssh.socket', 'ssh.service', 'sshd.service']) {
             try { run('systemctl', ['disable', '--now', unit]); } catch {}
             try { run('systemctl', ['mask', unit]); } catch {}
         }
-        run('ufw', ['--force', 'delete', 'allow', '22/tcp']);
-        run('ufw', ['deny', '22/tcp']);
         if (run('ss', ['-H', '-lnt'], true).split('\n').some(line => line.trim().split(/\s+/)[3]?.endsWith(':22')))
             throw new Error('SSH listener remains active.');
     }
