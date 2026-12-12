@@ -24,5 +24,7 @@ runcmd:
     CONFIG
     fi
     chmod 600 "$HOME/.cocreate/config.js"
-    curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' 'https://raw.githubusercontent.com/CoCreateJS/server/dev/startup.sh' -o "$HOME/.cocreate/startup.sh"
-    bash "$HOME/.cocreate/startup.sh" 'https://github.com/CoCreateJS/nodejs/releases/download/v26.15.0-quic/node-v26.15.0-linux-x64.tar.gz' 'https://distribution.example.com/cocreate-server-application.tar.gz'
+    INSTALLER="$(mktemp)"
+    trap 'rm -f "$INSTALLER"' EXIT
+    curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' 'https://raw.githubusercontent.com/CoCreateJS/server/dev/startup.sh' -o "$INSTALLER"
+    bash "$INSTALLER" 'https://github.com/CoCreateJS/nodejs/releases/download/v26.15.0-quic/node-v26.15.0-linux-x64.tar.gz' 'https://distribution.example.com/cocreate-server-application.tar.gz'
