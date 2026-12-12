@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json') {
     const bootstrap = JSON.parse(readFileSync(bootstrapPath, 'utf8'));
-    const { startup, node, application, ...config } = bootstrap;
+    const { startup, node: _node, application, ...config } = bootstrap;
     mkdirSync('/root/.cocreate', { recursive: true, mode: 0o700 });
     const path = '/root/.cocreate/config.js';
     writeFileSync(path + '.tmp', 'export default ' + JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });

@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const directory = path.join(root, "dist/node");
+const directory = path.join(root, "dist/application");
 const storageSourceRoot = `${path.resolve(root, "../storages")}${path.sep}`;
 const packageManifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const { default: config } = await import(pathToFileURL(path.join(root, "CoCreate.config.js")));
@@ -51,9 +51,6 @@ fs.writeFileSync(path.join(directory, "build-manifest.json"), JSON.stringify({
     builtAt: new Date().toISOString(),
     package: packageManifest.name,
     packageVersion: packageManifest.version,
-    node: process.version,
-    platform: process.platform,
-    arch: process.arch,
     commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
     repositories,
     files

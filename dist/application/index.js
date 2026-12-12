@@ -59,7 +59,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["exec"]: () => (__WEBPACK_EXTERNAL_MODULE_node_child_process_7aa195c7__.exec), ["execFile"]: () => (__WEBPACK_EXTERNAL_MODULE_node_child_process_7aa195c7__.execFile) });
+module.exports = x({ ["exec"]: () => (__WEBPACK_EXTERNAL_MODULE_node_child_process_7aa195c7__.exec) });
 
 /***/ },
 
@@ -136,7 +136,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["access"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.access), ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__["default"]), ["mkdir"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.mkdir), ["open"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.open), ["readFile"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.readFile), ["readdir"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.readdir), ["rename"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.rename), ["rm"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.rm), ["unlink"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.unlink), ["writeFile"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.writeFile) });
+module.exports = x({ ["access"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.access), ["default"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__["default"]), ["link"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.link), ["mkdir"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.mkdir), ["open"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.open), ["readFile"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.readFile), ["readdir"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.readdir), ["rename"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.rename), ["rm"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.rm), ["unlink"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.unlink), ["writeFile"]: () => (__WEBPACK_EXTERNAL_MODULE_node_fs_promises_4a3ebc43__.writeFile) });
 
 /***/ },
 
@@ -290,7 +290,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["URL"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.URL), ["domainToASCII"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.domainToASCII) });
+module.exports = x({ ["URL"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.URL), ["domainToASCII"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.domainToASCII), ["pathToFileURL"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.pathToFileURL) });
 
 /***/ },
 
@@ -2394,8 +2394,6 @@ async function request(data) {
 /* harmony export */   t0: () => (/* binding */ collectTerminatingServers),
 /* harmony export */   tg: () => (/* binding */ deleteServer)
 /* harmony export */ });
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3458);
-
 
 const failed = result => !result || result.success === false ||
     (Array.isArray(result.error) ? result.error.length : result.error);
@@ -2406,7 +2404,7 @@ async function deleteServer(server, serverId, {
     notifyManager = true
 } = {}) {
     const payload = {
-        execute: 'db.object.delete', array: 'servers', filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverQuery */ .a)(serverId), limit: 1 },
+        execute: 'db.object.delete', array: 'servers', filter: { query: { uuid: serverId }, limit: 1 },
         organizationId: server.organizationId, host: server.host
     };
     let result;
@@ -2434,10 +2432,10 @@ async function collectTerminatingServers(server) {
         throw new Error('Unable to read terminating server inventory.');
     }
     for (const record of response.object) {
-        try { await deleteServer(server, (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(record)); }
+        try { await deleteServer(server, record?.uuid); }
         catch (error) {
             console.error('[@cocreate/autoscaler] Server inventory cleanup failed:', {
-                serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .serverIdentity */ .u)(record), clusterId: server.clusterId, error: error.message
+                serverId: record?.uuid, clusterId: server.clusterId, error: error.message
             });
         }
     }
@@ -2745,11 +2743,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var node_cluster__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8698);
 /* harmony import */ var _cleanup_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3427);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(1235);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3458);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(8038);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(7315);
-/* harmony import */ var _geoScaling_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(5861);
-/* harmony import */ var _clientPlacement_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(3129);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8038);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(7315);
+/* harmony import */ var _geoScaling_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(5861);
+/* harmony import */ var _clientPlacement_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(3129);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -2792,7 +2789,7 @@ let cleanupTimer;
 let lastFloorCheckAt = 0;
 
 function isAutoscalingEnabled() {
-    return (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'autoscaling.enabled') === true;
+    return (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'autoscaling.enabled') === true;
 }
 
 /**
@@ -2814,7 +2811,7 @@ async function loadAutoscaleConfig() {
             array: 'servers',
             organizationId: server.organizationId,
             host: server.host,
-            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(server.id), limit: 1 }
+            filter: { query: { uuid: server.id }, limit: 1 }
         });
         server.clusterId = response?.object?.[0]?.clusterId || server.clusterId;
     }
@@ -2841,7 +2838,7 @@ async function loadAutoscaleConfig() {
 /** Resolve one cluster's policies and catalogs without changing another cluster's runtime. */
 async function resolveClusterConfig(targetCluster) {
     const resolved = {};
-    if (targetCluster) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(structuredClone(targetCluster), resolved);
+    if (targetCluster) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .dotNotationToObject */ .O)(structuredClone(targetCluster), resolved);
     const clusterCloudIds = targetCluster?.clouds ?? targetCluster?.providers;
     const sysConfig = await server.config.get('autoscaler');
     const configServer = targetCluster?._id
@@ -2856,8 +2853,8 @@ async function resolveClusterConfig(targetCluster) {
     if (clouds && Object.keys(clouds).length) resolved.clouds = clouds;
 
     // The cluster is the baseline; scoped server config overrides it.
-    if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(sysConfig, resolved);
-    if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(dbConfig, resolved);
+    if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .dotNotationToObject */ .O)(sysConfig, resolved);
+    if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .dotNotationToObject */ .O)(dbConfig, resolved);
 
     const readApis = async (type, selection) => {
         const ids = selection == null || selection === '' ? [] :
@@ -2921,7 +2918,7 @@ async function getClusterDetails(query = {}, currentSample) {
     const interval = Number(currentSample?.interval) ||
         Number(currentSample?.interval_seconds) * 1000 || 60000;
     const since = new Date(Date.now() - interval * 2).toISOString();
-    const ids = activeServers.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)));
+    const ids = activeServers.map(item => String(item?.uuid));
     const telemetryResponse = ids.length ? await server.db.execute({
         execute: 'db.object.read',
         array: 'servers_telemetry',
@@ -2988,9 +2985,9 @@ async function getClusterDetails(query = {}, currentSample) {
  * @environment server
  */
 function determineTargetTier(targetRegion, activeClusterServers, autoscaleConfig) {
-    const minimum = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.min') || {};
-    const maximum = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.max') || {};
-    const maxNodesPerTier = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.maxNodesPerTier'));
+    const minimum = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.min') || {};
+    const maximum = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.max') || {};
+    const maxNodesPerTier = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'vertical.maxNodesPerTier'));
     if (![minimum.vCPU, minimum.memoryGb, maximum.vCPU, maximum.memoryGb, maxNodesPerTier]
         .every(value => Number.isFinite(Number(value)) && Number(value) > 0)) {
         throw new Error('Vertical scaling requires configured min, max, and maxNodesPerTier values.');
@@ -3021,7 +3018,7 @@ function determineTargetTier(targetRegion, activeClusterServers, autoscaleConfig
         const deployment = serverNode.deployment || {};
         const provider = serverNode.provider || deployment.provider;
         const type = serverNode.type || deployment.type;
-        const providerInstances = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(
+        const providerInstances = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(
             autoscaleConfig,
             `clouds.${provider}.instances`
         ) || [];
@@ -3107,13 +3104,13 @@ async function determineScaleOutTarget(_input, activeServers) {
     if (!isAutoscalingEnabled()) throw new Error("Autoscaling is disabled.");
     if (!server.clusterId) throw new Error("Autoscaling requires a cluster ID.");
     const currentServers = activeServers ?? (await getClusterDetails()).servers;
-    const current = currentServers.find(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String(server.id)) ?? server;
+    const current = currentServers.find(item => String(item?.uuid) === String(server.id)) ?? server;
     const deployment = current.deployment ?? server.deployment ?? {};
     const apiId = deployment.cloud ?? current.cloud ?? deployment.api_id ?? current.api_id;
     const provider = allowedApis.find(api => apiId != null && [api._id, api.uuid].some(id => String(id) === String(apiId)))?.provider ??
         deployment.providerType ?? current.providerType ?? deployment.provider ?? current.provider;
     if (!provider) throw new Error('Scale-out requires the current cloud provider for redundancy.');
-    const catalogLocation = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_6__/* .loadCloudProviders */ .MT)(autoscaleConfig).find(item =>
+    const catalogLocation = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_5__/* .loadCloudProviders */ .MT)(autoscaleConfig).find(item =>
         item.provider === provider && item.region === deployment.region);
     const location = {
         latitude: catalogLocation?.lat,
@@ -3123,8 +3120,8 @@ async function determineScaleOutTarget(_input, activeServers) {
         city: catalogLocation?.city,
         ...deployment.location
     };
-    const policy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'geoScale') || {};
-    const demand = policy.enabled === false ? null : await (0,_clientPlacement_js__WEBPACK_IMPORTED_MODULE_7__/* .selectClientLocation */ .T)(server, location, policy);
+    const policy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'geoScale') || {};
+    const demand = policy.enabled === false ? null : await (0,_clientPlacement_js__WEBPACK_IMPORTED_MODULE_6__/* .selectClientLocation */ .T)(server, location, policy);
     return determineDeployment(demand?.coordinates ?? location, currentServers, {
         autoscaleConfig, allowedApis, excludedProvider: provider, demand
     });
@@ -3134,7 +3131,7 @@ async function determineScaleOutTarget(_input, activeServers) {
 async function determineDeployment(coordinates, activeServers = [], configuration = { autoscaleConfig, allowedApis }) {
     const { autoscaleConfig: placementConfig, allowedApis: clusterApis, excludedProvider, demand } = configuration;
     if (!clusterApis.length) throw new Error('Autoscaling requires enabled cloud APIs in cluster clouds.');
-    const regions = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_6__/* .loadCloudProviders */ .MT)(placementConfig);
+    const regions = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_5__/* .loadCloudProviders */ .MT)(placementConfig);
     const eligibleApis = excludedProvider ? clusterApis.filter(api =>
         ![api.provider, api.name].some(value => value?.toLowerCase() === excludedProvider.toLowerCase())
     ) : clusterApis;
@@ -3151,7 +3148,7 @@ async function determineDeployment(coordinates, activeServers = [], configuratio
         demand.level === 'region' ? item.province?.toUpperCase() === demand.name :
             demand.level === 'city' ? item.city?.toUpperCase() === demand.name : true);
     const candidates = inArea?.length ? inArea : inCountry?.length ? inCountry : cloudProviders;
-    const cloudRegion = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_6__/* .findNearestCloudRegion */ .Tp)(coordinates?.latitude, coordinates?.longitude, {
+    const cloudRegion = (0,_geoScaling_js__WEBPACK_IMPORTED_MODULE_5__/* .findNearestCloudRegion */ .Tp)(coordinates?.latitude, coordinates?.longitude, {
         cloudProviders: candidates
     });
     if (!cloudRegion) throw new Error('No configured region matches the enabled cluster providers.');
@@ -3165,7 +3162,7 @@ async function determineDeployment(coordinates, activeServers = [], configuratio
         .every(value => Number.isFinite(Number(value)) && Number(value) > 0))) {
         throw new Error(`The default instance for ${providerType} needs vCPU and memoryGb.`);
     }
-    const targetTier = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(placementConfig, 'vertical.enabled') === true
+    const targetTier = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(placementConfig, 'vertical.enabled') === true
         ? determineTargetTier(region, currentServers, placementConfig)
         : defaultInstance && {
             vCPU: Number(defaultInstance.vCPU),
@@ -3173,7 +3170,7 @@ async function determineDeployment(coordinates, activeServers = [], configuratio
             tierIndex: 0
         };
     if (!targetTier) throw new Error(`No default instance is configured for ${providerType}.`);
-    const type = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(placementConfig, 'vertical.enabled') === true
+    const type = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(placementConfig, 'vertical.enabled') === true
         ? selectInstanceType(providerInstances, targetTier)
         : defaultInstance.name;
 
@@ -3261,8 +3258,8 @@ async function determineScaleInTarget(options) {
         return { canScaleIn: false, reason: 'Autoscaling requires a cluster ID.', candidateServer: null };
     }
 
-    const minSize = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
-    const configuredStrategy = options?.strategy || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.decommissionStrategy');
+    const minSize = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
+    const configuredStrategy = options?.strategy || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.decommissionStrategy');
     if (!Number.isFinite(minSize) || minSize < 0 || !['local', 'oldest'].includes(configuredStrategy)) {
         return { canScaleIn: false, reason: 'Scale-in policy is incomplete.', candidateServer: null };
     }
@@ -3289,7 +3286,7 @@ async function determineScaleInTarget(options) {
     let candidateServer;
 
     if (strategy === "local") {
-        candidateServer = activeServers.find(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String(server.id));
+        candidateServer = activeServers.find(item => String(item?.uuid) === String(server.id));
     } else {
         const createdTime = (serverRecord) => {
             const timestamp = new Date(
@@ -3297,7 +3294,7 @@ async function determineScaleInTarget(options) {
             ).getTime();
             if (Number.isFinite(timestamp)) return timestamp;
 
-            const id = String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(serverRecord) || "").replaceAll('-', '');
+            const id = String(serverRecord?.uuid || "").replaceAll('-', '');
             if (/^[a-f\d]{24}$/i.test(id)) return parseInt(id.slice(0, 8), 16) * 1000;
             if (/^[a-f\d]{12}7[a-f\d]{19}$/i.test(id)) return parseInt(id.slice(0, 12), 16);
             return Number.MAX_SAFE_INTEGER;
@@ -3305,7 +3302,7 @@ async function determineScaleInTarget(options) {
 
         candidateServer = [...activeServers].sort((a, b) =>
             createdTime(a) - createdTime(b) ||
-            String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(a) || "").localeCompare(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(b) || ""))
+            String(a?.uuid || "").localeCompare(String(b?.uuid || ""))
         )[0];
     }
 
@@ -3333,14 +3330,14 @@ async function determineScaleInTarget(options) {
 }
 
 function checkScaleInCapacity(snapshot, candidateId, observedAfter) {
-    const minimum = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
-    const maxCpu = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut.cpuThreshold'));
-    const maxMemory = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut.memoryThreshold'));
-    const remaining = snapshot.servers.filter(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) !== String(candidateId));
+    const minimum = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
+    const maxCpu = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut.cpuThreshold'));
+    const maxMemory = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut.memoryThreshold'));
+    const remaining = snapshot.servers.filter(item => String(item?.uuid) !== String(candidateId));
     if (!Number.isInteger(minimum) || minimum < 0 || remaining.length < minimum) {
         return { ok: false, reason: 'Removing this node would breach the cluster minimum.' };
     }
-    if (snapshot.pendingCount || snapshot.removingServers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) !== String(candidateId))) {
+    if (snapshot.pendingCount || snapshot.removingServers.some(item => String(item?.uuid) !== String(candidateId))) {
         return { ok: false, reason: 'Another cluster capacity change is in progress.' };
     }
     if (minimum === 0 && remaining.length === 0) return { ok: true };
@@ -3353,9 +3350,9 @@ function checkScaleInCapacity(snapshot, candidateId, observedAfter) {
     let cpuCapacity = 0;
     let memoryCapacity = 0;
     for (const item of snapshot.servers) {
-        const isCandidate = String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String(candidateId);
+        const isCandidate = String(item?.uuid) === String(candidateId);
         if (observedAfter && isCandidate) continue;
-        const metrics = snapshot.serverMetrics.get(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)));
+        const metrics = snapshot.serverMetrics.get(String(item?.uuid));
         const vCPU = Number(item.deployment?.vCPU || item.vCPU);
         const memoryGb = Number(item.deployment?.memoryGb || item.memoryGb);
         if (!metrics || ![vCPU, memoryGb].every(value => Number.isFinite(value) && value > 0) ||
@@ -3393,7 +3390,7 @@ async function setPrimaryStatus(serverId, status) {
     const payload = {
         execute: 'db.object.update',
         array: 'servers',
-        filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(serverId), limit: 1 },
+        filter: { query: { uuid: serverId }, limit: 1 },
         object: {
             'primary.status': status
         },
@@ -3437,7 +3434,7 @@ async function scaleIn(targetServer, options) {
     let candidateServer = targetServer;
 
     if (candidateServer) {
-        const minSize = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
+        const minSize = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize'));
         if (!Number.isFinite(minSize) || minSize < 0) {
             throw new Error('Scale-in requires a configured minimum cluster size.');
         }
@@ -3469,18 +3466,18 @@ async function scaleIn(targetServer, options) {
 
     if (!clusterConfig?.uuid) throw new Error('Scale-in requires the saved cluster configuration.');
     if (!deploymentId || !region) throw new Error('The scale-in candidate needs an deployment ID and region.');
-    const drainWaitSeconds = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.drainWaitSeconds'));
+    const drainWaitSeconds = Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.drainWaitSeconds'));
     if (!Number.isInteger(drainWaitSeconds) || drainWaitSeconds < 1) {
         throw new Error('Scale-in requires a configured drain observation interval.');
     }
 
     const before = await getClusterDetails();
-    if (!before.servers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer)))) return null;
+    if (!before.servers.some(item => String(item?.uuid) === String(candidateServer?.uuid))) return null;
     if (before.removingServers.length) {
         return null;
     }
     if (before.servers.length === 1 && !organizationIdle) return null;
-    const projected = checkScaleInCapacity(before, (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer));
+    const projected = checkScaleInCapacity(before, candidateServer?.uuid);
     if (!projected.ok) {
         console.log(`[@cocreate/autoscaler] [SCALE-IN] ${projected.reason}`);
         return null;
@@ -3493,41 +3490,41 @@ async function scaleIn(targetServer, options) {
         deployment: {
             cloud: apiId, region, type: candidateServer.deployment?.type,
             dns: candidateServer.deployment?.dns || [],
-            serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), id: deploymentId
+            serverId: candidateServer?.uuid, id: deploymentId
         }
     };
 
     const startedAt = new Date().toISOString();
     let draining = false;
     try {
-        await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'draining');
+        await setPrimaryStatus(candidateServer?.uuid, 'draining');
         // A partial delivery can still reach the target when dispatch throws.
         // Restore service if draining or the capacity observation fails before termination.
         draining = true;
-        await sendDrain((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), true);
+        await sendDrain(candidateServer?.uuid, true);
 
         let observed;
         for (let attempt = 0; attempt < 2; attempt++) {
             await new Promise(resolve => setTimeout(resolve, drainWaitSeconds * 1000));
             const after = await getClusterDetails();
-            observed = checkScaleInCapacity(after, (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), startedAt);
+            observed = checkScaleInCapacity(after, candidateServer?.uuid, startedAt);
             if (observed.ok || observed.reason !== 'Waiting for fresh telemetry from remaining nodes.') break;
         }
         if (!observed?.ok) throw new Error(observed?.reason || 'Scale-in capacity check failed.');
     } catch (error) {
         console.error('[@cocreate/autoscaler] Scale-in failed; platform notification pending:', {
-            serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), clusterId: server.clusterId,
+            serverId: candidateServer?.uuid, clusterId: server.clusterId,
             error_code: error?.cause?.code || error?.code || error?.name
         });
         if (draining) {
             try {
-                await sendDrain((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), false);
+                await sendDrain(candidateServer?.uuid, false);
             } catch (restoreError) {
                 console.error('[@cocreate/autoscaler] Could not restore the drained server:', restoreError);
             }
         }
         try {
-            await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'running');
+            await setPrimaryStatus(candidateServer?.uuid, 'running');
         } catch (stateError) {
             console.error('[@cocreate/autoscaler] Could not restore primary status:', stateError);
         }
@@ -3535,7 +3532,7 @@ async function scaleIn(targetServer, options) {
     }
 
     // Commit retirement before provider dispatch so normal State saves preserve it.
-    await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'terminating');
+    await setPrimaryStatus(candidateServer?.uuid, 'terminating');
     console.log(`[@cocreate/autoscaler] [SCALE-IN] Sending termination request for node [${deploymentId}] through workflow.deleteOrganizationServer.`);
     let response;
     let terminationError;
@@ -3551,7 +3548,7 @@ async function scaleIn(targetServer, options) {
                     'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT'].includes(code) || ['TimeoutError', 'AbortError'].includes(error?.name);
                 if (!networkError || attempt === 1) throw error;
                 console.error('[@cocreate/autoscaler] Termination network error; retrying:', {
-                    serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), error_code: code || error.name
+                    serverId: candidateServer?.uuid, error_code: code || error.name
                 });
                 await new Promise(resolve => setTimeout(resolve, 1000));
             }
@@ -3564,14 +3561,14 @@ async function scaleIn(targetServer, options) {
         terminationError = error;
         // TODO: Notify the platform about failed termination, including exhausted network retries.
         console.error('[@cocreate/autoscaler] Termination failed; platform notification pending:', {
-            serverId: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), clusterId: server.clusterId,
+            serverId: candidateServer?.uuid, clusterId: server.clusterId,
             error_code: error?.cause?.code || error?.code || error?.name
         });
     }
 
-    if (terminationError) await setPrimaryStatus((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), 'failed');
+    if (terminationError) await setPrimaryStatus(candidateServer?.uuid, 'failed');
     await server.state.execute({
-        execute: 'state.shutdown', server: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(candidateServer), primary: true,
+        execute: 'state.shutdown', server: candidateServer?.uuid, primary: true,
         organizationId: server.organizationId
     });
     if (terminationError) throw terminationError;
@@ -3595,11 +3592,11 @@ function isScaleInCoordinator(snapshot, policy) {
     // with low local load coordinates this decision; the configured strategy still
     // decides which node is removed.
     const eligible = snapshot.servers.filter(item => {
-        const metrics = snapshot.serverMetrics.get(String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)));
+        const metrics = snapshot.serverMetrics.get(String(item?.uuid));
         return metrics && thresholdBelow(metrics.cpu, policy.cpuThreshold) &&
             thresholdBelow(metrics.memory, policy.memoryThreshold);
     });
-    return eligible.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item))).sort()[0] === String(server.id);
+    return eligible.map(item => String(item?.uuid)).sort()[0] === String(server.id);
 }
 
 /** Evaluate local flushes first. Only a sustained local signal reads peer telemetry.  * @private
@@ -3607,7 +3604,7 @@ function isScaleInCoordinator(snapshot, policy) {
  */
 async function onOrganizationDisconnected(message) {
     if (message.organizationId !== server.organizationId || !isAutoscalingEnabled() ||
-        Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize')) !== 0) return;
+        Number((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn.minClusterSize')) !== 0) return;
     organizationIdle = true;
     if (evaluating) return;
     evaluating = true;
@@ -3629,8 +3626,8 @@ async function onTelemetry(message) {
     const previous = workerStreaks.get(workerId) || { out: 0, in: 0 };
     if (previous.timestamp === sample.timestamp) return;
 
-    const outPolicy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut') || {};
-    const inPolicy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn') || {};
+    const outPolicy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleOut') || {};
+    const inPolicy = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getValueFromObject */ .r)(autoscaleConfig, 'scaleIn') || {};
     const cpu = Number(sample.cpu?.avg);
     const memory = Number(memoryAverage(sample));
     if (!Number.isFinite(cpu) || !Number.isFinite(memory)) return;
@@ -3670,11 +3667,11 @@ async function onTelemetry(message) {
         const clusterData = await getClusterDetails({}, sample);
         const activeCount = clusterData.totalCount;
         const clusterSize = activeCount + clusterData.pendingCount;
-        const firstId = clusterData.servers.map(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item))).sort()[0];
+        const firstId = clusterData.servers.map(item => String(item?.uuid)).sort()[0];
         floorLeader = firstId === String(server.id);
         lastFloorCheckAt = Date.now();
         if (clusterData.removingServers.length) return;
-        if (!clusterData.servers.some(item => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(item)) === String(server.id))) return;
+        if (!clusterData.servers.some(item => String(item?.uuid) === String(server.id))) return;
         const maximum = Number(outPolicy.maxClusterSize);
         const canAdd = !Number.isInteger(maximum) || maximum === 0 || clusterSize < maximum;
 
@@ -3743,8 +3740,8 @@ async function onOrganizationPeers({ organizationId, peers } = {}) {
             (Array.isArray(organizationResponse.error) ? organizationResponse.error.length : organizationResponse.error) ||
             !Array.isArray(organizationResponse.object)) throw new Error('Unable to read the organization location.');
         const result = await scaleOut(cluster, [], organizationResponse.object[0]?.location);
-        if (!(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(result.data?.server) || !result.data.id) throw new Error('Provisioning returned no server or deployment ID.');
-        watchStartup((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(result.data.server));
+        if (!result.data?.server?.uuid || !result.data.id) throw new Error('Provisioning returned no server or deployment ID.');
+        watchStartup(result.data.server?.uuid);
     } catch (error) {
         console.error('[@cocreate/autoscaler] Organization cluster startup failed:', {
             organizationId, error_code: error?.cause?.code || error?.code || error?.name
@@ -3760,10 +3757,10 @@ function watchStartup(serverId) {
             const response = await server.db.execute({
                 execute: 'db.object.read', array: 'servers',
                 organizationId: server.organizationId, host: server.host,
-                filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(serverId), limit: 1 }
+                filter: { query: { uuid: serverId }, limit: 1 }
             });
             if (!response || response.error?.length || response.success === false || !Array.isArray(response.object)) throw new Error('Unable to read startup state.');
-            const record = response.object.find(record => String((0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverIdentity */ .u)(record)) === serverId);
+            const record = response.object.find(record => String(record?.uuid) === serverId);
             const reported = record && (
                 (typeof record.primary?.status === 'string' && record.primary.status !== 'provisioning') ||
                 Object.entries(record).some(([key, value]) => /^worker\d+$/.test(key) && typeof value?.status === 'string')
@@ -3829,2931 +3826,6 @@ async function init(serverInstance) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "default", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 6209
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export init */
-/********************************************************************************
- * Copyright (C) 2026 CoCreate and Contributors.
- *
- * Licensed under GNU AGPLv3.
- ********************************************************************************/
-
-/**
- * Loads this node organization's upload key after CRUD is initialized and saves
- * it through Config for subsequent CLI processes. Workers inherit the primary's
- * environment; credentials are never returned or logged by this handler.
- * @param {Object} server - Initialized server context.
- * @returns {Promise<void>}
- * @public
- * @environment server
- */
-async function init(server) {
-    if (!server.isPrimary) return;
-
-    let response;
-    try {
-        response = await server.db.execute({
-            execute: 'db.object.read',
-            organizationId: server.organizationId,
-            host: server.host,
-            array: 'keys',
-            filter: {
-                query: { type: 'apiKey', admin: { $in: [true, 'true', 1, '1'] } },
-                key: { apiKey: 1 },
-                sort: [{ key: 'uuid', direction: 'asc' }],
-                limit: 1
-            }
-        });
-    } catch {
-        throw new Error('Unable to read the node organization API key.');
-    }
-
-    const errors = Array.isArray(response?.error) ? response.error.length : response?.error;
-    if (!response || errors || response.success === false) {
-        throw new Error('Unable to read the node organization API key.');
-    }
-
-    const apiKey = response.object?.[0]?.apiKey;
-    if (apiKey === undefined) return;
-    if (typeof apiKey !== 'string' || !apiKey.trim()) {
-        throw new Error('The node organization API key is invalid.');
-    }
-
-    await server.config.prompt({ apiKey: { value: apiKey } });
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 463
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export getDeployment */
-/* harmony import */ var node_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9316);
-/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(965);
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9627);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(6674);
-/********************************************************************************
- * Copyright (C) 2023 CoCreate and Contributors.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published
- * by the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- ********************************************************************************/
-
-
-
-
-
-
-const METADATA_IP = '169.254.169.254';
-const PROBE_TIMEOUT_MS = 500; // Fast timeout for parallel background probes
-
-/* STREAMING_CHUNK: Structuring the native network request wrapper... */
-/**
- * Native, lightweight HTTP request wrapper supporting standard GET/PUT/POST operations.
- */
-function request(options, data = null, useHttps = false) {
-    const client = useHttps ? node_https__WEBPACK_IMPORTED_MODULE_1__["default"] : node_http__WEBPACK_IMPORTED_MODULE_0__["default"];
-    return new Promise((resolve, reject) => {
-        const req = client.request(options, (res) => {
-            if (res.statusCode < 200 || res.statusCode >= 300) {
-                reject(new Error(`Status Code: ${res.statusCode}`));
-                return;
-            }
-            let body = '';
-            res.setEncoding('utf8');
-            res.on('data', (chunk) => { body += chunk; });
-            res.on('end', () => { resolve(body); });
-        });
-
-        req.on('error', (err) => { reject(err); });
-        req.setTimeout(PROBE_TIMEOUT_MS, () => {
-            req.destroy();
-            reject(new Error('Request Timeout'));
-        });
-
-        if (data) {
-            req.write(data);
-        }
-        req.end();
-    });
-}
-
-/* STREAMING_CHUNK: Configuring AWS metadata IMDSv2 probe... */
-/**
- * AWS IMDSv2 Probe: Acquires session token and retrieves instance metadata.
- */
-async function probeAWS() {
-    const token = await request({
-        host: METADATA_IP,
-        path: '/latest/api/token',
-        method: 'PUT',
-        headers: { 'X-aws-ec2-metadata-token-ttl-seconds': '60' }
-    });
-
-    const docStr = await request({
-        host: METADATA_IP,
-        path: '/latest/dynamic/instance-identity/document',
-        method: 'GET',
-        headers: { 'X-aws-ec2-metadata-token': token }
-    });
-
-    const doc = JSON.parse(docStr);
-    return {
-        provider: 'aws',
-        region: doc.region,
-        zone: doc.availabilityZone,
-        id: doc.instanceId,
-        type: doc.instanceType
-    };
-}
-
-/* STREAMING_CHUNK: Configuring Google Cloud (GCP) metadata probe... */
-/**
- * GCP Metadata Probe: Requests instance data with the mandatory Flavor header.
- */
-async function probeGCP() {
-    const docStr = await request({
-        host: 'metadata.google.internal',
-        path: '/computeMetadata/v1/instance/?recursive=true',
-        method: 'GET',
-        headers: { 'Metadata-Flavor': 'Google' }
-    });
-
-    const doc = JSON.parse(docStr);
-    const zone = doc.zone ? doc.zone.split('/').pop() : 'unknown';
-    const region = zone.slice(0, zone.lastIndexOf('-'));
-    const type = doc.machineType ? doc.machineType.split('/').pop() : 'unknown';
-
-    return {
-        provider: 'gcp',
-        region,
-        zone,
-        id: doc.id ? String(doc.id) : 'unknown',
-        type
-    };
-}
-
-/* STREAMING_CHUNK: Configuring Azure metadata probe... */
-/**
- * Microsoft Azure Probe: Requests metadata using the validation header.
- */
-async function probeAzure() {
-    const docStr = await request({
-        host: METADATA_IP,
-        path: '/metadata/instance?api-version=2021-02-01',
-        method: 'GET',
-        headers: { 'Metadata': 'true' }
-    });
-
-    const doc = JSON.parse(docStr);
-    const compute = doc.compute || {};
-
-    return {
-        provider: 'azure',
-        region: compute.location || 'unknown',
-        zone: compute.zone || 'unknown',
-        id: compute.vmId || 'unknown',
-        type: compute.vmSize || 'unknown'
-    };
-}
-
-/* STREAMING_CHUNK: Configuring DigitalOcean metadata probe... */
-/**
- * DigitalOcean Probe: Requests droplet metadata configuration.
- */
-async function probeDigitalOcean() {
-    const docStr = await request({
-        host: METADATA_IP,
-        path: '/metadata/v1.json',
-        method: 'GET'
-    });
-
-    const doc = JSON.parse(docStr);
-    return {
-        provider: 'digitalocean',
-        region: doc.region || 'unknown',
-        zone: doc.region ? `${doc.region}-a` : 'unknown',
-        id: doc.droplet_id ? String(doc.droplet_id) : 'unknown',
-        type: doc.size || 'unknown'
-    };
-}
-
-/* STREAMING_CHUNK: Configuring Oracle Cloud (OCI) metadata probe... */
-/**
- * Oracle Cloud (OCI) Probe: Validates via the Bearer Token header required by IMDSv2.
- */
-async function probeOCI() {
-    const docStr = await request({
-        host: METADATA_IP,
-        path: '/opc/v2/instance/',
-        method: 'GET',
-        headers: { 'Authorization': 'Bearer Oracle' }
-    });
-
-    const doc = JSON.parse(docStr);
-    return {
-        provider: 'oracle',
-        region: doc.region || 'unknown',
-        zone: doc.faultDomain || 'unknown',
-        id: doc.id || 'unknown',
-        type: doc.shape || 'unknown'
-    };
-}
-
-/* STREAMING_CHUNK: Configuring Hetzner Cloud metadata probe... */
-/**
- * Hetzner Cloud Probe: Requests basic instance parameters on Hetzner routes.
- */
-async function probeHetzner() {
-    const docStr = await request({
-        host: METADATA_IP,
-        path: '/hetzner/v1/metadata',
-        method: 'GET'
-    });
-
-    const lines = docStr.split('\n');
-    const meta = {};
-    for (const line of lines) {
-        const splitIdx = line.indexOf(':');
-        if (splitIdx !== -1) {
-            const key = line.slice(0, splitIdx).trim();
-            const val = line.slice(splitIdx + 1).trim();
-            meta[key] = val;
-        }
-    }
-
-    const zone = meta['availability-zone'] || 'unknown';
-    const region = meta['region'] || (zone ? zone.slice(0, zone.lastIndexOf('-')) : 'unknown');
-
-    return {
-        provider: 'hetzner',
-        region,
-        zone,
-        id: meta['instance-id'] || 'unknown',
-        type: 'cloud-vm'
-    };
-}
-
-/* STREAMING_CHUNK: Configuring Vultr and Equinix metadata probes... */
-/**
- * Vultr Probe: Pulls metadata configurations from standard OpenStack mapping paths.
- */
-async function probeVultr() {
-    const idStr = await request({
-        host: METADATA_IP,
-        path: '/v1/instance-v2-id',
-        method: 'GET'
-    });
-
-    const hostStr = await request({
-        host: METADATA_IP,
-        path: '/v1/hostname',
-        method: 'GET'
-    });
-
-    return {
-        provider: 'vultr',
-        region: 'vultr-global',
-        zone: 'vultr-zone',
-        id: idStr ? idStr.trim() : 'unknown',
-        type: hostStr ? hostStr.trim() : 'vultr-instance'
-    };
-}
-
-/**
- * Equinix Metal Probe: Requests local bare metal profile metadata via direct secure gateway.
- */
-async function probeEquinix() {
-    const docStr = await request({
-        host: 'metadata.platformequinix.com',
-        path: '/metadata',
-        method: 'GET'
-    }, null, true);
-
-    const doc = JSON.parse(docStr);
-    return {
-        provider: 'equinix-metal',
-        region: doc.metro || doc.facility || 'unknown',
-        zone: doc.facility || 'unknown',
-        id: doc.id || 'unknown',
-        type: doc.plan || 'baremetal-metal'
-    };
-}
-
-/* STREAMING_CHUNK: Resolving local physical hardware profiles... */
-/**
- * Safely inspects Linux OS profiles to identify local Bare-Metal / Physical system models.
- */
-function resolveBareMetalIdentity() {
-    try {
-        if (node_fs__WEBPACK_IMPORTED_MODULE_2__["default"].existsSync('/sys/class/dmi/id/product_name')) {
-            const productName = node_fs__WEBPACK_IMPORTED_MODULE_2__["default"].readFileSync('/sys/class/dmi/id/product_name', 'utf8').trim();
-            const vendorName = node_fs__WEBPACK_IMPORTED_MODULE_2__["default"].existsSync('/sys/class/dmi/id/sys_vendor')
-                ? node_fs__WEBPACK_IMPORTED_MODULE_2__["default"].readFileSync('/sys/class/dmi/id/sys_vendor', 'utf8').trim()
-                : 'BareMetal';
-
-            let isVirtual = false;
-            const virtualClues = ['qemu', 'kvm', 'virtualbox', 'vmware', 'xen'];
-            for (const clue of virtualClues) {
-                if (productName.toLowerCase().includes(clue) || vendorName.toLowerCase().includes(clue)) {
-                    isVirtual = true;
-                }
-            }
-
-            if (!isVirtual) {
-                return {
-                    provider: 'baremetal',
-                    region: 'on-premise',
-                    zone: 'on-premise-datacenter',
-                    id: productName.replace(/\s+/g, '-').toLowerCase(),
-                    type: `${vendorName}-${productName}`.replace(/\s+/g, '-').toLowerCase()
-                };
-            }
-        }
-    } catch (err) {
-        // Non-blocking fallback
-    }
-    return null;
-}
-
-/* STREAMING_CHUNK: Running the infallible deployment resolver... */
-/**
- * Dynamically resolves the host's physical deployment environment.
- * Runs exactly once during the server boot sequence. Guaranteed to never throw.
- * 
- * @param {string} fallbackId - The pre-configured fallback instance ID
- * @returns {Promise<Object>} Resolved server.deployment payload
- */
-async function probeDeployment(fallbackId) {
-    const localFallback = {
-        provider: 'local',
-        region: 'local',
-        zone: 'local',
-        id: fallbackId,
-        type: 'local'
-    };
-
-    try {
-        // Phase 1: Concurrently race cloud metadata IMDS probes
-        try {
-            const cloudMetadata = await Promise.any([
-                probeAWS(),
-                probeGCP(),
-                probeAzure(),
-                probeDigitalOcean(),
-                probeOCI(),
-                probeHetzner(),
-                probeVultr(),
-                probeEquinix()
-            ]);
-            if (cloudMetadata) {
-                return cloudMetadata;
-            }
-        } catch (err) {
-            // Proceed to local sweeps
-        }
-
-        // Phase 2: Detect local On-Prem Bare Metal Hardware
-        try {
-            const bareMetalInfo = resolveBareMetalIdentity();
-            if (bareMetalInfo) {
-                return bareMetalInfo;
-            }
-        } catch (err) {
-            // Proceed to env checks
-        }
-
-        // Phase 3: Check Environment Variable Overrides
-        if (process.env.PROVIDER) {
-            return {
-                provider: process.env.PROVIDER,
-                region: process.env.REGION || 'unknown',
-                zone: process.env.ZONE || 'unknown',
-                id: process.env.VM_ID || fallbackId,
-                type: process.env.SERVER_TYPE || process.env.VM_TYPE || 'unknown'
-            };
-        }
-
-    } catch (globalErr) {
-        // Suppress any unexpected error contexts and fall back cleanly
-    }
-
-    // Phase 4: Developer Machine Fallback
-    return localFallback;
-}
-
-/** Enrich a saved deployment without dropping configured cloud, DNS or capacity. */
-async function getDeployment(fallbackId, existing = {}) {
-    const reported = await probeDeployment(fallbackId);
-    const deployment = { ...existing };
-    // An unavailable cloud metadata service must not turn a saved cloud deployment
-    // into a local/bare-metal fallback or replace its provider resource ID.
-    if (['local', 'baremetal'].includes(reported.provider) &&
-        existing.provider && existing.provider !== reported.provider) return deployment;
-    for (const [key, value] of Object.entries(reported)) {
-        if (value !== undefined && value !== null && value !== '' && value !== 'unknown') {
-            deployment[key] = value;
-        }
-    }
-    return deployment;
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (getDeployment);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 6016
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export CoCreateServer */
-/* harmony import */ var _cocreate_events_core__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5670);
-/* harmony import */ var node_dgram__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7203);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6674);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(906);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(6628);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(3458);
-/* harmony import */ var _getDeployment_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(463);
-/* harmony import */ var _manager_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(1995);
-/* harmony import */ var _cocreate_fetch__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(2487);
-/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(3521);
-/* harmony import */ var _apikey_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(6209);
-/* harmony import */ var _oauth_js__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(6763);
-/* harmony import */ var _repository_index_js__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(709);
-/* harmony import */ var _workers_js__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(1683);
-/********************************************************************************
- * Copyright (C) 2023 CoCreate and Contributors.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published
- * by the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- *
- ********************************************************************************/
-
-
-
-
-
-
-
-
-
-
-
-
-function nativeServers(registry) {
-    return Object.entries(registry || {})
-        .filter(([key, value]) => /^\d+$/.test(key) && value && typeof value.listen === 'function')
-        .map(([key, listener]) => [Number(key), listener]);
-}
-
-function closeListener(listener, onClosing, signal) {
-    return new Promise((resolve, reject) => {
-        let settled = false;
-        const finish = error => {
-            if (settled) return;
-            settled = true;
-            error ? reject(error) : resolve();
-        };
-        let result;
-        try {
-            result = listener.close(finish, { signal });
-        } catch (error) {
-            finish(error);
-            return;
-        }
-        onClosing?.();
-        if (result && typeof result.then === 'function') result.then(() => finish(), finish);
-        else if (listener.close.length === 0) finish();
-    });
-}
-;
-
-
-const optionalBoolean = value => value === undefined
-    ? undefined
-    : value === true || value === 'true';
-
-function getRouteAddress(type, host) {
-    return new Promise(resolve => {
-        const socket = node_dgram__WEBPACK_IMPORTED_MODULE_1__["default"].createSocket(type);
-        const finish = address => {
-            socket.off('error', onError);
-            try { socket.close(); } catch {}
-            resolve(address);
-        };
-        const onError = () => finish(null);
-        socket.once('error', onError);
-        try {
-            socket.connect(53, host, () => {
-                const { address } = socket.address();
-                finish(address === '::' || address === '0.0.0.0' ? null : address);
-            });
-        }
-        catch { finish(null); }
-    });
-}
-
-function getUnambiguousLocalIP() {
-    const addresses = Object.values(node_os__WEBPACK_IMPORTED_MODULE_2__["default"].networkInterfaces()).flat()
-        .filter(info => !info.internal &&
-            (info.family === 'IPv4' || info.family === 4 ||
-                (info.family === 'IPv6' || info.family === 6) &&
-                !info.address.toLowerCase().startsWith('fe80:')))
-        .map(info => info.address);
-    return new Set(addresses).size === 1 ? addresses[0] : null;
-}
-
-
-
-/**
- * CoCreateServer orchestrates socket handling, API endpoint dispatching,
- * SSL certificates with SNI support, and mesh cluster synchronization.
- * @public
- * @environment server
- */
-class CoCreateServer {
-    constructor() {
-        this.id = process.env.serverId || null;
-        this.clusterId = process.env.clusterId || null;
-        this.bindIp = process.env.SERVER_BIND_IP || null;
-        this.isInitialized = false;
-        if (process.env.SERVER_IS_DNS !== undefined)
-            this.isDNS = optionalBoolean(process.env.SERVER_IS_DNS);
-        if (process.env.SERVER_IS_PROXY !== undefined)
-            this.isProxy = optionalBoolean(process.env.SERVER_IS_PROXY);
-        this.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A;
-
-        // The local worker collection also owns its process lifecycle.
-        this.workers = new _workers_js__WEBPACK_IMPORTED_MODULE_13__/* ["default"] */ .A(this);
-
-        // Directly bind cluster instance properties to parent server instance
-        this.isPrimary = this.workers.isPrimary;
-        this.isWorker = this.workers.isWorker;
-
-    }
-
-    async resolveBindIP() {
-        if (this.bindIp) return this.bindIp;
-        this.bindIp = await getRouteAddress('udp4', '1.1.1.1') ||
-            await getRouteAddress('udp6', '2606:4700:4700::1111') ||
-            getUnambiguousLocalIP();
-        return this.bindIp;
-    }
-
-    /** Public event API delegates to the runtime shared event system. * @private
- * @environment server
- */
-    on(event, listener) { ;(0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_0__.on)(event, listener); return this; }
-    once(event, listener) { ;(0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_0__/* .once */ .Oo)(event, listener); return this; }
-    off(event, listener) { ;(0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_0__/* .off */ .AU)(event, listener); return this; }
-    emit(event, payload) { return (0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_0__/* .emit */ .Ic)(event, payload); }
-    async emitAsync(event, payload) {
-        const dispatchPayload = { ...payload, await: true };
-        const result = await (0,_cocreate_events_core__WEBPACK_IMPORTED_MODULE_0__/* .emit */ .Ic)(event, dispatchPayload);
-        return result === dispatchPayload ? payload : result;
-    }
-
-
-    async #closeEdgeListeners() {
-        if (!this.isWorker) return Promise.resolve();
-        this.udp?.cordon?.(true);
-        await this.dns?.stop?.();
-        const tcpListeners = nativeServers(this.tcp);
-        const usingTcp = tcpListeners.length > 0;
-        const dedicatedHttps = this.workerHttpsPort === undefined ? [] : nativeServers(this.http)
-            .filter(([port]) => port === this.workerHttpsPort).map(([, listener]) => listener);
-        const listeners = [...(usingTcp ? tcpListeners.map(([, listener]) => listener) : nativeServers(this.http).map(([, listener]) => listener)),
-            ...(usingTcp ? dedicatedHttps : []), ...nativeServers(this.quic).map(([, listener]) => listener)]
-            .filter(listener => listener.listening);
-        if (!listeners.length) return Promise.resolve();
-        const signal = this.state?.shutdownSignal;
-        const closed = Promise.all(listeners.map(listener => closeListener(listener, () =>
-            this.emit('edgeListenerClosing', { listener }), signal)));
-        return closed;
-    }
-
-    closeEdgeListeners() {
-        return this.#closeEdgeListeners();
-    }
-
-    #restoreEdgeListeners() {
-        const isCordoned = this.state?.isCordon || this.state?.isCordoned;
-        if (!this.isWorker || this.state?.isDraining || isCordoned || this.state?.isShuttingDown) return;
-        this.udp?.restore?.();
-        return this.startEdgeListeners().catch(error => {
-            console.error(`[@cocreate/${this.tcp ? 'tcp' : 'cluster'}] Failed to restore edge listeners:`, error.message);
-        });
-    }
-
-    restoreEdgeListeners() {
-        return this.#restoreEdgeListeners();
-    }
-
-    async startEdgeListeners() {
-        if (this.isWorker && this.http?.createServer) {
-            const ports = this.config.get('ports') || {};
-            const basePort = Number(this.config.get('ports.workerBase') ?? ports.workerBase ?? 8000);
-            const slot = this.isPrimary ? 0 : Number(this.workerId) - 1;
-            const port = basePort + slot;
-            if (!Number.isInteger(basePort) || basePort < 1 || !Number.isInteger(slot) || slot < 0 || port > 65535) {
-                throw new RangeError(`Invalid dedicated worker HTTPS port for worker ${this.workerId}.`);
-            }
-            if ([Number(ports.http ?? 80), Number(ports.https ?? 443)].includes(port)) {
-                throw new Error(`Dedicated worker HTTPS port ${port} collides with a shared HTTP/HTTPS port.`);
-            }
-            this.workerHttpsPort = port;
-            this.http.createServer(port, true);
-        }
-        const tcpListeners = nativeServers(this.tcp);
-        const usingTcp = tcpListeners.length > 0;
-        const registry = usingTcp ? this.tcp : this.http;
-        const BIND_IP = process.env.BIND_IP || this.bindIp || '0.0.0.0';
-        const dedicatedHttps = this.workerHttpsPort === undefined ? [] : nativeServers(this.http)
-            .filter(([port]) => port === this.workerHttpsPort);
-        const listeners = [...(usingTcp ? tcpListeners : nativeServers(registry)),
-            ...(usingTcp ? dedicatedHttps : []), ...nativeServers(this.quic)]
-            .filter(([, listener]) => !listener.managedByDns);
-        if (!listeners.length && !this.dns) throw new Error('No HTTP or TCP server instances have been created.');
-        await this.dns?.start?.();
-        await Promise.all(listeners.map(async ([port, listener]) => {
-            if (listener.listening) return;
-            try {
-                await new Promise((resolve, reject) => {
-                    const onError = error => {
-                        listener.off('listening', onListening);
-                        reject(error);
-                    };
-                    const onListening = () => {
-                        listener.off('error', onError);
-                        resolve();
-                    };
-                    listener.once('error', onError);
-                    listener.once('listening', onListening);
-                    listener.listen(port, listener.options?.address || BIND_IP);
-                });
-            } catch (error) {
-                if (!listener.optional) throw error;
-                console.error(`[@cocreate/cluster] Optional QUIC listener on ${port} is unavailable:`, error.message);
-            }
-        }));
-        return registry;
-    }
-
-    async init() {
-        if (this.isInitialized) {
-            return this;
-        }
-
-        this.isInitialized = true;
-
-        if (this.socket) this.send = this.socket.send.bind(this.socket);
-
-        const config = await this.config.prompt({
-            'organizationId': '',
-            'host': '',
-            'serverId': '',
-            'clusterId': '',
-            'isDNS': this.isDNS,
-            'isProxy': this.isProxy
-        });
-
-        const configuredDNS = config.isDNS ?? this.config.get('isDNS');
-        const configuredProxy = config.isProxy ?? this.config.get('isProxy');
-        if (configuredDNS !== undefined && configuredDNS !== null) this.isDNS = optionalBoolean(configuredDNS);
-        if (configuredProxy !== undefined && configuredProxy !== null) this.isProxy = optionalBoolean(configuredProxy);
-
-        this.organizationId = this.organizationId || config.organizationId || null;
-        this.host = config.host || null;
-        this.clusterId = this.clusterId || config.clusterId || null;
-        if (this.clusterId) process.env.clusterId = this.clusterId;
-        else delete process.env.clusterId;
-
-        // Resolve both process responsibilities before initializing modules or forking.
-        this.workers.configureWorkers(this.config.get('workers'));
-        this.isPrimary = this.workers.isPrimary;
-        this.isWorker = this.workers.isWorker;
-        this.state = await _state_js__WEBPACK_IMPORTED_MODULE_9__/* ["default"].init */ .Ay.init(this);
-
-        if (this.isPrimary) {
-            if (config.serverId) {
-                this.id = config.serverId;
-            } else {
-                this.id = process.env.serverId || this.id || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .uuid */ .uR)();
-                await this.config.prompt({ serverId: { value: this.id } });
-                console.log(`[@cocreate/cluster] [PRIMARY] Generated & persisted new Server ID: ${this.id}`);
-            }
-            process.env.serverId = this.id || "";
-        } else {
-            this.id = process.env.serverId;
-        }
-
-        let persistedServer;
-        if (this.isPrimary) {
-            const response = await this.db.execute({
-                execute: 'db.object.read', array: 'servers',
-                filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .serverQuery */ .a)(this.id), limit: 1 },
-                organizationId: this.organizationId, host: this.host
-            });
-            if (!response || response.success === false ||
-                (Array.isArray(response.error) ? response.error.length : response.error) ||
-                !Array.isArray(response.object)) {
-                throw new Error('Unable to read the saved server deployment.');
-            }
-            persistedServer = response.object[0];
-        }
-        try {
-            await _apikey_js__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .A.init(this);
-        } catch {
-            console.error('[@cocreate/cluster] Unable to initialize the node organization API key.');
-        }
-        await _manager_js__WEBPACK_IMPORTED_MODULE_7__/* ["default"].init */ .A.init(this);
-        if (this.isPrimary) {
-            console.log(`[@cocreate/cluster] [PRIMARY] Orchestrator running with PID: ${process.pid} (Server ID: ${this.id})`);
-            const location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)();
-            this.ip = location.ip;
-            await this.resolveBindIP();
-            this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id, {
-                ...persistedServer?.deployment,
-                ...this.deployment,
-                location: { ...persistedServer?.deployment?.location, ...location }
-            });
-            // Reset logs array for a fresh logging session on primary startup
-            await this.db.execute(this.state.getServerObject({ logs: [] }));
-
-            // Replace the persisted worker profile before the new workers start.
-            const initialWorkerStates = this.workers.initialState(persistedServer);
-            const workerResponse = await this.db.execute(this.state.getServerObject(initialWorkerStates));
-            if (workerResponse?.error?.length || (workerResponse?.error && !Array.isArray(workerResponse.error)))
-                console.warn('[@cocreate/cluster] Could not update the worker profile:', workerResponse.error);
-            await this.state.save('running');
-
-            this.repository = await _repository_index_js__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .A.init(this);
-
-            if (await this.workers.setupPrimaryCluster()) {
-                return this;
-            }
-        }
-
-        this.isWorker = this.workers.isWorker;
-
-        if (this.isWorker) {
-            this.workerId = this.workers.workerId;
-            await (0,_state_js__WEBPACK_IMPORTED_MODULE_9__/* .loadStateConfig */ .MX)();
-
-            if (!this.isPrimary) {
-                console.log(`[@cocreate/cluster] [WORKER ${this.workerId}] running with PID: ${process.pid} (Server ID: ${this.id})`);
-            }
-
-            if (!this.ip) {
-                this.ip = process.env.SERVER_IP || (await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)()).ip;
-            }
-
-            if (!this.deployment) {
-                try {
-                    this.deployment = process.env.SERVER_DEPLOYMENT
-                        ? JSON.parse(process.env.SERVER_DEPLOYMENT)
-                        : await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id);
-                } catch (error) {
-                    this.deployment = await (0,_getDeployment_js__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A)(this.id);
-                }
-            }
-            if (!this.deployment.location) {
-                this.deployment.location = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .getClientInfo */ .m4)(this.id);
-            }
-
-            this.oauth = await _oauth_js__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .A.init(this);
-            this.socket?.attach();
-            if (!this.state?.isCordon && !this.state?.isCordoned && !this.state?.isDraining && !this.state?.isShuttingDown) {
-                await this.startEdgeListeners();
-            }
-
-            if (this.socket) this.send = this.socket.send.bind(this.socket);
-
-            // Publish worker active running state object to DB upon creation/startup
-            await this.state.save('running');
-        }
-
-        if (this.isPrimary) {
-            try { await this.repository?.publish(); }
-            catch { console.error('[@cocreate/cluster] Initial repository publication failed; inspect its reservation and retry on a later startup.'); }
-        }
-
-        return this;
-    }
-
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (new CoCreateServer());
-
-/**
- *
- * @name default
- * @kind member
- * @public
- * @environment server
- */
-
-/**
- * A secure, stateless, clustered headless server built for high-performance multi-tenancy, real-time collaboration, and sandboxed AST execution.
- *
- * @module server
- * @environment server
- */
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 1995
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export init */
-/** Frozen platform connection; sends standard envelopes over HTTP and awaits their responses. */
-async function init(server) {
-    const managerConfig = Object.freeze({ ...server.config.get('manager') });
-    const managerOrganizationId = managerConfig.organizationId || null;
-    const isManagerServer = Boolean(managerOrganizationId && managerOrganizationId === server.organizationId);
-    const connection = isManagerServer ? null : {
-        organizationId: managerOrganizationId,
-        host: managerConfig.host || null,
-        apiKey: managerConfig.apiKey || null
-    };
-    const manager = {};
-    if (connection?.organizationId) {
-        Object.assign(manager, connection);
-        Object.defineProperty(manager, 'send', { value: async (payload, { timeoutMs = 15000 } = {}) => {
-            let phase = 'configuration';
-            let httpStatus;
-            try {
-                if (!manager.organizationId) throw new Error('This server has no manager.');
-                if (!/^[a-zA-Z0-9.-]+(?::\d+)?$/.test(manager.host || '') || typeof manager.apiKey !== 'string' || !manager.apiKey.trim()) {
-                    throw new Error('Server manager requires a host and API key.');
-                }
-                payload.organizationId = manager.organizationId;
-                payload.managedOrganization = server.organizationId;
-                delete payload.apiKey;
-                phase = 'transport';
-                const response = await server.fetch(`https://${manager.host}`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${manager.apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify(payload), timeout: timeoutMs, throwHttpErrors: true
-                });
-                // TODO: Keep transport failures distinct from received task failures so callers
-                // can retry only network errors and notify the platform for failed responses.
-                phase = 'http-response';
-                httpStatus = response.status;
-                const result = await response.json();
-                phase = 'task-response';
-                if (!result || typeof result !== 'object' || Array.isArray(result)) {
-                    throw new Error('Server manager request failed.');
-                }
-                return result;
-            } catch (error) {
-                httpStatus = error.response?.status || httpStatus;
-                if (error.response) phase = 'http-response';
-                const executeKey = payload?.execute?.split('.')?.[1];
-                console.error('[@cocreate/cluster] Manager request failed; platform notification pending:', {
-                    phase, httpStatus, execute: payload?.execute, method: payload?.method,
-                    serverId: payload?.[executeKey]?.serverId || payload?.data?.serverId || payload?.object?.serverId || payload?.object?.uuid || server.id,
-                    clusterId: payload?.data?.clusterId || server.clusterId,
-                    error_code: error?.cause?.code || error?.code || error?.name
-                });
-                throw error;
-            }
-        } });
-        server.manager = Object.freeze(manager);
-    } else {
-        delete server.manager;
-    }
-    return server.manager;
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 6763
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export init */
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2561);
-/********************************************************************************
- * Copyright (C) 2026 CoCreate and Contributors.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- ********************************************************************************/
-
-
-
-const WELL_KNOWN_AUTHORIZATION_SERVER = '/.well-known/oauth-authorization-server';
-const WELL_KNOWN_PROTECTED_RESOURCE = '/.well-known/oauth-protected-resource';
-const MAX_BODY_SIZE = 32 * 1024;
-const TOKEN_ARRAY = 'oauth';
-const hash = value => (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256').update(value).digest('hex');
-
-const workflowRoutes = new Map([
-    ['/oauth/register', 'register'],
-    ['/oauth/authorize', 'authorize'],
-    ['/oauth/request', 'request'],
-    ['/oauth/decision', 'decision'],
-    ['/oauth/token', 'token'],
-    ['/oauth/revoke', 'revoke']
-]);
-
-function sendJson(res, status, body, headers = {}) {
-    if (res.writableEnded) return;
-    res.writeHead(status, {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store',
-        Pragma: 'no-cache',
-        ...headers
-    });
-    res.end(JSON.stringify(body));
-}
-
-function originFor(req) {
-    const host = req.headers.host;
-    if (!host) throw new Error('The request Host header is required.');
-    return new URL(`https://${host}`).origin;
-}
-
-function cookieToken(req) {
-    const match = String(req.headers.cookie || '').match(/(?:^|;\s*)token=([^;]+)/);
-    if (!match) return '';
-    try { return decodeURIComponent(match[1]); }
-    catch { return ''; }
-}
-
-function resourceFor(req, origin) {
-    const prefix = `${WELL_KNOWN_PROTECTED_RESOURCE}/`;
-    const pathname = (req.url || '/').split('?')[0];
-    const resourcePath = pathname.startsWith(prefix)
-        ? pathname.slice(prefix.length)
-        : '';
-    return new URL(resourcePath ? `/${resourcePath}` : '/', origin).toString();
-}
-
-function uniqueParameters(searchParams, label) {
-    const result = {};
-    for (const [key, value] of searchParams) {
-        if (Object.hasOwn(result, key)) {
-            throw Object.assign(new Error(`OAuth ${label} parameter '${key}' must not be repeated.`), { status: 400 });
-        }
-        result[key] = value;
-    }
-    return result;
-}
-
-async function readBody(req) {
-    const chunks = [];
-    let size = 0;
-    for await (const chunk of req) {
-        size += chunk.length;
-        if (size > MAX_BODY_SIZE) throw Object.assign(new Error('OAuth request body is too large.'), { status: 413 });
-        chunks.push(chunk);
-    }
-
-    const text = Buffer.concat(chunks).toString('utf8');
-    const contentType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-    if (!text) return {};
-    if (contentType === 'application/json') {
-        try {
-            const value = JSON.parse(text);
-            if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
-            return value;
-        } catch {
-            throw Object.assign(new Error('OAuth request body must be a JSON object.'), { status: 400 });
-        }
-    }
-    if (contentType === 'application/x-www-form-urlencoded') {
-        return uniqueParameters(new URLSearchParams(text), 'body');
-    }
-    throw Object.assign(new Error('Unsupported OAuth request content type.'), { status: 415 });
-}
-
-async function requestFor(req) {
-    const url = new URL(req.url || '/', `https://${req.headers.host}`);
-    const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readBody(req) : {};
-    return {
-        method: req.method,
-        url: url.toString(),
-        path: url.pathname,
-        query: uniqueParameters(url.searchParams, 'query'),
-        headers: {
-            origin: req.headers.origin,
-            contentType: req.headers['content-type'],
-            accept: req.headers.accept
-        },
-        body
-    };
-}
-
-function sendWorkflowResponse(res, result) {
-    const response = result?.httpResponse;
-    if (!response || !Number.isInteger(response.status) || response.status < 100 || response.status > 599) {
-        return sendJson(res, 500, { error: 'OAuth workflow returned no valid httpResponse.' });
-    }
-
-    const headers = response.headers && typeof response.headers === 'object' ? response.headers : {};
-    if (response.body !== undefined && response.body !== null &&
-        typeof response.body !== 'string' && !Buffer.isBuffer(response.body) &&
-        !headers['Content-Type'] && !headers['content-type']) {
-        headers['Content-Type'] = 'application/json; charset=utf-8';
-    }
-    res.writeHead(response.status, { 'Cache-Control': 'no-store', ...headers });
-    if (response.body === undefined || response.body === null) return res.end();
-    if (typeof response.body === 'string' || Buffer.isBuffer(response.body)) return res.end(response.body);
-    return res.end(JSON.stringify(response.body));
-}
-
-/**
- * Initializes CoCreate's fixed OAuth protocol handler.
- * Protocol callbacks normalize HTTP into named workflow envelopes. Workflows
- * set `payload.httpResponse` for the adapter to write to the client.
- * @param {object} server - Initialized CoCreate server context.
- * @returns {{ close: Function }} OAuth route controls.
- * @public
- * @environment server
- */
-function init(server) {
-    if (!server) throw new TypeError('CoCreate OAuth requires a server context.');
-    if (!server.workflow || typeof server.workflow.execute !== 'function') {
-        throw new TypeError('CoCreate OAuth requires the server workflow service.');
-    }
-
-    const metadata = async (req, res) => {
-        if (req.method !== 'GET' && req.method !== 'HEAD') {
-            return sendJson(res, 405, { error: 'method_not_allowed' }, { Allow: 'GET, HEAD' });
-        }
-        try {
-            const issuer = originFor(req);
-            const body = {
-                issuer,
-                authorization_endpoint: new URL('/oauth/authorize', issuer).toString(),
-                token_endpoint: new URL('/oauth/token', issuer).toString(),
-                registration_endpoint: new URL('/oauth/register', issuer).toString(),
-                revocation_endpoint: new URL('/oauth/revoke', issuer).toString(),
-                response_types_supported: ['code'],
-                grant_types_supported: ['authorization_code', 'refresh_token'],
-                code_challenge_methods_supported: ['S256'],
-                token_endpoint_auth_methods_supported: ['none'],
-                revocation_endpoint_auth_methods_supported: ['none']
-            };
-            if (req.method === 'HEAD') {
-                res.writeHead(200, {
-                    'Content-Type': 'application/json; charset=utf-8',
-                    'Cache-Control': 'no-store',
-                    Pragma: 'no-cache'
-                });
-                return res.end();
-            }
-            return sendJson(res, 200, body);
-        } catch (error) {
-            return sendJson(res, 400, { error: 'invalid_request', error_description: error.message });
-        }
-    };
-
-    const protectedResourceMetadata = async (req, res) => {
-        if (req.method !== 'GET' && req.method !== 'HEAD') {
-            return sendJson(res, 405, { error: 'method_not_allowed' }, { Allow: 'GET, HEAD' });
-        }
-        const pathname = (req.url || '/').split('?')[0];
-        if (pathname !== WELL_KNOWN_PROTECTED_RESOURCE &&
-            !pathname.startsWith(`${WELL_KNOWN_PROTECTED_RESOURCE}/`)) {
-            return sendJson(res, 404, { error: 'not_found' });
-        }
-        try {
-            const issuer = originFor(req);
-            const body = {
-                resource: resourceFor(req, issuer),
-                authorization_servers: [issuer],
-                bearer_methods_supported: ['header']
-            };
-            if (req.method === 'HEAD') {
-                res.writeHead(200, {
-                    'Content-Type': 'application/json; charset=utf-8',
-                    'Cache-Control': 'no-store',
-                    Pragma: 'no-cache'
-                });
-                return res.end();
-            }
-            return sendJson(res, 200, body);
-        } catch (error) {
-            return sendJson(res, 400, { error: 'invalid_request', error_description: error.message });
-        }
-    };
-
-    const authenticate = async (req, { resource, scope } = {}) => {
-        const bearer = req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
-        if (!bearer) return null;
-
-        const host = new URL(`https://${req.headers.host || ''}`).hostname;
-        const organization = await server.db.getOrganization({ host });
-        if (!organization?.uuid || organization.error) return null;
-        const result = await server.db.execute({
-            execute: 'db.object.read',
-            array: TOKEN_ARRAY,
-            organizationId: organization.uuid,
-            host,
-            filter: { query: { type: 'token', token_hash: hash(bearer) }, limit: 1 }
-        });
-        const errors = Array.isArray(result?.error) ? result.error.length : Boolean(result?.error);
-        if (!result || result.success === false || errors) {
-            throw Object.assign(new Error('OAuth token lookup failed.'), { status: 503 });
-        }
-
-        const token = result.object?.[0];
-        const requestedScopes = Array.isArray(scope) ? scope : scope ? [scope] : [];
-        if (!token || !token.userId || token.expires_at <= Date.now() ||
-            (resource && token.resource !== resource) ||
-            requestedScopes.some(value => !token.scope?.includes(value))) return null;
-
-        return {
-            organizationId: organization.uuid,
-            host,
-            userId: token.userId,
-            oauth: true,
-            scope: token.scope || []
-        };
-    };
-
-    const workflowHandler = name => async (req, res) => {
-        try {
-            const host = new URL(`https://${req.headers.host}`).hostname;
-            const organization = await server.db.getOrganization({ host });
-            if (!organization?.uuid || organization.error) {
-                return sendJson(res, 404, { error: 'Organization not found for this host.' });
-            }
-
-            const request = await requestFor(req);
-            let userId;
-            if (name === 'decision' && request.body.approved === true) {
-                const sessionToken = cookieToken(req);
-                if (sessionToken && server.authenticate?.execute) {
-                    const authPayload = {
-                        organizationId: organization.uuid, host,
-                        userId: request.body.userId, clientId: request.body.clientId
-                    };
-                    try {
-                        await server.authenticate.execute(authPayload, sessionToken);
-                        if (authPayload.userId) userId = authPayload.userId;
-                    } catch { /* Invalid sessions remain anonymous. */ }
-                }
-            }
-            const payload = {
-                execute: `workflow.oauth.${name}`,
-                oauth: { request },
-                organizationId: organization.uuid,
-                host,
-                ...(userId && { userId })
-            };
-            const result = await server.workflow.execute(payload);
-            if (result?.error?.length || result?.success === false) {
-                return sendJson(res, 400, { error: 'invalid_request', error_description: result.error });
-            }
-            return sendWorkflowResponse(res, result);
-        } catch (error) {
-            return sendJson(res, error.status || 500, {
-                error: error.status === 400 ? 'invalid_request' : 'server_error',
-                error_description: error.message
-            });
-        }
-    };
-
-    const unknownEndpoint = async (_req, res) => sendJson(res, 404, { error: 'not_found' });
-
-    const oauth = {
-        authenticate,
-        isReservedPath(path) {
-            return path === WELL_KNOWN_AUTHORIZATION_SERVER ||
-                path === WELL_KNOWN_PROTECTED_RESOURCE ||
-                path.startsWith(`${WELL_KNOWN_PROTECTED_RESOURCE}/`) ||
-                path.startsWith('/oauth/');
-        },
-        handleRequest(req, res) {
-            const pathname = (req.url || '/').split('?')[0];
-            if (pathname === WELL_KNOWN_AUTHORIZATION_SERVER) return metadata(req, res);
-            if (pathname === WELL_KNOWN_PROTECTED_RESOURCE ||
-                pathname.startsWith(`${WELL_KNOWN_PROTECTED_RESOURCE}/`)) {
-                return protectedResourceMetadata(req, res);
-            }
-            const workflow = workflowRoutes.get(pathname);
-            if (workflow) return workflowHandler(workflow)(req, res);
-            return unknownEndpoint(req, res);
-        },
-        close() {
-            if (server.oauth === oauth) delete server.oauth;
-        }
-    };
-
-    server.oauth = oauth;
-    return oauth;
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 8857
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   Jw: () => (/* binding */ authenticatedRepositoryEnvironment),
-/* harmony export */   ys: () => (/* binding */ saveRepository)
-/* harmony export */ });
-/* unused harmony export repositoryEnvironment */
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1235);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2561);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6564);
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8298);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(5663);
-/* harmony import */ var node_util__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(4472);
-/* harmony import */ var _workspace_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(1212);
-
-
-
-
-
-
-
-
-const execFileAsync = (0,node_util__WEBPACK_IMPORTED_MODULE_5__.promisify)(node_child_process__WEBPACK_IMPORTED_MODULE_2__.execFile);
-const defaultExcludes = ['.env', '.env.*', '**/.env', '**/.env.*', '**/*.pem', '**/*.key', 'node_modules/**'];
-
-function repositoryEnvironment(remoteUrl) {
-    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
-    Object.assign(env, { GIT_TERMINAL_PROMPT: '0', GIT_EDITOR: 'true', GIT_PAGER: 'cat' });
-    if (remoteUrl.startsWith('https://')) {
-        const url = new URL(remoteUrl);
-        if (url.username || url.password) throw new Error('Repository URLs must not contain credentials.');
-    }
-    return env;
-}
-
-/** Read only this node organization's API credential; never persist it in Git config. */
-async function authenticatedRepositoryEnvironment(server, settings, remoteUrl, signal) {
-    const env = repositoryEnvironment(remoteUrl);
-    if (!settings.api) return env;
-    signal?.throwIfAborted();
-    if (typeof settings.api !== 'string' || !settings.api.trim() || !server.organizationId) throw new Error('Repository authentication requires an API reference and node organization.');
-    const ssh = /^git@github\.com:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\.git$/.test(remoteUrl);
-    if (!ssh) throw new Error('Repository API credentials require a GitHub SSH repository URL.');
-    let response;
-    try {
-        response = await server.db.execute({
-            execute: 'db.object.read', array: 'apis', organizationId: server.organizationId, host: server.host,
-            filter: {
-                query: { ...(/^(?:[a-f\d]{24}|[a-f\d]{32}|[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})$/i.test(settings.api)
-                    ? (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(settings.api) : { name: settings.api }), enabled: true },
-                key: { authentication: 1, privateKey: 1, knownHosts: 1, repository_url: 1 }, limit: 1
-            }
-        });
-    } catch { throw new Error('Unable to read repository authentication.'); }
-    signal?.throwIfAborted();
-    if (response?.success === false || response?.error?.length || (response?.error && !Array.isArray(response.error))) throw new Error('Unable to read repository authentication.');
-    const profile = response?.object?.[0];
-    if (profile?.authentication !== 'ssh-deploy-key' || profile.repository_url !== remoteUrl || typeof profile.privateKey !== 'string') throw new Error('Repository deploy-key credentials do not match this repository.');
-    try {
-        if ((0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.createPrivateKey)(profile.privateKey).asymmetricKeyType !== 'rsa') throw new Error();
-    } catch { throw new Error('Repository SSH private key is invalid.'); }
-    const lines = typeof profile.knownHosts === 'string' ? profile.knownHosts.trim().split('\n') : [];
-    if (!lines.length || lines.some(line => !/^github\.com (ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp256) [A-Za-z0-9+/]+={0,2}$/.test(line))) throw new Error('Repository SSH host verification keys are missing.');
-    const { metadata } = await (0,_workspace_js__WEBPACK_IMPORTED_MODULE_6__/* .ensureRepositoryPaths */ .B)({ ...settings, url: remoteUrl }, server.projectRoot);
-    const base = node_path__WEBPACK_IMPORTED_MODULE_4__["default"].join(metadata, `git-${(0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.createHash)('sha256').update(settings.api).digest('hex')}`);
-    const atomicWrite = async (target, value) => {
-        const temporary = `${target}.${(0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.randomUUID)()}`;
-        try {
-            await node_fs_promises__WEBPACK_IMPORTED_MODULE_3__["default"].writeFile(temporary, value, { mode: 0o600, flag: 'wx' });
-            await node_fs_promises__WEBPACK_IMPORTED_MODULE_3__["default"].rename(temporary, target);
-        } finally { await node_fs_promises__WEBPACK_IMPORTED_MODULE_3__["default"].rm(temporary, { force: true }); }
-    };
-    await atomicWrite(`${base}.pem`, profile.privateKey);
-    await atomicWrite(`${base}.known_hosts`, profile.knownHosts);
-    signal?.throwIfAborted();
-    const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
-    const knownHostsOption = `UserKnownHostsFile="${`${base}.known_hosts`.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
-    env.GIT_SSH_COMMAND = `ssh -F /dev/null -i ${quote(`${base}.pem`)} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o ${quote(knownHostsOption)}`;
-    return env;
-
-}
-
-/** Save only the server organization's existing checkout; never clone or switch branches. */
-async function saveRepository({ server, localFsRoot, settings = {}, reason = 'shutdown', signal }) {
-    if (!server.organizationId || !/^[A-Za-z0-9_-]+$/.test(server.organizationId)) throw new Error('Repository shutdown requires the platform organization.');
-    signal?.throwIfAborted();
-    const { root: configuredRoot, workspace } = (0,_workspace_js__WEBPACK_IMPORTED_MODULE_6__/* .repositoryPaths */ .D)({ ...settings, localFsRoot: localFsRoot || settings.localFsRoot }, server.projectRoot);
-    try {
-        const stats = await node_fs_promises__WEBPACK_IMPORTED_MODULE_3__["default"].lstat(node_path__WEBPACK_IMPORTED_MODULE_4__["default"].join(workspace, '.git'));
-        if (!stats.isDirectory() || stats.isSymbolicLink()) throw new Error('Repository shutdown requires a local Git directory.');
-        const root = await node_fs_promises__WEBPACK_IMPORTED_MODULE_3__["default"].realpath(configuredRoot);
-        const resolved = await node_fs_promises__WEBPACK_IMPORTED_MODULE_3__["default"].realpath(workspace);
-        if (resolved !== node_path__WEBPACK_IMPORTED_MODULE_4__["default"].join(root, node_path__WEBPACK_IMPORTED_MODULE_4__["default"].basename(workspace))) throw new Error('Repository shutdown path escapes the configured workspace.');
-    } catch (error) {
-        if (error.code === 'ENOENT') return { skipped: true, reason: 'no-checkout' };
-        throw error;
-    }
-
-    const gitBinary = settings.gitBinary || 'git';
-    const env = repositoryEnvironment('');
-    const git = async args => {
-        signal?.throwIfAborted();
-        try {
-            return await execFileAsync(gitBinary, ['-c', 'core.hooksPath=/dev/null', '-c', 'core.pager=cat', ...args], {
-                cwd: workspace, env, signal, timeout: 10000, maxBuffer: 1024 * 1024, windowsHide: true
-            });
-        } catch (error) {
-            if (signal?.aborted) signal.throwIfAborted();
-            // Git diagnostics may contain remote URLs or credentials.
-            throw new Error(`Repository shutdown Git operation '${args[0]}' failed.`);
-        }
-    };
-    const branch = (await git(['symbolic-ref', '--quiet', '--short', 'HEAD'])).stdout.trim();
-    const remote = settings.remote || 'origin';
-    if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(remote)) throw new Error('Repository shutdown requires a named Git remote.');
-    const remoteUrl = (await git(['remote', 'get-url', remote])).stdout.trim();
-    Object.assign(env, await authenticatedRepositoryEnvironment(server, settings, remoteUrl, signal));
-    signal?.throwIfAborted();
-    const excludes = settings.exclude ?? defaultExcludes;
-    if (!Array.isArray(excludes) || excludes.some(value => typeof value !== 'string' || !value)) {
-        throw new Error('Repository shutdown exclusions must be an array of path patterns.');
-    }
-    const excluded = excludes.map(value => `:(glob)${value}`);
-    if (excluded.length && (await git(['diff', '--cached', '--name-only', '-z', '--', ...excluded])).stdout) {
-        throw new Error('Repository shutdown found excluded files already staged; checkpoint was not committed.');
-    }
-    await git(['add', '--all', '--', '.', ...excludes.map(value => `:(glob,exclude)${value}`)]);
-    const changes = (await git(['diff', '--cached', '--name-only', '-z'])).stdout;
-    if (changes) await git([
-        '-c', `user.name=${settings.authorName || 'CoCreate'}`,
-        '-c', `user.email=${settings.authorEmail || 'git@cocreate.local'}`,
-        'commit', '-m', `Checkpoint before shutdown (${String(reason).replace(/[\r\n]/g, ' ').slice(0, 100)})`
-    ]);
-    await git(['push', '--porcelain', remote, `HEAD:refs/heads/${branch}`]);
-    return { committed: Boolean(changes), pushed: true, branch };
-}
-
-
-/***/ },
-
-/***/ 709
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export init */
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1235);
-/* harmony import */ var _startup_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1208);
-/* harmony import */ var _git_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8857);
-/* harmony import */ var _workspace_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(1212);
-/* harmony import */ var _upload_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(5608);
-
-
-
-
-
-
-/** Cluster-owned repositories; one primary prepares each checkout before workers fork. */
-async function init(server) {
-    if (!server.isPrimary) return;
-    const repositories = [];
-    if (server.clusterId) {
-        const result = await server.db.execute({
-            execute: 'db.object.read', array: 'clusters', organizationId: server.organizationId, host: server.host,
-            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(server.clusterId), key: { repositories: 1 }, limit: 1 }
-        });
-        const errors = Array.isArray(result?.error) ? result.error.length : result?.error;
-        if (!result || result.success === false || errors || !Array.isArray(result.object)) throw new Error('Unable to read cluster repositories.');
-        const entries = result.object[0]?.repositories || [];
-        if (!Array.isArray(entries)) throw new Error('Cluster repositories must be an array.');
-        const urls = new Set(), paths = new Set();
-        for (const entry of entries) {
-            if (typeof entry?.url !== 'string' || !entry.url.trim()) throw new Error('Every cluster repository requires its URL identity.');
-            const settings = {
-                enabled: true, branch: 'main', remote: 'origin', localFsRoot: '../',
-                onStartup: 'clone', onShutdown: 'commit-and-push', startupTimeoutMs: 60000, shutdownTimeoutMs: 10000,
-                ...structuredClone(entry), url: entry.url.trim()
-            };
-            settings.shutdownTimeoutMs = Math.max(1, Number(settings.shutdownTimeoutMs) || 10000);
-            const { workspace, root } = (0,_workspace_js__WEBPACK_IMPORTED_MODULE_3__/* .repositoryPaths */ .D)(settings, server.projectRoot);
-            if (urls.has(settings.url) || paths.has(workspace)) throw new Error('Cluster repository URLs and checkout directories must be unique.');
-            urls.add(settings.url); paths.add(workspace);
-            if (!['clone', false].includes(settings.onStartup) || !['commit-and-push', false].includes(settings.onShutdown)) throw new Error('Unsupported repository lifecycle policy.');
-            repositories.push({ ...settings, localFsRoot: root });
-        }
-    }
-    for (const entry of repositories) entry.checkout = await (0,_startup_js__WEBPACK_IMPORTED_MODULE_1__/* .initializeRepository */ .P)({ server, config: entry });
-    const primary = repositories.find(entry => entry.enabled !== false && entry.checkout.workspace);
-    if (primary) {
-        process.env.SERVER_REPOSITORY_ROOT = primary.checkout.workspace;
-        process.env.SERVER_REPOSITORY_ORGANIZATION_ID = server.organizationId;
-    } else {
-        delete process.env.SERVER_REPOSITORY_ROOT;
-        delete process.env.SERVER_REPOSITORY_ORGANIZATION_ID;
-    }
-    let stopping, publishing;
-    const publicationController = new AbortController();
-    return {
-        repositories,
-        publish() {
-            if (!publishing) publishing = (async () => {
-                const results = [], errors = [];
-                for (const entry of repositories) {
-                    publicationController.signal.throwIfAborted();
-                    try { results.push(await (0,_upload_js__WEBPACK_IMPORTED_MODULE_4__/* .publishRepository */ .g)(server, entry, { signal: publicationController.signal })); }
-                    catch (error) { errors.push(error); }
-                }
-                if (errors.length) throw new AggregateError(errors, 'Initial repository publication failed.');
-                return results;
-            })();
-            return publishing;
-        },
-        environment(url = primary?.url, signal) {
-            const entry = repositories.find(item => item.url === url);
-            if (!entry) throw new Error('The repository is not configured on this cluster.');
-            return (0,_git_js__WEBPACK_IMPORTED_MODULE_2__/* .authenticatedRepositoryEnvironment */ .Jw)(server, entry, entry.url, signal);
-        },
-        stop(reason = 'shutdown', { timeoutMs = repositories.reduce((sum, entry) => sum + entry.shutdownTimeoutMs, 0) } = {}) {
-            if (stopping) return stopping;
-            stopping = (async () => {
-                const deadline = Date.now() + timeoutMs, results = [], errors = [];
-                publicationController.abort(new Error('Node is shutting down.'));
-                if (publishing) {
-                    let waitTimer;
-                    try {
-                        await Promise.race([
-                            publishing,
-                            new Promise((_, reject) => { waitTimer = setTimeout(() => reject(new Error('Publication shutdown deadline exceeded.')), Math.max(1, deadline - Date.now())); })
-                        ]);
-                    } catch {} finally { clearTimeout(waitTimer); }
-                }
-
-                for (const entry of repositories) {
-                    if (!entry.enabled || entry.onShutdown === false) continue;
-                    const budget = Math.min(entry.shutdownTimeoutMs, deadline - Date.now());
-                    if (budget <= 0) { errors.push(new Error('Repository shutdown budget exhausted.')); break; }
-                    const controller = new AbortController();
-                    let timer;
-                    try {
-                        results.push(await Promise.race([
-                            (0,_git_js__WEBPACK_IMPORTED_MODULE_2__/* .saveRepository */ .ys)({ server, settings: entry, reason, signal: controller.signal }),
-                            new Promise((_, reject) => { timer = setTimeout(() => {
-                                const error = new Error('Repository shutdown deadline exceeded.');
-                                controller.abort(error); reject(error);
-                            }, budget); })
-                        ]));
-                    } catch (error) { errors.push(error); }
-                    finally { clearTimeout(timer); }
-                }
-                if (errors.length) throw new AggregateError(errors, 'One or more repository checkpoints failed.');
-                return results;
-            })();
-            return stopping;
-        }
-    };
-}
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init });
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 1208
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   P: () => (/* binding */ initializeRepository)
-/* harmony export */ });
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8298);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5663);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6564);
-/* harmony import */ var node_util__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4472);
-/* harmony import */ var _workspace_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(1212);
-/* harmony import */ var _git_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(8857);
-
-
-
-
-
-
-
-const exec = (0,node_util__WEBPACK_IMPORTED_MODULE_3__.promisify)(node_child_process__WEBPACK_IMPORTED_MODULE_2__.execFile);
-
-/** Prepare this node's platform checkout before the primary forks consumers. */
-async function initializeRepository({ server, config }) {
-    const settings = { branch: 'main', remote: 'origin', ...config };
-    if (settings.enabled === false || settings.onStartup === false) return { skipped: true, reason: 'disabled' };
-    const url = settings.url;
-    if (!url) return { skipped: true, reason: 'not-configured' };
-    if (typeof url !== 'string' || !url.trim() || url.startsWith('-')) throw new Error('Invalid repository URL.');
-    const branch = settings.branch;
-    if (typeof branch !== 'string' || !branch || branch.startsWith('-')) throw new Error('Invalid repository startup branch.');
-    const remote = settings.remote;
-    if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(remote)) throw new Error('Invalid repository remote name.');
-    const controller = new AbortController();
-    const timeoutMs = Math.max(1, Number(settings.startupTimeoutMs) || 60000);
-    const timer = setTimeout(() => controller.abort(new Error('Repository startup deadline exceeded.')), timeoutMs);
-    let staging;
-    try {
-        const env = await (0,_git_js__WEBPACK_IMPORTED_MODULE_5__/* .authenticatedRepositoryEnvironment */ .Jw)(server, settings, url, controller.signal);
-        const { workspace, metadata } = await (0,_workspace_js__WEBPACK_IMPORTED_MODULE_4__/* .ensureRepositoryPaths */ .B)(settings, server.projectRoot);
-        const git = async (args, cwd = workspace) => {
-            controller.signal.throwIfAborted();
-            try {
-                return (await exec('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
-                    cwd, env, signal: controller.signal, timeout: timeoutMs, maxBuffer: 1024 * 1024
-                })).stdout.trim();
-            } catch {
-                throw new Error(`Repository startup Git operation '${args[0]}' failed.`);
-            }
-        };
-        await git(['check-ref-format', '--branch', branch]);
-        try {
-            const stats = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].lstat(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(workspace, '.git'));
-            if (!stats.isDirectory() || stats.isSymbolicLink()) throw new Error('Repository metadata must be a local directory.');
-        } catch (error) {
-            if (error.code !== 'ENOENT') throw error;
-            if ((await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].readdir(workspace)).length) throw new Error('Cannot clone into a nonempty workspace without a repository.');
-            staging = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdtemp(node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(metadata, 'checkout-'));
-            await git(['clone', '--origin', remote, '--branch', branch, '--', url, staging], metadata);
-            await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rename(staging, workspace);
-            staging = undefined;
-            return { cloned: true, branch, workspace };
-        }
-        if (await git(['remote', 'get-url', remote]) !== url) throw new Error('Existing checkout remote does not match the configured repository.');
-        const currentBranch = await git(['symbolic-ref', '--quiet', '--short', 'HEAD']);
-        if (currentBranch !== branch) {
-            if (await git(['status', '--porcelain'])) throw new Error('Cannot switch startup branch while the checkout has local changes.');
-            await git(['checkout', branch]);
-        }
-        return { cloned: false, branch, workspace };
-    } finally {
-        clearTimeout(timer);
-        if (staging) await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].rm(staging, { recursive: true, force: true });
-    }
-}
-
-
-/***/ },
-
-/***/ 5608
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   g: () => (/* binding */ publishRepository)
-/* harmony export */ });
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1235);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2561);
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8298);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5663);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(6564);
-/* harmony import */ var node_util__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(4472);
-
-
-
-
-
-
-
-const exec = (0,node_util__WEBPACK_IMPORTED_MODULE_5__.promisify)(node_child_process__WEBPACK_IMPORTED_MODULE_4__.execFile);
-const failed = response => !response || response.success === false ||
-    (Array.isArray(response.error) ? response.error.length > 0 : Boolean(response.error));
-
-async function upload(workspace, { signal, timeoutMs }) {
-    await node_fs_promises__WEBPACK_IMPORTED_MODULE_2__["default"].access(node_path__WEBPACK_IMPORTED_MODULE_3__["default"].join(workspace, 'CoCreate.config.js'));
-    try {
-        // Runtime/global CoCreate Config supplies credentials; no key is written into Git.
-        await exec('coc', ['upload'], {
-            cwd: workspace, env: process.env, signal, timeout: timeoutMs,
-            maxBuffer: 16 * 1024 * 1024, windowsHide: true
-        });
-    } catch { throw new Error('Initial coc upload failed.'); }
-}
-
-/** Publish one cluster repository once; the primary calls this after service readiness. */
-async function publishRepository(server, entry, { signal, runUpload = upload } = {}) {
-    if (entry.enabled === false || entry.initialUpload?.enabled !== true || entry.initialUpload.completed === true || !entry.checkout?.workspace) return { skipped: true };
-    const scope = { organizationId: server.organizationId, host: server.host };
-    const send = request => server.db.execute({ ...request, ...scope });
-    const readEntry = async () => {
-        const response = await send({ execute: 'db.object.read', array: 'clusters', filter: { query: { uuid: server.clusterId }, key: { repositories: 1 }, limit: 1 } });
-        if (failed(response) || !Array.isArray(response.object?.[0]?.repositories)) throw new Error('Unable to read initial repository publication state.');
-        const entries = response.object[0].repositories;
-        const index = entries.findIndex(item => item.url === entry.url);
-        if (index < 0) throw new Error('The repository no longer belongs to this cluster.');
-        return { index, entry: entries[index] };
-    };
-    const current = await readEntry();
-    if (current.entry.initialUpload?.enabled !== true || current.entry.initialUpload.completed === true) return { skipped: true };
-    signal?.throwIfAborted();
-    const id = (0,node_crypto__WEBPACK_IMPORTED_MODULE_1__.createHash)('sha256').update(`${server.clusterId}\0${entry.url}`).digest('hex').slice(0, 24);
-    let claim;
-    try {
-        claim = await send({ execute: 'db.object.create', array: 'repository_upload_reservations', object: {
-            _id: id, clusterId: server.clusterId, repository_url: entry.url,
-            serverId: server.id, started_at: new Date().toISOString()
-        } });
-    } catch { claim = null; }
-    if (failed(claim) || !claim.object?.length) {
-        const existing = await send({ execute: 'db.object.read', array: 'repository_upload_reservations', filter: { query: { _id: id }, limit: 1 } });
-        if (!failed(existing) && existing.object?.length) return { skipped: true, reason: 'reserved' };
-        throw new Error('Unable to reserve initial repository publication.');
-    }
-    const release = async () => {
-        const result = await send({ execute: 'db.object.delete', array: 'repository_upload_reservations', object: [{ uuid: claim.object[0].uuid }] });
-        if (failed(result)) throw new Error('Unable to release initial repository publication reservation.');
-    };
-    let uploaded = false;
-    try {
-        const fresh = await readEntry();
-        if (fresh.entry.initialUpload?.enabled !== true || fresh.entry.initialUpload.completed === true) {
-            await release(); return { skipped: true };
-        }
-        signal?.throwIfAborted();
-        await runUpload(entry.checkout.workspace, {
-            signal, timeoutMs: Math.max(1, Number(entry.initialUpload.timeoutMs) || 600000)
-        });
-        uploaded = true;
-        const { index } = await readEntry();
-        const patch = {
-            ...(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .documentSelector */ .D)(server.clusterId),
-            [`repositories.${index}.initialUpload.completed`]: true,
-            [`repositories.${index}.initialUpload.completedAt`]: new Date().toISOString()
-        };
-        const request = { execute: 'db.object.update', array: 'clusters', object: patch };
-        const saved = await send(request);
-        if (failed(saved) || !saved.object?.length) throw new Error('Initial upload completed but its completion state was not persisted.');
-        Object.assign(entry.initialUpload, { completed: true, completedAt: patch[`repositories.${index}.initialUpload.completedAt`] });
-        if (server.manager?.organizationId) {
-            try { await server.manager.send({ ...request, ...scope, execute: 'db.object.update' }, { timeoutMs: 3000 }); }
-            catch { console.error('[@cocreate/cluster] Unable to mirror initial upload completion to the manager.'); }
-        }
-        await release();
-        return { uploaded: true };
-    } catch {
-        // If upload succeeded but persistence is uncertain, retain the reservation for review.
-        if (!uploaded) { try { await release(); } catch {} }
-        throw new Error(uploaded ? 'Initial upload completion requires review.' : 'Initial repository upload failed; completion remains pending.');
-    }
-}
-
-
-/***/ },
-
-/***/ 1212
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   B: () => (/* binding */ ensureRepositoryPaths),
-/* harmony export */   D: () => (/* binding */ repositoryPaths)
-/* harmony export */ });
-/* harmony import */ var node_fs_promises__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8298);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5663);
-/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(2561);
-
-
-
-
-/** Resolve repository paths relative to the running server project. */
-function repositoryPaths(settings, projectRoot = process.cwd()) {
-    const root = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(projectRoot, settings.localFsRoot || '../');
-    const name = settings.directory || String(settings.url || '').replace(/\/$/, '').split(/[/:]/).pop().replace(/\.git$/, '');
-    if (!name || !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(name)) throw new Error('Repository requires a valid checkout directory.');
-    const workspace = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(root, name);
-    if (workspace === node_path__WEBPACK_IMPORTED_MODULE_1__["default"].resolve(projectRoot)) throw new Error('Repository checkout cannot replace the running server project.');
-    const metadata = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].join(root, '.cocreate', 'repositories', (0,node_crypto__WEBPACK_IMPORTED_MODULE_2__.createHash)('sha256').update(settings.url || name).digest('hex'));
-    return { root, workspace, metadata };
-}
-
-async function ensureRepositoryPaths(settings, projectRoot) {
-    const paths = repositoryPaths(settings, projectRoot);
-    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(paths.root, { recursive: true, mode: 0o700 });
-    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(paths.metadata, { recursive: true, mode: 0o700 });
-    await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].mkdir(paths.workspace, { recursive: true, mode: 0o700 });
-    const realRoot = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].realpath(paths.root);
-    for (const target of [paths.workspace, paths.metadata]) {
-        const real = await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].realpath(target);
-        const relative = node_path__WEBPACK_IMPORTED_MODULE_1__["default"].relative(realRoot, real);
-        if (relative.startsWith('..' + node_path__WEBPACK_IMPORTED_MODULE_1__["default"].sep) || relative === '..' || node_path__WEBPACK_IMPORTED_MODULE_1__["default"].isAbsolute(relative) || (await node_fs_promises__WEBPACK_IMPORTED_MODULE_0__["default"].lstat(target)).isSymbolicLink()) {
-            throw new Error('Repository path escapes the configured root.');
-        }
-    }
-    return paths;
-}
-
-
-/***/ },
-
-/***/ 3521
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   MX: () => (/* binding */ loadStateConfig)
-/* harmony export */ });
-/* unused harmony exports runShutdownHandlers, shutdownWorker, getServerObject, save, cordon, shed, drain, proxy, dns, restart, reboot, shutdown, triggerGlobalShutdown, evaluatePrimaryFallback, init */
-/* harmony import */ var node_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9316);
-/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(965);
-/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6564);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3458);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(8038);
-/********************************************************************************
- * Copyright (C) 2026 CoCreate and Contributors.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published
- * by the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- *
- ********************************************************************************/
-
-
-
-
-
-const matchesDestination = (target, id) => target === undefined ||
-    (id != null && (Array.isArray(target) ? target : [target]).some(value =>
-        (typeof value === 'string' || typeof value === 'number') && String(value) === String(id)));
-
-let server = null;
-let fallbackServers = new Map();
-
-function closeFallbackServers() {
-    for (const listener of fallbackServers.values()) {
-        if (listener.listening) listener.close();
-    }
-    fallbackServers.clear();
-}
-
-let stateConfig = {
-    shutdownTimeoutMs: 15000,
-    shutdownHandlersTimeoutMs: 10000,
-    enabled: true
-};
-
-/** Give process-owned services a bounded cleanup window before this process exits. */
-function runShutdownHandlers(reason) {
-    if (server.state?.shutdownHandlersPromise) return server.state.shutdownHandlersPromise;
-    const handlers = [...(server.shutdownHandlers || [])];
-    if (!handlers.length) return Promise.resolve();
-    const controller = new AbortController();
-    if (server.state) server.state.shutdownSignal = controller.signal;
-    const timeoutMs = Math.max(1, Number(stateConfig.shutdownHandlersTimeoutMs) || 10000);
-    const totalTimeoutMs = Math.max(timeoutMs, Number(stateConfig.shutdownTimeoutMs) || 15000);
-    let timer;
-    let cleanupTimer;
-    const deadline = new Promise(resolve => {
-        timer = setTimeout(() => {
-            const error = new Error('Service shutdown deadline exceeded.');
-            controller.abort(error);
-            resolve(false);
-        }, timeoutMs);
-    });
-    const hooks = Promise.allSettled(handlers.map(handler => {
-        try { return Promise.resolve(handler(reason, controller.signal)); }
-        catch (error) { return Promise.reject(error); }
-    })).then(results => {
-        for (const result of results) {
-            if (result.status === 'rejected')
-                console.error('[@cocreate/cluster] Service shutdown handler failed:', result.reason?.message || 'Unknown error');
-        }
-    });
-    const pending = (async () => {
-        const completed = await Promise.race([hooks.then(() => true), deadline]);
-        if (!completed) {
-            const cleanupTimeoutMs = totalTimeoutMs - timeoutMs;
-            if (cleanupTimeoutMs > 0) {
-                const cleaned = await Promise.race([
-                    hooks.then(() => true),
-                    new Promise(resolve => {
-                        cleanupTimer = setTimeout(() => resolve(false), cleanupTimeoutMs);
-                    })
-                ]);
-                if (!cleaned)
-                    console.error('[@cocreate/cluster] Service shutdown cleanup exceeded the total shutdown deadline.');
-            } else {
-                console.error('[@cocreate/cluster] Service shutdown cleanup exceeded the total shutdown deadline.');
-            }
-        }
-    })().finally(() => {
-        clearTimeout(timer);
-        clearTimeout(cleanupTimer);
-        if (server.state?.shutdownSignal === controller.signal) delete server.state.shutdownSignal;
-    });
-    if (server.state) server.state.shutdownHandlersPromise = pending;
-    return pending;
-}
-
-/** Native process signals and local State operations share bounded cleanup. */
-function shutdownWorker(reason) {
-    if (server.state?.workerShutdownPromise) return server.state.workerShutdownPromise;
-    if (server.state) {
-        server.state.isShuttingDown = true;
-    }
-    const pending = (async () => {
-        // Start services before drain tears down sockets and organization context.
-        const services = runShutdownHandlers(reason);
-        await drain(true, true);
-        await services;
-        await save('stopped');
-        process.exitCode = 0;
-        process.exit(0);
-    })();
-    if (server.state) server.state.workerShutdownPromise = pending;
-    return pending;
-}
-
-/**
- * Loads state configuration using the server Config API and queries database overrides
- * for 'state' or 'stateManager' configurations.
- * 
- * @returns {Promise<Object>} Resolved state configuration object
- */
-async function loadStateConfig() {
-    const sysConfig = await server.config.get('stateManager') || await server.config.get('state');
-
-    let dbConfig = null;
-    if (server && server.organizationId) {
-        dbConfig = await server.config.query('state');
-    }
-
-    const resolved = {
-        shutdownTimeoutMs: 15000,
-        shutdownHandlersTimeoutMs: 10000,
-        enabled: true
-    };
-    if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(sysConfig, resolved);
-    if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .dotNotationToObject */ .O)(dbConfig, resolved);
-    for (const key of Object.keys(stateConfig)) delete stateConfig[key];
-    Object.assign(stateConfig, resolved);
-
-    return stateConfig;
-}
-
-function telemetryMetric(data, metric) {
-    if (metric === 'memory') return { min: data?.memory?.min, max: data?.memory?.max };
-    if (metric === 'cpu') return { min: data?.cpu?.min, max: data?.cpu?.max };
-    return { min: undefined, max: undefined };
-}
-
-function configuredPolicies(policies) {
-    return Object.entries(policies || {}).map(([metric, rule]) => ({
-        metric,
-        on: Number(rule?.on),
-        off: Number(rule?.off)
-    })).filter(rule => Number.isFinite(rule.on) && Number.isFinite(rule.off) &&
-        rule.on >= 0 && rule.on <= 100 && rule.off >= 0 && rule.off < rule.on);
-}
-
-async function applyTelemetryState(data = {}) {
-    if (stateConfig.enabled === false || stateConfig.enabled === 'false' ||
-        !server?.state || server.state.isShuttingDown) return;
-
-    const cordonPolicies = configuredPolicies(stateConfig.cordon);
-    if (cordonPolicies.length) {
-        const cordonOn = cordonPolicies.some(rule => {
-            const value = telemetryMetric(data, rule.metric).max;
-            return Number.isFinite(value) && value >= rule.on;
-        });
-        const cordonOff = cordonPolicies.every(rule => {
-            const value = telemetryMetric(data, rule.metric).min;
-            return Number.isFinite(value) && value <= rule.off;
-        });
-        if (!server.state.isCordon && cordonOn)
-            await server.state.execute({ execute: 'state.cordon', value: true });
-        else if (server.state.isCordon && cordonOff)
-            await server.state.execute({ execute: 'state.cordon', value: false });
-    }
-
-    const proxyPolicies = configuredPolicies(stateConfig.proxy);
-    if (server.isDNS !== false) {
-        const dnsPolicies = configuredPolicies(stateConfig.dns);
-        const dnsOn = dnsPolicies.some(rule => {
-            const value = telemetryMetric(data, rule.metric).max;
-            return Number.isFinite(value) && value >= rule.on;
-        });
-        const dnsOff = dnsPolicies.length > 0 && dnsPolicies.every(rule => {
-            const value = telemetryMetric(data, rule.metric).min;
-            return Number.isFinite(value) && value <= rule.off;
-        });
-        if (!server.state.isDNS && dnsOn) await server.state.execute({ execute: 'state.dns', value: true });
-        else if (server.state.isDNS && dnsOff) await server.state.execute({ execute: 'state.dns', value: false });
-    }
-
-    if (server.isProxy !== false) {
-        const proxyOn = proxyPolicies.some(rule => {
-            const value = telemetryMetric(data, rule.metric).max;
-            return Number.isFinite(value) && value >= rule.on;
-        });
-        const proxyOff = proxyPolicies.length > 0 && proxyPolicies.every(rule => {
-            const value = telemetryMetric(data, rule.metric).min;
-            return Number.isFinite(value) && value <= rule.off;
-        });
-        if (!server.state.isProxy && proxyOn) await server.state.execute({ execute: 'state.proxy', value: true });
-        else if (server.state.isProxy && proxyOff) await server.state.execute({ execute: 'state.proxy', value: false });
-    }
-}
-
-/**
- * Registers native process signal handlers.
- */
-function setupSignalHandlers() {
-    if (server?.isPrimary) {
-        ['SIGINT', 'SIGTERM', 'SIGBREAK'].forEach((signal) => {
-            process.on(signal, () => {
-                console.log(`\n[@cocreate/cluster] [PRIMARY] Received ${signal}. Orchestrating graceful shutdown...`);
-                triggerGlobalShutdown(signal);
-            });
-        });
-    } else {
-        ['SIGINT', 'SIGTERM', 'SIGBREAK'].forEach((signal) => {
-            process.on(signal, async () => {
-                console.log(`\n[@cocreate/cluster] [WORKER ${server?.workerId}] Received ${signal}. Draining local connections...`);
-                await shutdownWorker(signal);
-            });
-        });
-
-        server?.on('shutdown', async () => {
-            console.log(`[@cocreate/cluster] [WORKER ${server?.workerId}] Instructed by primary to shutdown. Draining...`);
-            await shutdownWorker('PRIMARY_SHUTDOWN');
-        });
-    }
-}
-
-const stateOperations = new Set(['cordon', 'shed', 'drain', 'dns', 'proxy', 'restart', 'reboot', 'shutdown']);
-
-async function executeState(payload = {}, options = {}) {
-    const [moduleName, operation] = String(payload.execute || '').split('.');
-    if (moduleName !== 'state' || !stateOperations.has(operation))
-        throw new Error(`Unknown State operation: ${payload.execute}`);
-
-    const targetsCurrentContext = matchesDestination(payload.server, server.id) &&
-        matchesDestination(payload.worker, server.workerId);
-    if (!targetsCurrentContext) {
-        if (typeof server.send === 'function') return server.send(payload);
-
-        throw new Error(`State destination is remote and server.send is unavailable: ${payload.execute}`);
-    }
-
-    const internalCall = options.internalCall === true;
-    switch (operation) {
-        case 'cordon': return cordon(payload, internalCall);
-        case 'shed': return shed(payload, internalCall);
-        case 'drain': return drain(payload, internalCall);
-        case 'dns': return dns(payload, internalCall);
-        case 'proxy': return proxy(payload, internalCall);
-        case 'restart': return restart(payload, true);
-        case 'reboot': return reboot(payload, true);
-        case 'shutdown':
-            return server.isPrimary ? shutdown(payload, true) : shutdownWorker('STATE_SHUTDOWN');
-    }
-}
-
-/**
- * Formats a CRUD update payload targeting the server document in the database.
- * 
- * @param {Object} [data={}] - Specific properties to update on the server document
- * @returns {Object} Database payload object
- */
-function getServerObject(data = {}) {
-    return {
-        execute: 'db.object.update',
-        array: 'servers',
-        object: {
-            ...data,
-            uuid: server.id
-        },
-        upsert: true,
-        organizationId: server.organizationId,
-        host: server.host
-    };
-}
-
-const wait = (milliseconds) => new Promise((resolve) =>
-    setTimeout(resolve, milliseconds)
-);
-
-async function persistLifecycle(payload, attempts = 5) {
-    let lastError;
-
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-        try {
-            const response = await server.db.execute(payload);
-            const errors = Array.isArray(response?.error)
-                ? response.error
-                : response?.error
-                    ? [response.error]
-                    : [];
-
-            if (!errors.length) {
-                return response;
-            }
-            lastError = new Error(errors
-                .map((error) => error?.message || String(error))
-                .join('; '));
-        } catch (error) {
-            lastError = error;
-        }
-
-        if (attempt < attempts) await wait(250 * (2 ** (attempt - 1)));
-    }
-
-    console.error(
-        `[@cocreate/cluster] Failed to persist lifecycle state after ${attempts} attempts:`,
-        lastError?.message || lastError
-    );
-    return null;
-}
-
-/**
- * Synchronizes process status and active cluster state flags to the database server object.
- * 
- * @param {string} [overrideStatus] - Optional status override (e.g. 'stopped', 'restarting')
- */
-async function save(overrideStatus) {
-    if (server?.db) {
-        const current = await server.db.execute({
-            execute: 'db.object.read',
-            array: 'servers',
-            filter: { query: (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .serverQuery */ .a)(server.id), limit: 1 },
-            organizationId: server.organizationId,
-            host: server.host
-        });
-        if (current.success === false || !Array.isArray(current.object) ||
-            (Array.isArray(current.error) ? current.error.length : current.error)) {
-            throw new Error('Unable to read server status before saving state.');
-        }
-        const primary = current.object?.[0]?.primary;
-        if (primary?.status === 'terminating' || primary?.status === 'failed') return;
-    }
-    if (server?.isPrimary) {
-        const primaryStatus = overrideStatus || (server.state?.isShuttingDown ? 'stopped' : 'running');
-        const isPrimaryStopped = primaryStatus === 'stopped';
-
-        const payloadData = {
-            ip: server.ip,
-            host: server.host,
-            // Keep configured capability flags separate from dynamic State.
-            ...(server.isDNS !== undefined && { isDNS: server.isDNS }),
-            ...(server.isProxy !== undefined && { isProxy: server.isProxy }),
-            state: {
-                isDNS: Boolean(server.state?.isDNS),
-                isProxy: Boolean(server.state?.isProxy)
-            },
-            status: (server.state?.status || 'RUNNING').toLowerCase(), // OS level status: 'running', 'rebooting', 'stopped'
-            totalWorkers: server.workers.size,
-            deployment: server.deployment,
-            primary: isPrimaryStopped ? {
-                pid: null,
-                status: 'stopped'
-            } : {
-                pid: process.pid,
-                status: primaryStatus
-            }
-        };
-
-        // If running in single-process mode, also record worker1 state in DB
-        if (server.isWorker) {
-            payloadData.worker1 = isPrimaryStopped ? {
-                pid: null,
-                status: 'stopped',
-                isCordoned: false,
-                isShedding: false,
-                isDraining: false
-            } : {
-                pid: process.pid,
-                status: primaryStatus,
-                isCordoned: server.state?.isCordon || server.state?.isCordoned || false,
-                isShedding: server.state?.isShedding || false,
-                isDraining: server.state?.isDraining || false
-            };
-        }
-
-        const payload = getServerObject(payloadData);
-
-        if (server.db) return await persistLifecycle(payload);
-    } else if (server) {
-        const dbStatus = overrideStatus || (server.state?.isShuttingDown ? 'stopped' : 'running');
-        const isStopped = dbStatus === 'stopped';
-
-        const payload = getServerObject({
-            [`worker${server.workerId}`]: isStopped ? {
-                pid: null,
-                status: 'stopped',
-                isCordoned: false,
-                isShedding: false,
-                isDraining: false
-            } : {
-                pid: process.pid,
-                status: dbStatus,
-                isCordoned: server.state?.isCordon || server.state?.isCordoned || false,
-                isShedding: server.state?.isShedding || false,
-                isDraining: server.state?.isDraining || false
-            }
-        });
-
-        if (server.db) return await persistLifecycle(payload);
-    }
-}
-
-/**
- * Sets process cordon flag and opens/closes listener sockets on worker instances.
- * 
- * @param {boolean|Object} [value=true] - Cordon state toggle value
- * @param {boolean} [internalCall=false] - Flag indicating internal cascade call
- */
-async function cordon(value = true, internalCall = false) {
-    const isCordon = typeof value === 'boolean' ? value : (value && value.value !== undefined ? Boolean(value.value) : true);
-    
-    // Prevent un-cordoning if a higher operational state is active
-    if (!isCordon && (server?.state?.isShedding || server?.state?.isDraining || server?.state?.isShuttingDown)) {
-        console.warn(`[@cocreate/cluster] Blocked un-cordon request. Active states: isShedding=${server?.state?.isShedding}, isDraining=${server?.state?.isDraining}, isShuttingDown=${server?.state?.isShuttingDown}`);
-        return;
-    }
-
-    if (server?.state?.isCordon === isCordon) return;
-    if (server?.state) {
-        server.state.isCordon = isCordon;
-    }
-
-    if (server.isWorker) {
-        if (isCordon) {
-            await server.closeEdgeListeners();
-        } else {
-            await server.restoreEdgeListeners();
-        }
-    }
-    if (server.isPrimary) evaluatePrimaryFallback();
-
-    if (!internalCall) {
-        await save();
-    }
-    
-    const processLabel = server.isPrimary ? `[PRIMARY] (${process.pid})` : `[WORKER] ${process.pid} (ID: ${server.workerId})`;
-    console.log(`[@cocreate/cluster] ${processLabel} isCordon updated to: ${server?.state?.isCordon}`);
-}
-
-/**
- * Manages traffic shedding for specific tenant organization IDs.
- * 
- * @param {boolean|Array|Object} arg - Shedding configuration or organization list
- * @param {boolean} [internalCall=false] - Flag indicating internal cascade call
- */
-async function shed(arg, internalCall = false) {
-    let organizations = [];
-    let isShedding = false;
-
-    if (arg === false || (arg && arg.organizations === false)) {
-        isShedding = false;
-    } else if (arg && arg.organizations !== undefined) {
-        organizations = Array.isArray(arg.organizations) ? arg.organizations : [arg.organizations];
-        isShedding = organizations.length > 0;
-    } else if (arg) {
-        organizations = Array.isArray(arg) ? arg : (typeof arg === 'string' ? [arg] : []);
-        isShedding = organizations.length > 0;
-    }
-
-    // Prevent un-shedding if drain or shutdown is active
-    if (!isShedding && (server?.state?.isDraining || server?.state?.isShuttingDown)) {
-        console.warn(`[@cocreate/cluster] Blocked un-shed request while drain or shutdown is active.`);
-        return;
-    }
-
-    if (server?.state?.isShedding === isShedding && organizations.length === 0) return;
-
-    if (server?.state) {
-        server.state.isShedding = isShedding;
-        server.state.sheddingOrgs = new Set(organizations);
-    }
-
-    if (isShedding) {
-        await cordon(true, true);
-        if (server.isWorker && organizations.length > 0 && server.socket) {
-            console.log(`[@cocreate/cluster] Selective eviction of org IDs:`, organizations);
-            server.socket.destroyOrganizations(organizations);
-        }
-    } else {
-        await cordon(false, true);
-    }
-
-
-    if (!internalCall) {
-        await save();
-    }
-
-    const processLabel = server.isPrimary ? `Primary (${process.pid})` : `Worker ${process.pid} (ID: ${server.workerId})`;
-    console.log(`[@cocreate/cluster] ${processLabel} isShedding updated to: ${server?.state?.isShedding}`);
-}
-
-/**
- * Drains active WebSocket connections and cordons process from accepting new requests.
- * 
- * @param {boolean|Object} [value=true] - Drain state toggle value
- * @param {boolean} [internalCall=false] - Flag indicating internal cascade call
- */
-async function drain(value = true, internalCall = false) {
-    const isDraining = typeof value === 'boolean' ? value : (value && value.value !== undefined ? Boolean(value.value) : true);
-
-    // Prevent un-draining if shutdown is active
-    if (!isDraining && server?.state?.isShuttingDown) {
-        console.warn(`[@cocreate/cluster] Blocked un-drain request while shutdown is active.`);
-        return;
-    }
-
-    if (server?.state?.isDraining === isDraining) return;
-
-    if (server?.state) {
-        server.state.isDraining = isDraining;
-    }
-
-    if (isDraining) {
-        await cordon(true, true);
-        if (server.isWorker && server.socket) {
-            console.log(`[@cocreate/cluster] Worker drain triggered. Purging websocket connections.`);
-            server.socket.destroyAll();
-        }
-    } else {
-        await cordon(false, true);
-    }
-
-
-    if (!internalCall) {
-        await save();
-    }
-
-    const processLabel = server.isPrimary ? `Primary (${process.pid})` : `Worker ${process.pid} (ID: ${server.workerId})`;
-    console.log(`[@cocreate/cluster] ${processLabel} isDraining updated to: ${server?.state?.isDraining}`);
-}
-
-/** Proxies newly accepted TCP connections to peers while preserving active streams. */
-async function proxy(value = true, internalCall = false) {
-    const isProxy = typeof value === 'boolean'
-        ? value
-        : Boolean(value && value.value !== undefined ? value.value : true);
-    if (isProxy && server?.isProxy === false) return;
-    if (!server?.state || server.state.isProxy === isProxy) return;
-    server.state.isProxy = isProxy;
-    await save();
-}
-
-/** Marks this node as DNS-only for routing, while preserving configured intent. */
-async function dns(value = true, internalCall = false) {
-    const isDNS = typeof value === 'boolean'
-        ? value
-        : Boolean(value && value.value !== undefined ? value.value : true);
-    if (isDNS && server?.isDNS === false) return;
-    if (!server?.state || server.state.isDNS === isDNS) return;
-    server.state.isDNS = isDNS;
-    await save();
-}
-
-/**
- * Triggers a process restart across primary or worker processes.
- * 
- * @param {Object} [payload={}] - Payload options
- * @param {boolean} [fromEvent=false] - Event trigger flag
- */
-async function restart(payload = {}, fromEvent = false) {
-    if (!fromEvent) {
-        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.restart' });
-    }
-
-    if (server.isPrimary) {
-        if (payload && (payload.isPrimary || payload.primary)) {
-            console.log(`[@cocreate/cluster] [PRIMARY] App restart commanded. Triggering global graceful shutdown...`);
-            triggerGlobalShutdown('API_RESTART');
-        }
-    } else {
-        if (payload && (payload.isPrimary || payload.primary)) return;
-
-        console.log(`[@cocreate/cluster] [WORKER ${server.workerId}] Restart triggered. Commencing drain...`);
-        await save('restarting');
-        await shutdownWorker('API_RESTART');
-    }
-}
-
-/**
- * Triggers an OS kernel reboot sequence on the primary node.
- * 
- * @param {Object} [payload={}] - Payload options
- * @param {boolean} [fromEvent=false] - Event trigger flag
- */
-function reboot(payload = {}, fromEvent = false) {
-    if (!fromEvent) {
-        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.reboot' });
-    }
-
-    if (!server.isPrimary) return;
-
-    console.log(`[@cocreate/cluster] [PRIMARY] OS Reboot requested. Commencing graceful shutdown before kernel reboot...`);
-    if (server.state) server.state.status = 'REBOOTING';
-    
-    save();
-
-    triggerGlobalShutdown('OS_REBOOT', () => {
-        console.log(`[@cocreate/cluster] [PRIMARY] Executing OS Reboot: sudo reboot`);
-        (0,node_child_process__WEBPACK_IMPORTED_MODULE_2__.exec)('sudo reboot', (err) => {
-            if (err) {
-                console.error("[@cocreate/cluster] Failed to execute sudo reboot:", err.message);
-                process.exit(1);
-            }
-        });
-    });
-}
-
-/**
- * Triggers an OS poweroff sequence on the primary node.
- * 
- * @param {Object} [payload={}] - Payload options
- * @param {boolean} [fromEvent=false] - Event trigger flag
- */
-function shutdown(payload = {}, fromEvent = false) {
-    if (!fromEvent) {
-        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.shutdown' });
-    }
-
-    if (!server.isPrimary) return;
-
-    console.log(`[@cocreate/cluster] [PRIMARY] OS Shutdown requested. Commencing graceful shutdown before VM poweroff...`);
-    if (server.state) server.state.status = 'STOPPED';
-
-    triggerGlobalShutdown('OS_SHUTDOWN', () => {
-        console.log(`[@cocreate/cluster] [PRIMARY] Executing OS Poweroff: sudo poweroff`);
-        (0,node_child_process__WEBPACK_IMPORTED_MODULE_2__.exec)('sudo poweroff', (err) => {
-            if (err) {
-                console.error("[@cocreate/cluster] Failed to execute sudo poweroff:", err.message);
-                process.exit(1);
-            }
-        });
-    });
-}
-
-/**
- * Orchestrates graceful shutdown across the primary and its native workers.
- * 
- * @param {string} reason - Cause for shutdown sequence initiation
- * @param {Function} [completionCallback] - Completion callback function
- */
-async function triggerGlobalShutdown(reason, completionCallback) {
-    if (!server.isPrimary || server.state?.isShuttingDown) return;
-    const shutdownDeadline = Date.now() + stateConfig.shutdownTimeoutMs;
-
-    console.log(`\n[@cocreate/cluster] [PRIMARY] Commencing Global Shutdown Sequence (Reason: ${reason})...`);
-    
-    if (server.state) {
-        server.state.isShuttingDown = true;
-        server.state.shutdownCompletionCallback = completionCallback;
-
-        // Update top-level status only if this is an explicit OS-level reboot or poweroff
-        if (reason === 'OS_SHUTDOWN') {
-            server.state.status = 'STOPPED';
-        } else if (reason === 'OS_REBOOT') {
-            server.state.status = 'REBOOTING';
-        }
-    }
-
-    // Publish stopped state unless the server already has a failed/terminating outcome.
-    await save('stopped');
-
-    // Step 1: Execute primary drain
-    await drain(true, true);
-
-    let finalizing;
-    const finalizeShutdown = () => {
-        if (finalizing) return finalizing;
-        finalizing = (async () => {
-            if (server.state?.primaryShutdownTimeout) {
-                clearTimeout(server.state.primaryShutdownTimeout);
-                server.state.primaryShutdownTimeout = null;
-            }
-            // In single-process mode consumers such as AI live on the primary.
-            if (server.isWorker) await runShutdownHandlers(reason);
-            const remaining = shutdownDeadline - Date.now();
-            if (remaining > 0) {
-                try { await server.repository?.stop(reason, { timeoutMs: remaining }); }
-                catch { console.error('[@cocreate/cluster] Repository shutdown checkpoint failed or timed out.'); }
-            }
-            await save('stopped');
-        })();
-        return finalizing;
-    };
-
-    if (server.state) server.state.finalizeShutdown = finalizeShutdown;
-
-    // Step 3: Safety timeout
-    if (server.state) {
-        server.state.primaryShutdownTimeout = setTimeout(async () => {
-            console.error(`[@cocreate/cluster] [PRIMARY] Shutdown Timeout exceeded (${stateConfig.shutdownTimeoutMs / 1000}s). Forcing process exit.`);
-            await finalizeShutdown();
-            if (typeof completionCallback === 'function') completionCallback();
-            else process.exit(1);
-        }, stateConfig.shutdownTimeoutMs);
-    }
-
-    // Native cluster worker handles deliver SIGTERM; each worker's process
-    // signal handler runs its bounded State shutdown lifecycle.
-    server.workers?.clear?.();
-    
-    if (server.workers && server.workers.size === 0) {
-        console.log("[@cocreate/cluster] [PRIMARY] No active workers detected. Concluding shutdown.");
-        await finalizeShutdown();
-        if (typeof completionCallback === 'function') setTimeout(completionCallback, 1000);
-        else setTimeout(() => process.exit(0), 1000);
-    }
-}
-
-/**
- * Evaluates active worker states and activates/deactivates emergency primary fallback HTTP server.
- */
-function evaluatePrimaryFallback() {
-    if (!server?.isPrimary) return;
-    if (server.isWorker) {
-        closeFallbackServers();
-        return;
-    }
-    if (server.state?.isShuttingDown) {
-        closeFallbackServers();
-        return;
-    }
-
-    const workersList = server.workers ? Array.from(server.workers.values()) : [];
-    const allWorkersDown = workersList.length === 0 || workersList.every(w => w.isListening === false);
-    const isCordoned = Boolean(server.state?.isCordon || server.state?.isCordoned);
-
-    if (allWorkersDown || isCordoned) {
-        if (!fallbackServers.size) {
-            const ports = server.config.get('ports') || {};
-            const BIND_IP = process.env.BIND_IP || server.bindIp || '0.0.0.0';
-
-            const handleFallback = (req, res) => {
-                res.writeHead(503, {
-                    "Content-Type": "text/plain",
-                    "Retry-After": "5"
-                });
-                res.end("Service Unavailable: All workers cordoned or inactive");
-            };
-            
-            const configured = new Map([
-                [Number(ports.http ?? 80), false],
-                [Number(ports.https ?? 443), true]
-            ]);
-            for (const [port, secure] of configured) {
-                if (secure && (!server.tls || typeof server.tls.createHttpsOptions !== 'function')) continue;
-                const listener = secure
-                    ? node_https__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(server.tls.createHttpsOptions(server), handleFallback)
-                    : node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer(handleFallback);
-                fallbackServers.set(port, listener);
-                listener.listen(port, BIND_IP);
-            }
-            
-            console.log(`[@cocreate/cluster] [PRIMARY] All workers cordoned/down. Primary fallback active (500 mode).`);
-        }
-    } else {
-        if (fallbackServers.size) {
-            closeFallbackServers();
-            console.log(`[@cocreate/cluster] [PRIMARY] Workers active. Deactivating Primary fallback.`);
-        }
-    }
-}
-
-/** Publishes readiness after Node reports every native worker listening. */
-async function handleWorkersReady() {
-    if (!server?.isPrimary) return;
-    evaluatePrimaryFallback();
-    const workersReady = server.workers.size > 0 &&
-        [...server.workers.values()].every(item => item.isListening);
-    if (!workersReady) return;
-
-    try {
-        await save('running');
-        await server.repository?.publish();
-    } catch (error) {
-        console.error(
-            '[@cocreate/cluster] Failed to publish primary readiness or initial repository data:',
-            error.message
-        );
-    }
-}
-
-/**
- * Initializes the StateManager service.
- * 
- * @param {Object} serverInstance - Core server instance
- * @returns {Promise<Object>} State object containing initial state flags, configuration, and control methods
- */
-async function init(serverInstance) {
-    server = serverInstance;
-
-    await loadStateConfig();
-    setupSignalHandlers();
-
-    if (server.isWorker) {
-        server.on('telemetry', payload => {
-            applyTelemetryState(payload?.data || payload).catch(error => {
-                console.error('[@cocreate/cluster] Failed to apply telemetry state policy:', error.message);
-            });
-        });
-    }
-
-    return {
-        config: stateConfig,
-        status: 'RUNNING',
-        isCordon: false,
-        get isCordoned() { return this.isCordon; },
-        set isCordoned(val) { this.isCordon = val; },
-        isShedding: false,
-        isDraining: false,
-        isShuttingDown: false,
-        isDNS: false,
-        isProxy: false,
-        sheddingOrgs: new Set(),
-        execute: executeState,
-        workersReady: handleWorkersReady,
-        getServerObject,
-        save,
-        cordon,
-        shed,
-        drain,
-        dns,
-        proxy,
-        restart,
-        reboot,
-        shutdown,
-        triggerGlobalShutdown,
-        evaluatePrimaryFallback
-    };
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
-    init
-});
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
-/* harmony export */ ]);
-
-
-/***/ },
-
-/***/ 1683
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* unused harmony export Workers */
-/* harmony import */ var node_events__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2849);
-/* harmony import */ var node_cluster__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8698);
-/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6674);
-/* harmony import */ var _cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8152);
-/* harmony import */ var _state_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3521);
-/********************************************************************************
- * Copyright (C) 2026 CoCreate and Contributors.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published
- * by the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- *
- ********************************************************************************/
-
-
-
-
-
-
-
-/**
- * Tracks local Node.js worker processes by logical ID and owns fork, readiness,
- * respawn, and drain coordination.
- * @public
- * @environment server
- */
-class Workers extends Map {
-    #emitter = new node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter();
-    #exitListener;
-    #config = { workers: 0 };
-    #deleting = new Set();
-    #respawns = new Map();
-    #environments = new Map();
-
-    /**
-     * Creates the local worker collection and lifecycle interface.
-     * @param {CoCreateServer} server - Reference to parent server instance.
- * @public
- * @environment server
- */
-    constructor(server) {
-        super();
-        this.server = server;
-        this.isPrimary = node_cluster__WEBPACK_IMPORTED_MODULE_1__["default"].isPrimary;
-        this.awareness = new Map();
-        this.workerId = this.isPrimary ? null : (parseInt(process.env.WORKER_ID, 10) || 1);
-    }
-
-    get isWorker() { return !this.isPrimary || this.#config.workers === 0; }
-
-    /** Compatibility collection view for the former ClusterManager interface. */
-    get workers() { return this; }
-
-    /** Delegate event listeners without polluting top-level prototype  * @private
- * @environment server
- */
-    on(event, listener) { this.#emitter.on(event, listener); return this; }
-    once(event, listener) { this.#emitter.once(event, listener); return this; }
-    off(event, listener) { this.#emitter.off(event, listener); return this; }
-    emit(event, ...args) { return this.#emitter.emit(event, ...args); }
-
-    /**
-     * Resolves worker count configuration and assigns worker identity.
-     * @param {string|number|boolean} [configuredWorkers] - Fork count; unset uses CPU count, zero runs work in the primary, and negative values reserve CPUs.
- * @private
- * @environment server
- */
-    configureWorkers(configuredWorkers) {
-        const cpuCount = node_os__WEBPACK_IMPORTED_MODULE_2__["default"].cpus().length;
-        if (configuredWorkers === undefined || configuredWorkers === null || configuredWorkers === '') {
-            this.#config.workers = cpuCount;
-        } else if (configuredWorkers === false || configuredWorkers === 'false') {
-            this.#config.workers = 0;
-        } else {
-            const parsedWorkers = Number(configuredWorkers);
-            if (!Number.isInteger(parsedWorkers)) {
-                throw new TypeError('Worker count must be an integer, false, or unset.');
-            }
-            this.#config.workers = parsedWorkers < 0
-                ? Math.max(0, cpuCount + parsedWorkers)
-                : parsedWorkers;
-        }
-
-        if (this.isPrimary && this.#config.workers === 0) {
-            this.workerId = 1;
-        }
-
-        this.server.workerId = this.workerId;
-        this.server.isPrimary = this.isPrimary;
-        this.server.isWorker = this.isWorker;
-    }
-
-    setListening(workerId, isListening) {
-        const worker = this.get(workerId);
-        if (!worker || this.#deleting.has(workerId)) return;
-        worker.isListening = Boolean(isListening);
-        if (worker.isListening && [...this.values()].every(item => item.isListening))
-            this.server.state?.workersReady?.();
-        return worker;
-    }
-
-    async #handleWorkerExit(worker, code, signal) {
-        console.log(`[@cocreate/cluster] [PRIMARY] Worker ${worker.process.pid} exited (Code: ${code}, Signal: ${signal})`);
-
-        let deadWorkerId = null;
-        for (let [id, w] of this.entries()) {
-            if (w.pid === worker.process.pid) {
-                deadWorkerId = id;
-                super.delete(id);
-                break;
-            }
-        }
-
-        if (deadWorkerId === null) return;
-
-        for (const organizationId of [...this.awareness.keys()]) {
-            (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__/* .removeAwareness */ .UE)(this.awareness, organizationId, deadWorkerId);
-        }
-
-        if (this.server.state?.evaluatePrimaryFallback) {
-            this.server.state.evaluatePrimaryFallback();
-        }
-
-        if (deadWorkerId && this.server.db) {
-            await this.server.db.execute(this.server.state.getServerObject({
-                totalWorkers: this.size,
-                [`worker${deadWorkerId}`]: {
-                    pid: null,
-                    status: 'stopped',
-                    isCordoned: false,
-                    isShedding: false,
-                    isDraining: false
-                }
-            }));
-        }
-
-        const explicitlyDeleted = this.#deleting.delete(deadWorkerId);
-        if (explicitlyDeleted) this.#environments.delete(deadWorkerId);
-        const state = this.server.state;
-        const isCordoned = state?.isCordon || state?.isCordoned;
-
-        if (state?.isShuttingDown || state?.isDraining || isCordoned) {
-            this.#environments.delete(deadWorkerId);
-            console.log(`[@cocreate/cluster] [PRIMARY] Worker ${worker.process.pid} removed. Active workers remaining: ${this.size}`);
-
-            if (this.size === 0) {
-                console.log("[@cocreate/cluster] [PRIMARY] All workers successfully drained.");
-                if (state?.isShuttingDown) await state.finalizeShutdown?.();
-                if (typeof this.server.state.shutdownCompletionCallback === 'function') {
-                    this.server.state.shutdownCompletionCallback();
-                } else if (state?.isShuttingDown) {
-                    process.exit(0);
-                }
-            }
-            return;
-        }
-
-        if (explicitlyDeleted) return;
-        const targetId = deadWorkerId;
-
-        this.#respawns.set(targetId, setTimeout(() => {
-            this.#respawns.delete(targetId);
-            if (this.server.state?.isShuttingDown || this.server.state?.isDraining ||
-                this.server.state?.isCordon || this.server.state?.isCordoned) {
-                this.#environments.delete(targetId);
-                return;
-            }
-            console.log(`[@cocreate/cluster] [PRIMARY] Respawning Worker ${targetId}...`);
-            this.#spawn(targetId, this.#environments.get(targetId));
-        }, 2000));
-    }
-
-    /** Create a worker and return its tracked record. Options are fork environment variables. */
-    add(options = {}) {
-        if (!options || typeof options !== 'object' || Array.isArray(options)) {
-            throw new TypeError('Worker options must be an environment object.');
-        }
-        let workerId = this.isWorker && this.isPrimary ? this.workerId + 1 : 1;
-        while (this.has(workerId) || this.#respawns.has(workerId)) workerId++;
-        return this.#spawn(workerId, options);
-    }
-
-    /** Patch metadata in place; process identity and readiness remain lifecycle-owned. */
-    set(workerId, updates) {
-        const record = this.get(workerId);
-        if (!record) throw new Error(`Worker ${workerId} is not tracked.`);
-        if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
-            throw new TypeError('Worker updates must be an object.');
-        }
-        for (const [key, value] of Object.entries(updates)) {
-            if (['id', 'pid', 'process', 'isListening', '__proto__', 'constructor', 'prototype'].includes(key)) continue;
-            record[key] = value;
-        }
-    }
-
-    /** Request graceful shutdown; retain the record until exit and suppress replacement. */
-    delete(workerId) {
-        if (this.#respawns.has(workerId)) {
-            clearTimeout(this.#respawns.get(workerId));
-            this.#respawns.delete(workerId);
-            this.#environments.delete(workerId);
-        }
-        const record = this.get(workerId);
-        if (!record) {
-            if (this.#environments.has(workerId)) this.#deleting.add(workerId);
-            return;
-        }
-        if (this.#deleting.has(workerId)) return;
-        this.#deleting.add(workerId);
-        record.isListening = false;
-        this.server.state?.evaluatePrimaryFallback?.();
-        // Node's native cluster process handle delivers SIGTERM directly; the
-        // worker State signal handler performs bounded service cleanup.
-        record.process.kill('SIGTERM');
-    }
-
-    /** Clear the managed collection through the same worker shutdown lifecycle. */
-    clear() {
-        for (const id of new Set([...this.keys(), ...this.#respawns.keys()])) this.delete(id);
-    }
-
-    #spawn(workerId, options = {}) {
-        if (!this.isPrimary) throw new Error('Only the primary can add workers.');
-        if (this.has(workerId)) throw new Error(`Worker ${workerId} is already tracked.`);
-        if (!this.#exitListener) {
-            this.#exitListener = (worker, code, signal) => this.#handleWorkerExit(worker, code, signal);
-            node_cluster__WEBPACK_IMPORTED_MODULE_1__["default"].on('exit', this.#exitListener);
-        }
-        const worker = node_cluster__WEBPACK_IMPORTED_MODULE_1__["default"].fork({
-            ...options,
-            WORKER_ID: String(workerId),
-            serverId: String(this.server.id || ''),
-            SERVER_IP: String(this.server.ip || '127.0.0.1'),
-            SERVER_BIND_IP: String(this.server.bindIp || ''),
-            ...(this.server.isDNS !== undefined && { SERVER_IS_DNS: String(this.server.isDNS) }),
-            ...(this.server.isProxy !== undefined && { SERVER_IS_PROXY: String(this.server.isProxy) }),
-            SERVER_DEPLOYMENT: JSON.stringify(this.server.deployment || {}),
-        });
-        worker.on('error', error => {
-            console.error(`[@cocreate/cluster] [PRIMARY] Error on Worker ${workerId}:`, error.message);
-        });
-        worker.on('listening', () => this.setListening(workerId, true));
-        const record = {
-            id: workerId,
-            pid: worker.process.pid,
-            process: worker,
-            isListening: false
-        };
-        super.set(workerId, record);
-        this.#environments.set(workerId, { ...options });
-        return record;
-    }
-
-    initialState(persistedServer = {}) {
-        const state = { totalWorkers: this.size };
-        for (let id = 1; id <= Math.max(1, this.#config.workers); id++) {
-            state[`worker${id}`] = { pid: null, status: 'stopped', isCordoned: false, isShedding: false, isDraining: false };
-        }
-        for (const field of Object.keys(persistedServer || {})) {
-            if (/^worker[1-9]\d*$/.test(field) && !Object.hasOwn(state, field)) {
-                state[`$unset.${field}`] = true;
-            }
-        }
-        return state;
-    }
-
-    /**
-     * Initializes primary cluster forks and listens for exit signals.
- * @private
- * @environment server
- */
-    async setupPrimaryCluster() {
-        if (!this.server.state)
-            this.server.state = await _state_js__WEBPACK_IMPORTED_MODULE_4__/* ["default"].init */ .Ay.init(this.server);
-        if (!this.isPrimary || this.isWorker) return false;
-
-        console.log(`[@cocreate/cluster] [PRIMARY] Orchestrator creating ${this.#config.workers} workers.`);
-
-        for (let i = 0; i < this.#config.workers; i++) this.#spawn(i + 1);
-        return true;
-    }
-}
-
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Workers);
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
 /* harmony export */ ]);
 
 
@@ -7442,7 +4514,7 @@ _core_js__WEBPACK_IMPORTED_MODULE_6__/* .configAPI */ .vt.init = init;
  */
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "default", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
 /* harmony export */ ]);
 
 
@@ -9860,213 +6932,6 @@ const cron = {
 
 /***/ },
 
-/***/ 9377
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   e: () => (/* binding */ createAwareness)
-/* harmony export */ });
-/** Volatile server/worker data location registry and direct UUID acquisition. */
-function createAwareness(server, send) {
-    return new Awareness(server, send)
-}
-
-class Awareness {
-    #server
-    #send
-    #registered = new Set()
-
-    constructor(server, send) {
-        this.#server = server
-        this.#send = send
-    }
-
-    async register(request, entry, response) {
-        const [target, operation] = String(request.execute ?? '').replace(/^db\./, '').split('.')
-        if (target !== 'object' || entry.awarenessPrimary && request.array?.uuid === entry.awarenessPrimary ||
-            !['create', 'read', 'update', 'delete'].includes(operation) ||
-            !Array.isArray(response[target]) || typeof request.storage !== 'string' ||
-            typeof request.database !== 'string') return
-        const serverId = this.#server.id == null ? undefined : String(this.#server.id)
-        if (!serverId) return
-        const awarenessArray = await this.#array(request, entry, true)
-        if (!awarenessArray) return
-        const workerId = this.#server.workerId ?? 1
-        const clusterId = this.#server.clusterId == null || this.#server.clusterId === ''
-            ? undefined : this.#server.clusterId
-        const scope = { organizationId: entry.uuid, storage: request.storage, database: request.database,
-            array: { uuid: awarenessArray.uuid }, _dbAwareness: true }
-        const leaves = [...new Map(response[target].filter(leaf => leaf?.uuid).map(leaf => [leaf.uuid, leaf])).values()]
-        const records = leaves.filter(leaf => operation === 'delete' ||
-            !this.#registered.has(`${entry.uuid}\0${serverId}\0${workerId}\0${leaf.uuid}`))
-        if (!records.length) return
-        const uuids = records.map(leaf => `awareness-${encodeURIComponent(serverId)}-${encodeURIComponent(leaf.uuid)}`)
-        const lookup = await this.#send({ ...scope, execute: 'db.object.read',
-            object: uuids.map(uuid => ({ uuid })) })
-        if (!lookup.success) return
-        const current = new Map((lookup.object ?? []).map(record => [record.leafId, record]))
-        const create = [], update = [], remove = []
-        for (const leaf of records) {
-            const key = `${entry.uuid}\0${serverId}\0${workerId}\0${leaf.uuid}`
-            const record = current.get(leaf.uuid)
-            if (operation === 'delete') {
-                if (!record) { this.#registered.delete(key); continue }
-                const workers = (record.workers ?? []).filter(id => id !== workerId)
-                if (workers.length) update.push({ uuid: record.uuid, workers })
-                else remove.push({ uuid: record.uuid })
-            } else if (!record) {
-                create.push({ uuid: uuids[records.indexOf(leaf)], serverId, leafId: leaf.uuid, workers: [workerId],
-                    ...(clusterId === undefined ? {} : { clusterId }) })
-            } else if ((record.workers ?? []).includes(workerId)) {
-                if (clusterId !== undefined && record.clusterId !== clusterId)
-                    update.push({ uuid: record.uuid, clusterId })
-                this.#registered.add(key)
-            } else update.push({ uuid: record.uuid, '$addToSet.workers': workerId,
-                ...(clusterId === undefined || record.clusterId === clusterId ? {} : { clusterId }) })
-        }
-        const publish = async (method, values) => {
-            if (!values.length) return false
-            const changed = await this.#send({ ...scope, execute: `db.object.${method}`, object: values })
-            if (!changed.success) return false
-            if (typeof this.#server.send === 'function') {
-                try { await this.#server.send({ ...changed, organizationId: entry.uuid }) }
-                catch (error) { console.error('DB awareness propagation failed:', error.message) }
-            }
-            return true
-        }
-        if (await publish('create', create)) for (const item of create)
-            this.#registered.add(`${entry.uuid}\0${serverId}\0${workerId}\0${item.leafId}`)
-        if (await publish('update', update)) for (const item of update) {
-            const leafId = records.find(leaf => current.get(leaf.uuid)?.uuid === item.uuid)?.uuid
-            if (leafId) {
-                const key = `${entry.uuid}\0${serverId}\0${workerId}\0${leafId}`
-                if (operation === 'delete') this.#registered.delete(key)
-                else this.#registered.add(key)
-            }
-        }
-        if (await publish('delete', remove)) for (const leaf of records) {
-            const record = current.get(leaf.uuid)
-            if (record && remove.some(item => item.uuid === record.uuid))
-                this.#registered.delete(`${entry.uuid}\0${serverId}\0${workerId}\0${leaf.uuid}`)
-        }
-    }
-
-    async acquire(request, entry, emptyResponse) {
-        if (typeof this.#server.send !== 'function' || typeof request.storage !== 'string' ||
-            typeof request.database !== 'string' ||
-            String(request.execute).replace(/^db\./, '') !== 'object.read' || request.object?.uuid == null)
-            return emptyResponse
-        const awarenessArray = await this.#array(request, entry, true)
-        const scope = { organizationId: entry.uuid, storage: request.storage, database: request.database,
-            ...(awarenessArray ? { array: { uuid: awarenessArray.uuid } } : {}), _dbAwareness: true }
-        let lookup = { success: true, object: [] }
-        if (awarenessArray) {
-            for (let attempt = 0; attempt < 4; attempt++) {
-                lookup = await this.#send({ ...scope, execute: 'db.object.read',
-                    filter: { query: { leafId: request.object.uuid }, limit: 0 } })
-                if (!lookup.success || lookup.object?.length) break
-                await new Promise(resolve => setTimeout(resolve, 0))
-            }
-        }
-        const sources = lookup?.success ? lookup.object ?? [] : []
-        const candidates = []
-        for (const source of sources) {
-            if (source.workers?.length)
-                for (const worker of source.workers) candidates.push({ serverId: source.serverId, worker })
-            else candidates.push({ serverId: source.serverId })
-        }
-        candidates.sort((left, right) => String(left.serverId).localeCompare(String(right.serverId)) ||
-            Number(left.worker ?? 0) - Number(right.worker ?? 0))
-        candidates.length = Math.min(candidates.length, 5)
-        const bootstrap = this.#server.bootstrapPeer
-        if (bootstrap && !candidates.some(item => item.serverId === bootstrap))
-            candidates.push({ serverId: bootstrap })
-        if (!candidates.some(item => item.broadcast)) candidates.push({ broadcast: true })
-        const deadline = Date.now() + 3000
-        const sendPeer = async location => {
-            const remaining = deadline - Date.now()
-            if (remaining <= 0) return undefined
-            const peerRequest = { ...request, organizationId: entry.uuid, _dbAcquire: true,
-                ...(location.broadcast ? { broadcast: true } : { server: location.serverId }),
-                ...(location.worker === undefined ? {} : { worker: location.worker }) }
-            let timer
-            try {
-                return await Promise.race([Promise.resolve(this.#server.send(peerRequest)),
-                    new Promise(resolve => { timer = setTimeout(() => resolve(undefined),
-                        location.broadcast ? remaining : Math.min(remaining, 500)) })])
-            } finally { clearTimeout(timer) }
-        }
-        const comparable = value => {
-            const copy = { ...value }
-            delete copy.parent
-            delete copy._tree
-            return JSON.stringify(copy)
-        }
-        let bestValue, bestVersion = -Infinity, ambiguousVersion = false
-        for (const location of candidates) {
-            if (Date.now() >= deadline) break
-            let remote
-            try { remote = await sendPeer(location) } catch { continue }
-            const value = remote?.success && remote.object?.find(item => item?.uuid === request.object.uuid)
-            if (!value) continue
-            const version = Date.parse(value.updated?.on ?? value.updated ?? '')
-            if (!bestValue || Number.isFinite(version) && version > bestVersion) {
-                bestValue = value
-                bestVersion = Number.isFinite(version) ? version : -Infinity
-                ambiguousVersion = false
-            } else if (Number.isFinite(version) && version === bestVersion && comparable(value) !== comparable(bestValue)) {
-                ambiguousVersion = true
-            }
-        }
-        if (!bestValue || ambiguousVersion && Number.isFinite(bestVersion)) return emptyResponse
-        const { server: _server, worker: _worker, _dbAcquire: _acquire, _dbAwareness: _awareness, ...sourceRequest } = request
-        const localValue = { ...bestValue }
-        delete localValue.parent
-        delete localValue._tree
-        const restored = await this.#send({ ...sourceRequest, execute: 'db.object.create', object: localValue,
-            _dbAcquire: true })
-        if (!restored.success) {
-            const fresh = await this.#send({ ...request, _dbAcquire: true, _dbAwareness: true })
-            return fresh.object?.length ? fresh : emptyResponse
-        }
-        const acquired = await this.#send({ ...request, _dbAcquire: true, _dbAwareness: true })
-        if (acquired.object?.length) {
-            await this.register({ ...request, execute: 'db.object.read' }, entry, acquired)
-            return acquired
-        }
-        return emptyResponse
-    }
-
-    async #array(request, entry, create) {
-        if (entry.awarenessUuid) return { uuid: entry.awarenessUuid }
-        const scope = { organizationId: entry.uuid, storage: request.storage, database: request.database,
-            _dbAwareness: true }
-        let result = await this.#send({ ...scope, execute: 'db.array.read', filter: { query: { name: 'awareness' }, limit: 1 } })
-        let array = result.success && result.array?.find(item => item.name === 'awareness')
-        const uuid = `awareness-${encodeURIComponent(entry.uuid)}-${encodeURIComponent(request.storage)}-${encodeURIComponent(request.database)}`
-        if (!array && create) {
-            result = await this.#send({ ...scope, execute: 'db.array.create', array: { uuid, name: 'awareness' } })
-            array = result.success && result.array?.find(item => item.name === 'awareness')
-            if (array && typeof this.#server.send === 'function') {
-                try { await this.#server.send({ ...result, organizationId: entry.uuid }) }
-                catch (error) { console.error('DB awareness array propagation failed:', error.message) }
-            }
-        }
-        if (!array && create) {
-            result = await this.#send({ ...scope, execute: 'db.array.read', array: { uuid } })
-            array = result.success && result.array?.find(item => item.uuid === uuid)
-        }
-        if (!array?.uuid) return undefined
-        entry.awarenessUuid = array.uuid
-        entry.awarenessPrimary = array.uuid
-        entry.awarenessParentPrimary = array.parent
-        return array
-    }
-}
-
-
-/***/ },
-
 /***/ 5578
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -10130,9 +6995,7 @@ const databaseRuntimes = new WeakMap()
 /* harmony import */ var _trees_index_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9006);
 /* harmony import */ var _configuration_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5578);
 /* harmony import */ var _context_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4147);
-/* harmony import */ var _awareness_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(9377);
-/* harmony import */ var _trees_tree_index_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(175);
-
+/* harmony import */ var _trees_tree_index_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(175);
 
 
 
@@ -10174,10 +7037,8 @@ async function createRuntime(server = {}, options = {}) {
     const memoryBaseline = options.memoryBaselineBytes === undefined ? await readAvailableMemory() :
         { total: undefined, available: options.memoryBaselineBytes }
     const config = (0,_configuration_js__WEBPACK_IMPORTED_MODULE_3__/* .createConfiguration */ .$)({ ...options.config,
-        ...(options.basePath === undefined ? {} : { basePath: options.basePath }),
         ...(options.roots === undefined ? {} : { roots: options.roots }) })
-    const path = options.basePath ?? options.directory ?? config.path ?? config.basePath ?? config.directory
-    config.path = path
+    const path = config.persistencePath
     const configured = options.persistence ?? (config.persistence === false ? false : server.persistence)
     let persistence = configured === false ? undefined : configured
     if (!persistence && configured !== false) {
@@ -10202,13 +7063,9 @@ async function createRuntime(server = {}, options = {}) {
 }
 
 async function init(server = {}, options = {}) {
-    let config = options.config
-    if (config === undefined && options.prompt !== false) {
-        const { default: Config } = await Promise.resolve(/* import() */).then(() => (__webpack_require__(9683)))
-        const result = await Config.prompt(options.questions ?? { db: {} }, true, options.questions !== undefined)
-        config = result?.db
-    }
+    const config = options.config ?? server.config?.get('db')
     const runtime = await createRuntime(server, { ...options, config })
+    if (server.organizationId) await runtime.initializeLocalOrganization()
     runtime.listen()
     const db = {
         get config() { return runtime.config },
@@ -10220,16 +7077,7 @@ async function init(server = {}, options = {}) {
         },
         get persistence() { return runtime.persistence },
         set persistence(resource) { runtime.persistence = resource },
-        async execute(request, { send = false } = {}) {
-            if (!send) return runtime.send(request)
-            const { response, ...data } = request ?? {}
-            const result = typeof data.execute === 'string' && data.execute.startsWith(requestPrefix)
-                ? await runtime.send(data)
-                : { ...data, success: false, error: ['Expected a db.* execute operation'] }
-            if (typeof server.send === 'function') await server.send(result)
-            return result
-        },
-        send: runtime.send.bind(runtime),
+        execute: runtime.execute.bind(runtime),
         close: runtime.close.bind(runtime)
     }
     _context_js__WEBPACK_IMPORTED_MODULE_4__/* .databaseRuntimes */ .t.set(db, runtime)
@@ -10238,7 +7086,6 @@ async function init(server = {}, options = {}) {
 
 class DB {
     #server
-    #awareness
     #telemetryListener
     #requestListener
     #persistence
@@ -10268,10 +7115,9 @@ class DB {
         this.mode = mode
         this.planner = plan
         this.#server = server
-        this.#awareness = (0,_awareness_js__WEBPACK_IMPORTED_MODULE_5__/* .createAwareness */ .e)(server, request => this.send(request))
         this.#persistence = persistence
         this.#platformOrganizationUuid = server.organizationId ?? config.organizationId
-        this.#treeOptions = { ...options.treeOptions, path: config.path,
+        this.#treeOptions = { ...options.treeOptions, path: config.persistencePath,
             size: options.treeOptions?.size ?? options.size,
             leafSize: options.treeOptions?.leafSize ?? options.leafSize }
         const availableMemory = options.memoryBaseline?.available
@@ -10279,6 +7125,14 @@ class DB {
             nodeUsedPercent: 0, hostUsedPercent: 0, peakNodeUsedPercent: 0, harvesting: false, rejecting: false,
             harvestCycles: 0, treesHarvested: 0, harvestError: undefined, lastHarvest: undefined }
         this.trees = new _trees_index_js__WEBPACK_IMPORTED_MODULE_2__/* .Trees */ .Y({ persistence, planner: plan, execute: options.execute, diskFirst: mode === 'disk-first',
+            awarenessServer: server,
+            awarenessExecute: async request => {
+                if (this.#closing) return { success: false, error: ['DB is closing'] }
+                const result = await this.execute(request)
+                if (result.success && typeof server.send === 'function' && !request.execute.endsWith('.read'))
+                    try { await server.send(result) } catch {}
+                return result
+            },
             onHarvest: result => {
                 this.memory.harvestCycles++
                 this.memory.treesHarvested += result.count
@@ -10298,12 +7152,16 @@ class DB {
         }
     }
 
+    async initializeLocalOrganization() {
+        await this.#getOrganization(this.#platformOrganizationUuid)
+    }
+
     listen() {
         if (typeof this.#server.on !== 'function' || this.#requestListener) return
         this.#requestListener = request => {
             if (typeof request?.execute !== 'string' || !request.execute.startsWith(requestPrefix) ||
                 request.response === true || typeof request.success === 'boolean') return request
-            return this.send(request)
+            return this.execute(request)
         }
         this.#server.on(requestEvent, this.#requestListener)
     }
@@ -10313,10 +7171,16 @@ class DB {
         const host = isRecord(selector) ? selector.host : undefined
         let record
         if (host && this.#platformOrganizationUuid) {
-            record = await this.#readPlatformOrganization({ host })
-            if (!record || uuid && String(record.uuid) !== String(uuid))
-                throw new Error(`Organization not found for host: ${host}`)
-            uuid = record.uuid
+            const isPlatformHost = matchesHostname(host, this.#server.host) &&
+                (!uuid || String(uuid) === String(this.#platformOrganizationUuid))
+            if (isPlatformHost) {
+                uuid = this.#platformOrganizationUuid
+            } else {
+                record = await this.#readPlatformOrganization({ host })
+                if (!record || uuid && String(record.uuid) !== String(uuid))
+                    throw new Error(`Organization not found for host: ${host}`)
+                uuid = record.uuid
+            }
         } else if (typeof uuid !== 'string' || !uuid) {
             throw new TypeError('organizationId UUID is required to select a database')
         }
@@ -10341,8 +7205,7 @@ class DB {
 
     async #initializeOrganization(entry, record, platform) {
         const uuid = entry.uuid
-        if (record && !isRecord(record.roots)) throw new Error(`Organization ${uuid} does not define roots`)
-        const roots = record?.roots ?? this.initialConfig.roots
+        const roots = record ? record.roots : this.initialConfig.roots
         const organization = await this.trees.initializeOrganization(entry, { roots }, {
             _id: record?._id, path: this.#treeOptions.path, treeOptions: this.#treeOptions,
             guard: operation => this.#track(operation)
@@ -10387,8 +7250,8 @@ class DB {
 
     #platformScope() {
         return {
-            storage: this.initialConfig.storage ?? 'production',
-            database: this.initialConfig.database ?? 'app'
+            storage: 'production',
+            database: 'app'
         }
     }
 
@@ -10442,16 +7305,50 @@ class DB {
         return this.trees.options.diskFirst
     }
 
-    async send(request) {
+    async execute(request, { send = false } = {}) {
         request = { ...request }
+        if (send) delete request.response
+        let outgoing
         request.timeStamp ||= new Date().toISOString()
         const execute = request.execute
         let started = false
         try {
+            if (send && (typeof execute !== 'string' || !execute.startsWith(requestPrefix))) {
+                return outgoing = { ...request, success: false, error: ['Expected a db.* execute operation'] }
+            }
             this.#beginSend()
             started = true
             if (this.#persistence && this.memory.rejecting)
                 throw capacityError(this.memory.nodeUsedPercent, this.initialConfig.memory.rejectAt)
+            if (typeof execute === 'string' && execute.startsWith('db.persistence.')) {
+                const operation = execute.slice('db.persistence.'.length)
+                if (!['read', 'write', 'delete', 'has', 'list'].includes(operation))
+                    throw new Error('Unsupported persistence operation: ' + operation)
+                if (!this.#persistence) throw new Error('Persistence is disabled')
+                const { organizationId, kind, primary, uuid, data } = request
+                if (typeof organizationId !== 'string' || !organizationId)
+                    throw new TypeError('organizationId UUID is required')
+                const resource = { operation, organizationId, kind, primary, uuid, path: this.#treeOptions.path, localOnly: true }
+                if (operation === 'list') {
+                    if (kind !== 'directory') throw new Error('Persistence list requires directory kind')
+                    resource.path = encodeURIComponent(organizationId).replaceAll('.', '%2E')
+                    if (primary) resource.path += '/' + encodeURIComponent(primary).replaceAll('.', '%2E')
+                } else if (!['roots', 'root', 'branch', 'leaf'].includes(kind)) {
+                    throw new Error('Unsupported persistence resource kind')
+                }
+                if (operation === 'write') {
+                    if (typeof data !== 'string') throw new TypeError('Persistence write requires string data')
+                    resource.data = data
+                }
+                let value
+                try { value = await this.#persistence.execute(resource) }
+                catch (error) {
+                    const missing = error?.code === 'ENOENT' || error?.code === 'NotFound' || error?.name === 'NotFoundError'
+                    if (!missing || !['read', 'has', 'list'].includes(operation)) throw error
+                    value = operation === 'has' ? false : operation === 'list' ? [] : undefined
+                }
+                return outgoing = { ...request, success: true, data: value ?? null }
+            }
             const object = request?.object
             let organizationId = request?.organizationId ?? object?.organizationId ??
                 (Array.isArray(object) ? object.find(item => item?.organizationId)?.organizationId : undefined)
@@ -10494,29 +7391,19 @@ class DB {
                 throw new Error(`Unable to resolve storage and database${target}; provide them explicitly or configure the organization host mapping`)
             }
             if (typeof execute !== 'string' || !execute.startsWith(requestPrefix)) {
-                let response = await this.trees.executeRequest(entry, request)
-                if (response.success && request._dbAwareness !== true) {
-                    if (request._dbAcquire !== true && execute === 'object.read' && response.object?.length === 0)
-                        response = await this.#awareness.acquire(request, entry, response)
-                    if (response.success) await this.#awareness.register(request, entry, response)
-                }
-                return response
+                return outgoing = await this.trees.executeRequest(entry, request)
             }
             request.execute = execute.slice(requestPrefix.length)
             const result = await this.trees.executeRequest(entry, request)
-            let response = { ...result, execute }
-            const lifecycleRequest = { ...request, execute }
-            if (response.success && request._dbAwareness !== true) {
-                if (request._dbAcquire !== true && execute === 'db.object.read' && response.object?.length === 0)
-                    response = await this.#awareness.acquire(lifecycleRequest, entry, response)
-                if (response.success) await this.#awareness.register(lifecycleRequest, entry, response)
-            }
-            return response
+            return outgoing = { ...result, execute }
         }
-        catch (error) { return { ...request, ...(request.execute !== execute && { execute }), success: false, error: [error.message],
+        catch (error) { return outgoing = { ...request, ...(request.execute !== execute && { execute }), success: false, error: [error.message],
             errorCode: error.code ?? 'DB_OPERATION_FAILED', retryable: error.retryable === true,
             ...(error.capacity ? { capacity: error.capacity } : {}) } }
-        finally { if (started) this.#endSend() }
+        finally {
+            if (started) this.#endSend()
+            if (send && outgoing && typeof this.#server.send === 'function') await this.#server.send(outgoing)
+        }
     }
 
     #track(operation) {
@@ -10619,7 +7506,12 @@ function createPersistence(disk, options = {}) {
     let pumpScheduled = false
     let idleChange, wake
 
-    function keyFor(request) { return (0,_core_js__WEBPACK_IMPORTED_MODULE_0__/* .storagePath */ .BY)(request) }
+    function keyFor(request) {
+        const path = (0,_core_js__WEBPACK_IMPORTED_MODULE_0__/* .persistencePath */ .Jd)(request)
+        if (request.kind === 'file' || request.kind === 'directory' || !request.path) return path
+        if (typeof request.path !== 'string') throw new TypeError('Disk storage path must be a string')
+        return `${request.path.replace(/\/+$/, '')}/${path}`
+    }
     function nextVersion(key) {
         const version = (versions.get(key) ?? 0) + 1
         versions.set(key, version)
@@ -10669,7 +7561,7 @@ function createPersistence(disk, options = {}) {
 
     function onDiskComplete(request) {
         if (!request || request.bucketCache || !['write', 'delete'].includes(request.operation) ||
-            !['config', 'branch', 'leaf'].includes(request.kind)) return
+            !['roots', 'root', 'branch', 'leaf'].includes(request.kind)) return
         const key = keyFor(request)
         const version = request.persistenceGeneration ?? versions.get(key) ?? nextVersion(key)
         if (version !== versions.get(key)) return
@@ -10692,6 +7584,15 @@ function createPersistence(disk, options = {}) {
         if (request.operation === 'read' && local !== undefined) return local
         if (request.operation === 'has' && local) return true
         if (request.operation === 'list' && local?.length) return local
+        if (request.localOnly) return local ?? (request.operation === 'has' ? false : request.operation === 'list' ? [] : undefined)
+        if (request.operation === 'read' && typeof request.awarenessRead === 'function') {
+            const value = await request.awarenessRead()
+            if (value !== undefined) {
+                const { awarenessRead, ...resource } = request
+                await disk.execute({ ...resource, operation: 'write', data: value, bucketCache: true })
+                return value
+            }
+        }
         const targets = await targetsFor(request)
         if (!Array.isArray(targets)) throw new TypeError('Bucket target resolver must return an array')
         if (request.operation === 'has') {
@@ -10806,6 +7707,9 @@ function createPersistence(disk, options = {}) {
     }
 
     return {
+        awarenessRead: true,
+        initializeRoots: disk.initializeRoots,
+        localIdle: disk.idle,
         queue: disk.queue,
         errors: disk.errors,
         bucketQueue: pending,
@@ -10995,12 +7899,11 @@ function createBucketTarget(target = {}) {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   BY: () => (/* binding */ storagePath),
-/* harmony export */   Ws: () => (/* binding */ artifactPath),
+/* harmony export */   Jd: () => (/* binding */ persistencePath),
 /* harmony export */   wE: () => (/* binding */ createStorage)
 /* harmony export */ });
-/* unused harmony exports validateRequest, relativePath, pathSegments */
-const fileKinds = new Set(['file', 'leaf', 'branch', 'config'])
+/* unused harmony exports relativePath, pathSegments */
+const fileKinds = new Set(['file', 'leaf', 'branch', 'root', 'roots'])
 const operations = new Set(['read', 'write', 'delete', 'has', 'list', 'clear', 'cancel', 'harvest'])
 
 function validateShape({ operation, kind, uuid } = {}) {
@@ -11009,46 +7912,32 @@ function validateShape({ operation, kind, uuid } = {}) {
     const directoryOperation = operation === 'list' || operation === 'clear'
     const expectedKind = directoryOperation ? 'directory' : 'file'
     if (directoryOperation ? kind !== expectedKind : !fileKinds.has(kind)) throw new Error(`Disk ${operation} requires kind "${expectedKind}"`)
-    if (!directoryOperation && kind !== 'file' && kind !== 'config' && (typeof uuid !== 'string' || !uuid))
+    if (!directoryOperation && kind !== 'file' && kind !== 'roots' && (typeof uuid !== 'string' || !uuid))
         throw new TypeError(`Disk ${kind} requires uuid`)
     return { directoryOperation, kind }
 }
 
-/** Validate the shared request contract and return its validated relative path. */
-function validateRequest({ operation, kind, path, uuid, organizationId } = {}) {
-    const { directoryOperation } = validateShape({ operation, kind, uuid })
+/** Validate and resolve the canonical relative persistence path. */
+function persistencePath(request) {
+    const { operation, kind, uuid, organizationId, primary, path } = request
+    const { directoryOperation } = validateShape(request)
     if (operation === 'clear') return undefined
     if (directoryOperation || kind === 'file') return relativePath(path, operation === 'list')
     const organization = organizationId === undefined ? '' : `${encodeComponent(organizationId)}/`
-    if (kind === 'config') return `${organization}config.json`
+    if (kind === 'roots') return `${organization}roots.json`
+    if (typeof primary !== 'string' || !primary) throw new TypeError('Disk root, branch and leaf requests require primary')
+    const owner = `${organization}${encodeComponent(primary)}/`
+    if (kind === 'root') {
+        if (uuid !== primary) throw new Error('Root uuid must equal primary')
+        return `${owner}root.json`
+    }
+    if (kind === 'branch' && uuid === primary) throw new Error('Use root kind for the primary resource')
     const id = kind === 'leaf' ? encodeUuid(uuid) : encodeComponent(uuid)
-    return `${organization}${kind}/${id}.json`
-}
-
-/** Filesystem layout; logical resources always carry their primary owner. */
-function artifactPath(request) {
-    const { operation, kind, uuid, organizationId } = request
-    if (kind !== 'leaf' && kind !== 'branch') return validateRequest(request)
-    validateShape(request)
-    if (operation === 'clear') return undefined
-    if (typeof request.primary !== 'string' || !request.primary) throw new TypeError('Disk leaf and branch requests require primary')
-    const organization = organizationId === undefined ? '' : `${encodeComponent(organizationId)}/`
-    const primary = `${organization}${encodeComponent(request.primary)}/`
-    if (kind === 'branch' && uuid === request.primary) return `${primary}root.json`
-    const id = kind === 'leaf' ? encodeUuid(uuid) : encodeComponent(uuid)
-    return `${primary}${kind}/${id}.json`
+    return `${owner}${kind}/${id}.json`
 }
 
 const encodeComponent = value => encodeURIComponent(value).replaceAll('.', '%2E')
 const encodeUuid = value => typeof Buffer === 'function' ? Buffer.from(value).toString('hex') : Array.from(new TextEncoder().encode(value), byte => byte.toString(16).padStart(2, '0')).join('')
-
-/** Configured storage scope plus the adapter-owned artifact address. */
-function storagePath(request) {
-    const path = validateRequest(request)
-    if (request.kind === 'file' || request.kind === 'directory' || !request.path) return path
-    if (typeof request.path !== 'string') throw new TypeError('Disk storage path must be a string')
-    return `${request.path.replace(/\/+$/, '')}/${path}`
-}
 
 /** Validate the shared relative-path contract without allocating path segments. */
 function relativePath(value, allowEmpty = false) {
@@ -11064,23 +7953,23 @@ function pathSegments(value) { return relativePath(value).split('/').filter(Bool
 const isMissingDiskError = error => error?.code === 'ENOENT' || error?.name === 'NotFoundError'
 
 /** Adapter-owned write queue. Mutations return after insertion, never after I/O. */
-function createStorage(access, { concurrency = 16, onError = console.error, resolvePath = storagePath, logs } = {}) {
+function createStorage(access, { concurrency = 16, onError = console.error, resolvePath = persistencePath, logs } = {}) {
     if (!Number.isInteger(concurrency) || concurrency < 1) throw new TypeError('Disk concurrency must be a positive integer')
     const queue = Object.create(null), pending = new Map(), running = new Map(), failed = new Map()
     const leaves = new Map(), materializations = new Map(), materializing = new Set(), logFailures = new Map(), harvesting = new Map(), changes = new Set()
     const errors = new Map(), readers = new Map(), waiters = new Set(), afterClear = new Map()
     let active = 0, activePriority = 0, scheduled = false, clearing
     const defer = globalThis.setImmediate ?? (callback => setTimeout(callback, 0))
-    const bucket = kind => kind === 'leaf' ? 'leaves' : kind === 'branch' ? 'branches' : 'roots'
+    const bucket = kind => kind === 'file' ? 'file' : kind
     const latest = path => afterClear.get(path) ?? pending.get(path) ?? leaves.get(path) ?? running.get(path) ?? failed.get(path)
     const changed = path => { const reader = readers.get(path); if (reader) reader.version++ }
 
     function publish(job) {
         const group = queue[job.group] ??= Object.defineProperty(
-            { leaves: Object.create(null), branches: Object.create(null), roots: Object.create(null) },
+            { roots: Object.create(null), root: Object.create(null), branch: Object.create(null), leaf: Object.create(null) },
             'size', { value: 0, writable: true }
         )
-        const requests = group[job.bucket]
+        const requests = group[job.bucket] ??= Object.create(null)
         if (!Object.hasOwn(requests, job.id)) group.size++
         requests[job.id] = job.request
     }
@@ -11095,7 +7984,7 @@ function createStorage(access, { concurrency = 16, onError = console.error, reso
         if (next) publish(next)
     }
     const queued = path => pending.get(path) ?? leaves.get(path)
-    const groupKey = request => resolvePath({ ...request, operation: 'read', kind: 'branch', uuid: request.primary })
+    const groupKey = request => resolvePath({ ...request, operation: 'read', kind: 'root', uuid: request.primary })
     const wait = () => new Promise(resolve => changes.add(resolve))
     function notify() { for (const resolve of changes) resolve(); changes.clear() }
     function settled() {
@@ -11168,7 +8057,7 @@ function createStorage(access, { concurrency = 16, onError = console.error, reso
         if (harvesting.has(key)) return await harvesting.get(key)
         const matches = job => (job.request.kind === 'leaf' ? job.logKey : groupKey(job.request)) === key
         const priority = job => job.request.kind !== 'leaf' && (matches(job) ||
-            job.request.kind === 'config' && job.request.organizationId === request.organizationId && job.request.path === request.path)
+            job.request.kind === 'roots' && job.request.organizationId === request.organizationId && job.request.path === request.path)
         const task = Promise.resolve().then(async () => {
             // Existing log materialization and leaf writes finish before taking a snapshot.
             const busy = () => {
@@ -11180,7 +8069,7 @@ function createStorage(access, { concurrency = 16, onError = console.error, reso
             while (busy() || active === concurrency) await wait()
             if (logFailures.has(key)) throw errors.get(`log:${key}`)
             for (const job of failed.values()) if (priority(job)) throw errors.get(job.path)
-            const jobs = [], group = queue[request.primary]?.leaves
+            const jobs = [], group = queue[request.primary]?.leaf
             for (const uuid in group) {
                 const path = resolvePath(group[uuid])
                 const job = leaves.get(path) ?? failed.get(path)
@@ -11302,6 +8191,10 @@ function createStorage(access, { concurrency = 16, onError = console.error, reso
 /* harmony export */   p5: () => (/* binding */ executePersistence),
 /* harmony export */   xk: () => (/* binding */ persistenceRequest)
 /* harmony export */ });
+/* unused harmony exports resolveAwareness, mirrorAwareness */
+/* harmony import */ var node_crypto__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2561);
+
+
 /** Initialize the local adapter for the current runtime. */
 async function initPersistence(options) {
     const { init } = await Promise.resolve(/* import() */).then(() => (__webpack_require__(6037)))
@@ -11319,8 +8212,174 @@ function persistenceRequest(context, { operation, kind, uuid, primary, data }, p
 
 const resourceOf = (context, resource) => resource ?? context.persistence
 
+const awarenessIdentities = new WeakMap()
+const resolvedAwareness = new WeakMap()
+const awarenessArrays = ['roots', 'root', 'branch', 'leaf']
+const awarenessArray = ({ kind }) => awarenessArrays.includes(kind) ? kind : undefined
+const awarenessUuid = (...identity) => 'awareness-' + (0,node_crypto__WEBPACK_IMPORTED_MODULE_0__.createHash)('sha256')
+    .update(JSON.stringify(identity)).digest('hex').slice(0, 32)
+
+function isAwarenessResource(awareness, { kind, primary, uuid }, rootPrimary) {
+    return awareness.primaries.has(primary) || awareness.primaries.has(uuid) ||
+        uuid === awareness.storage || uuid === awareness.database ||
+        ((kind === 'root' || kind === 'branch') && (awareness.parentPrimaries.has(primary) || rootPrimary === primary))
+}
+
+// Resolve native hierarchy identities per runtime and organization.
+// Keep the shared storage Tree distinct from awareness-owned Trees.
+async function resolveAwareness(execute, organizationId) {
+    if (typeof execute !== 'function' || !organizationId) return
+    let organizations = awarenessIdentities.get(execute)
+    if (!organizations) awarenessIdentities.set(execute, organizations = new Map())
+    if (organizations.has(organizationId)) return organizations.get(organizationId)
+    const pending = Promise.resolve().then(async () => {
+        const scope = { storage: 'system', organizationId, _dbAwareness: true }
+        const arrays = {}
+        const primaries = new Set()
+        for (const name of awarenessArrays) {
+            const arrayRequest = { ...scope, storage: 'system', database: 'awareness',
+                execute: 'db.array.read', array: { name } }
+            let result = await execute(arrayRequest)
+            let array = result.success && result.array?.find(value => value.name === name)
+            if (!array) {
+                result = await execute({ ...arrayRequest, execute: 'db.array.create' })
+                array = result.success && result.array?.find(value => value.name === name)
+            }
+            if (!array?.uuid) throw new Error(result?.error?.join?.(', ') || 'Cannot resolve awareness array: ' + name)
+            arrays[name] = { uuid: array.uuid, primary: array.uuid, parent: array.parent }
+            primaries.add(array.uuid)
+        }
+        const databaseUuid = arrays.roots.parent
+        if (!databaseUuid || awarenessArrays.some(name => arrays[name].parent !== databaseUuid))
+            throw new Error('Awareness arrays do not share a database parent')
+        const databaseResult = await execute({ ...scope, storage: 'system', execute: 'db.database.read',
+            database: { uuid: databaseUuid } })
+        const database = databaseResult.success && databaseResult.database?.find(value => value.uuid === databaseUuid)
+        if (!database?.parent) throw new Error(databaseResult?.error?.join?.(', ') || 'Cannot resolve awareness storage parent')
+        primaries.add(database.uuid)
+        primaries.add(database.parent)
+        return { storage: database.parent, database: database.uuid, arrays, primaries,
+            parentPrimaries: new Set([database.parent]) }
+    })
+    organizations.set(organizationId, pending)
+    try {
+        const identity = await pending
+        let resolved = resolvedAwareness.get(execute)
+        if (!resolved) resolvedAwareness.set(execute, resolved = new Map())
+        resolved.set(organizationId, identity)
+        return identity
+    }
+    catch (error) {
+        if (organizations.get(organizationId) === pending) organizations.delete(organizationId)
+        throw error
+    }
+}
+
+// Phase one: mirror native resource operations through ordinary DB CRUD.
+// Runtime binding remains deferred until initialization and shared-parent handling are validated.
+async function mirrorAwareness(execute, server, request, rootPrimary) {
+    if (typeof execute !== 'function' || server?.id == null || !request.organizationId) return
+    const { operation, kind, uuid, primary, organizationId, path } = request
+    if (!['read', 'write', 'delete'].includes(operation)) return
+    const array = awarenessArray(request)
+    if (!array) return
+    const awareness = await resolveAwareness(execute, organizationId)
+    if (!awareness) return
+    if (isAwarenessResource(awareness, request, rootPrimary)) return
+    const serverId = String(server.id)
+    const workerId = server.workerId ?? 1
+    const identity = awarenessUuid(serverId, primary, kind, uuid)
+    const object = operation === 'delete' ? { uuid: identity } : {
+        uuid: identity, resourceId: uuid, primary, kind, path, serverId,
+        ...(server.clusterId == null ? {} : { clusterId: server.clusterId })
+    }
+    const result = await execute({
+        execute: operation === 'delete' ? 'db.object.delete' : 'db.object.update',
+        organizationId, storage: 'system', database: 'awareness',
+        array: { uuid: awareness.arrays[array].uuid },
+        _dbAwareness: true,
+        ...(operation === 'delete' ? {} : { upsert: true }),
+        object
+    })
+    if (!result?.success) throw new Error(result?.error?.join?.(', ') || 'Awareness CRUD failed')
+    if (operation !== 'delete') {
+        const workers = await execute({ execute: 'db.object.update', organizationId, storage: 'system',
+            database: 'awareness', array: { uuid: awareness.arrays[array].uuid }, _dbAwareness: true,
+            object: { uuid: identity, $addToSet: { workers: workerId } } })
+        if (!workers?.success) throw new Error(workers?.error?.join?.(', ') || 'Awareness worker update failed')
+        return workers
+    }
+    return result
+}
+
+// Only discover peers after awareness has initialized. Never recursively
+// discover resources while querying the awareness hierarchy itself.
+async function acquireAwareness(context, request) {
+    const execute = context.awarenessExecute
+    const server = context.awarenessServer
+    const { organizationId, kind, primary, uuid } = request
+    const array = awarenessArray(request)
+    if (!array || typeof server?.send !== 'function') return
+    const awareness = typeof execute === 'function' ? resolvedAwareness.get(execute)?.get(organizationId) : undefined
+    const payload = { execute: 'db.persistence.read', organizationId, kind, primary, uuid }
+    if (awareness && server.id != null && !isAwarenessResource(awareness, request, context.awarenessRootPrimary)) {
+        try {
+            const result = await execute({
+                execute: 'db.object.read', organizationId, storage: 'system',
+                database: 'awareness', array: { uuid: awareness.arrays[array].uuid },
+                _dbAwareness: true,
+                filter: { query: { primary, resourceId: uuid, kind }, limit: 0 }
+            })
+            for (const location of result?.success ? result.object ?? [] : []) {
+                if (location.serverId == null || String(location.serverId) === String(server.id)) continue
+                try {
+                    const response = await server.send({
+                        ...payload, server: location.serverId,
+                        ...(location.clusterId == null ? {} : { cluster: location.clusterId }),
+                        ...(location.workers?.length ? { worker: location.workers[0] } : {})
+                    })
+                    if (response?.success === true && typeof response.data === 'string' && response.data !== '') return response.data
+                } catch {}
+            }
+        } catch {}
+    }
+    if (server.host) {
+        try {
+            const response = await server.send({ ...payload, host: server.host })
+            if (response?.success === true && typeof response.data === 'string' && response.data !== '') return response.data
+        } catch {}
+    }
+}
+
+function notifyAwareness(context, request) {
+    // Opt-in until runtime binding and bootstrap validation are complete.
+    if (typeof context.awarenessExecute !== 'function') return
+    if (!context.awarenessRootPrimary) return
+    Promise.resolve().then(() => mirrorAwareness(context.awarenessExecute, context.awarenessServer, request, context.awarenessRootPrimary))
+        .catch(() => {})
+}
+
+
 async function executePersistence(context, request, resource, path) {
-    try { return await resourceOf(context, resource).execute(persistenceRequest(context, request, path)) }
+    try {
+        const normalized = persistenceRequest(context, request, path)
+        const adapter = resourceOf(context, resource)
+        const discover = normalized.operation === 'read' && adapter !== emptyPersistence &&
+            typeof context.awarenessServer?.send === 'function' ? () => acquireAwareness(context, normalized) : undefined
+        let result
+        try {
+            result = await adapter.execute(discover && adapter.awarenessRead ? { ...normalized, awarenessRead: discover } : normalized)
+        } catch (error) {
+            const missing = error?.code === 'ENOENT' || error?.code === 'NotFound' || error?.name === 'NotFoundError'
+            if (!discover || adapter.awarenessRead || !missing) throw error
+        }
+        if (discover && !adapter.awarenessRead && result == null) {
+            result = await discover()
+            if (result != null) await adapter.execute({ ...normalized, operation: 'write', data: result, bucketCache: true })
+        }
+        if (normalized.operation === 'read' && result != null && result !== '') notifyAwareness(context, normalized)
+        return result
+    }
     catch (error) {
         const missing = error?.code === 'ENOENT' || error?.code === 'NotFound' || error?.name === 'NotFoundError'
         if (missing && request.operation === 'read') return undefined
@@ -11344,8 +8403,16 @@ const emptyPersistence = Object.freeze({
 function submitPersistence(context, operation, resource, path) {
     try {
         const adapter = resourceOf(context, resource)
-        if (adapter !== emptyPersistence)
-            adapter.execute(persistenceRequest(context, operation, path))?.catch?.(console.error)
+        if (adapter === emptyPersistence && typeof context.awarenessExecute !== 'function') return
+        const request = persistenceRequest(context, operation, path)
+        if (adapter === emptyPersistence) {
+            notifyAwareness(context, request)
+            return
+        }
+        const accepted = adapter.execute(request)
+        Promise.resolve(accepted).then(result => {
+            if (result !== false && result?.accepted !== false) notifyAwareness(context, request)
+        }).catch(console.error)
     }
     catch (error) { console.error(error) }
 }
@@ -11379,7 +8446,7 @@ const byteLength = typeof Buffer === 'function' && typeof Buffer.byteLength === 
 /** One length-indexed, temporary leaf snapshot per primary. Physical I/O stays in the provider. */
 function createLeafLogs(access, resolvePath, readRange) {
     const states = new Map()
-    const address = request => resolvePath({ ...request, operation: 'read', kind: 'branch', uuid: request.primary }).replace(/root\.json$/, 'leaves.log')
+    const address = request => resolvePath({ ...request, operation: 'read', kind: 'root', uuid: request.primary }).replace(/root\.json$/, 'leaves.log')
 
     function indexText(text) {
         const newline = text.indexOf('\n')
@@ -11584,7 +8651,7 @@ async function init(options = {}) {
     const accessLocal = mirrorsToBucket ? async (request, path) => {
         const value = await performDisk(request, path)
         if (value && (request.operation === 'write' || request.operation === 'delete') &&
-            (request.kind === 'config' || request.kind === 'branch' || request.kind === 'leaf')) {
+            (request.kind === 'roots' || request.kind === 'root' || request.kind === 'branch' || request.kind === 'leaf')) {
             try { persistence.onDiskComplete(request) } catch {}
         }
         return value
@@ -11612,7 +8679,7 @@ async function init(options = {}) {
     } : accessLocal
 
     function resolvePath(request) {
-        const path = (0,_core_js__WEBPACK_IMPORTED_MODULE_4__/* .artifactPath */ .Ws)(request)
+        const path = (0,_core_js__WEBPACK_IMPORTED_MODULE_4__/* .persistencePath */ .Jd)(request)
         if (path === undefined) return undefined
         if (request.kind === 'file' || request.kind === 'directory') return (0,node_path__WEBPACK_IMPORTED_MODULE_3__.join)(root, path)
         const scope = request.path ?? root
@@ -11644,6 +8711,20 @@ async function init(options = {}) {
         }
     })
     const disk = (0,_core_js__WEBPACK_IMPORTED_MODULE_4__/* .createStorage */ .wE)(accessDisk, { ...options, resolvePath, logs })
+    // Publish a complete initial roots file without replacing a competing initializer.
+    disk.initializeRoots = async request => {
+        const file = resolvePath(request)
+        await ensureDirectory((0,node_path__WEBPACK_IMPORTED_MODULE_3__.dirname)(file))
+        const temporary = `${file}.${process.pid}.${temporaryId++}.tmp`
+        try {
+            await (0,node_fs_promises__WEBPACK_IMPORTED_MODULE_1__.writeFile)(temporary, request.data, { flag: 'wx' })
+            try {
+                await (0,node_fs_promises__WEBPACK_IMPORTED_MODULE_1__.link)(temporary, file)
+                if (mirrorsToBucket) persistence.onDiskComplete(request)
+            } catch (error) { if (error.code !== 'EEXIST') throw error }
+            return await (0,node_fs_promises__WEBPACK_IMPORTED_MODULE_1__.readFile)(file, 'utf8')
+        } finally { await (0,node_fs_promises__WEBPACK_IMPORTED_MODULE_1__.unlink)(temporary).catch(error => { if (error.code !== 'ENOENT') throw error }) }
+    }
     if (!mirrorsToBucket) return disk
     persistence = (0,_bucket_stage_js__WEBPACK_IMPORTED_MODULE_5__/* .createPersistence */ .A)(disk, bucketOptions)
     return persistence
@@ -11762,7 +8843,8 @@ class Trees {
     #entry(uuid) {
         let entry = this.organizations.get(uuid)
         if (!entry) {
-            entry = { uuid, trees: new Map() }
+            entry = { uuid, trees: new Map(), awarenessExecute: this.options.awarenessExecute,
+                awarenessServer: this.options.awarenessServer }
             this.organizations.set(uuid, entry)
         }
         return entry
@@ -11797,8 +8879,10 @@ class Trees {
             tree = new _tree_index_js__WEBPACK_IMPORTED_MODULE_3__/* .Tree */ .P()
             tree.uuid = uuid
             tree.organizationId = entry.uuid
-            const volatile = uuid === entry.awarenessPrimary
-            if (this.options.persistence && !volatile) tree.persistence = this.options.persistence
+            tree.awarenessExecute = entry.awarenessExecute
+            tree.awarenessServer = entry.awarenessServer
+            tree.awarenessRootPrimary = entry.roots?.storage?.uuid
+            if (this.options.persistence) tree.persistence = this.options.persistence
             if (this.options.planner) tree.planner = this.options.planner
             if (this.options.execute) tree.execute = this.options.execute
             tables.set(uuid, tree)
@@ -11806,9 +8890,6 @@ class Trees {
         try {
             if (!_tree_context_js__WEBPACK_IMPORTED_MODULE_4__/* .treeContexts */ .b.has(tree)) await tree.init(config)
             const context = _tree_context_js__WEBPACK_IMPORTED_MODULE_4__/* .treeContexts */ .b.get(tree)
-            if (config && (!ownedLayout || this.#treeLayouts.get(tree) !== config.roots)) {
-                if (!context.matchesRoots(config.roots)) await context.configureRoots(config.roots)
-            }
             if (!this.#treeLayouts.has(tree)) context.onIndexed = () => this.#idle(entry, tree)
             this.#treeLayouts.set(tree, ownedLayout ? config?.roots : undefined)
         }
@@ -11818,7 +8899,6 @@ class Trees {
 
     #idle(entry, tree) {
         const context = _tree_context_js__WEBPACK_IMPORTED_MODULE_4__/* .treeContexts */ .b.get(tree)
-        if (tree.uuid === entry.awarenessPrimary || tree.uuid === entry.awarenessParentPrimary) return
         if ((this.options.diskFirst || context.diskFirst) && context.canDrop && entry.trees.get(tree.uuid) === tree)
             entry.trees.delete(tree.uuid)
         this.scheduleHarvest()
@@ -11858,7 +8938,7 @@ class Trees {
         if (!context.pendingPersistenceCount) return true
         tree.active++
         try {
-            await tree.persistence.execute((0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .persistenceRequest */ .xk)(tree, { operation: 'harvest', kind: 'branch', uuid: tree.uuid }))
+            await tree.persistence.execute((0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .persistenceRequest */ .xk)(tree, { operation: 'harvest', kind: 'root', uuid: tree.uuid }))
         } catch (error) { console.error(error); return false }
         finally { tree.active-- }
         return true
@@ -11927,7 +9007,6 @@ class Trees {
             }
             return found
         }
-        if (operation === 'configure' && !tables.has(uuid)) return
         if (operation === 'drop') { tables.delete(uuid); return }
         let tree = tables.get(uuid)
         let context = _tree_context_js__WEBPACK_IMPORTED_MODULE_4__/* .treeContexts */ .b.get(tree)
@@ -11951,7 +9030,11 @@ class Trees {
                 case 'hasRoot': return await context.hasRoot(request)
                 case 'findRoot': return await context.findRoot(root, name)
                 case 'listRoots': return await context.listRoots(root)
-                case 'configure': return await context.configureRoots(roots)
+                case 'configure': {
+                    await context.configureRoots(roots)
+                    this.#treeLayouts.set(tree, layout)
+                    return
+                }
                 case 'occupied': return context.pendingIndexCount > 0 || context.pendingPersistenceCount > 0 || tree.active > 1 || context.leafCount > 0 ||
                     tree.config.indexes.some(index => index.key === '_tree' && index.count > 0)
                 default: throw new Error(`Unsupported Tree operation: ${operation}`)
@@ -11960,15 +9043,34 @@ class Trees {
     }
 
     async initializeOrganization(entry, config, { _id, path, treeOptions, guard } = {}) {
-        const stored = await (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .executePersistence */ .p5)(entry, { operation: 'read', kind: 'config' }, this.options.persistence ?? _persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .emptyPersistence */ .ls, path)
-        const roots = normalizeRoots(config.roots, stored ? JSON.parse(stored).roots : undefined)
+        const stored = await (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .executePersistence */ .p5)(entry, { operation: 'read', kind: 'roots' }, this.options.persistence ?? _persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .emptyPersistence */ .ls, path)
+        const persistence = this.options.persistence ?? _persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .emptyPersistence */ .ls
+        const restore = data => {
+            const value = JSON.parse(data)
+            if (!isRecord(value) || Object.values(value).some(root => !isRecord(root) || typeof root.uuid !== 'string' || !root.uuid))
+                throw new Error(`Invalid persisted roots for ${entry.uuid}`)
+            const roots = normalizeRoots(value)
+            for (const name of Object.keys(roots)) if (roots[name].parent !== value[name].parent)
+                throw new Error(`Unresolved persisted parent for ${name}`)
+            return roots
+        }
+        let roots
+        if (stored !== undefined) roots = restore(stored)
+        else {
+            roots = normalizeRoots(config.roots)
+            const request = (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .persistenceRequest */ .xk)(entry, { operation: 'write', kind: 'roots', data: JSON.stringify(roots) }, path)
+            if (persistence.initializeRoots) roots = restore(await persistence.initializeRoots(request))
+            else if (persistence !== _persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .emptyPersistence */ .ls) {
+                const accepted = await persistence.execute(request)
+                if (accepted === false || accepted?.accepted === false) throw new Error('Root persistence rejected')
+                await persistence.idle?.()
+            }
+        }
         Object.assign(entry, {
             path, treeOptions, roots, schema: rootSchema(roots),
             rootNamesByUuid: new Map(Object.entries(roots).map(([name, root]) => [root.uuid, name])),
             rootPaths: new Map(), rootLayouts: new Map(), resolving: new Map(), creating: new Set()
         })
-        this.#save(entry)
-
         const root = Object.freeze({
             get: name => structuredClone(name === undefined ? entry.roots : entry.roots[name]),
             execute: request => guard ? guard(() => this.#setRoots(entry, request)) : this.#setRoots(entry, request)
@@ -11980,9 +9082,12 @@ class Trees {
         return { _id, uuid: entry.uuid, persistence: [], db, get roots() { return root.get() } }
     }
 
-    #save(entry) {
-        ;(0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .submitPersistence */ .UR)(entry, { operation: 'write', kind: 'config', data: JSON.stringify({ roots: entry.roots }) },
-            this.options.persistence ?? _persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .emptyPersistence */ .ls)
+    async #save(entry) {
+        const persistence = this.options.persistence ?? _persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .emptyPersistence */ .ls
+        const request = (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .persistenceRequest */ .xk)(entry, { operation: 'write', kind: 'roots', data: JSON.stringify(entry.roots) })
+        const accepted = await persistence.execute(request)
+        if (accepted === false || accepted?.accepted === false) throw new Error('Root persistence rejected')
+        await (persistence.localIdle ?? persistence.idle)?.()
     }
 
     async #setRoots(entry, { operation, path, data } = {}) {
@@ -12038,7 +9143,7 @@ class Trees {
         entry.rootPaths.clear()
         entry.rootLayouts.clear()
         entry.rootNamesByUuid = namesByUuid
-        this.#save(entry)
+        await this.#save(entry)
         const trees = new Map()
         for (const { primary, rootName } of entries) {
             let names = trees.get(primary)
@@ -12054,6 +9159,8 @@ class Trees {
             const config = this.#treeConfiguration(entry, primary, rootName)
             await this.#executeTree(entry, { operation: 'configure', uuid: primary, config, roots: config.roots })
         }
+        const persistence = this.options.persistence ?? _persistence_index_js__WEBPACK_IMPORTED_MODULE_2__/* .emptyPersistence */ .ls
+        await (persistence.localIdle ?? persistence.idle)?.()
         return structuredClone(path === undefined ? entry.roots : entry.roots[path])
     }
 
@@ -12124,6 +9231,7 @@ class Trees {
                     const found = await this.#run(entry, primary, { execute: `${root}.read`, [root]: { name: ref.name } }, root)
                     if (!found.success) throw new Error(found.error.join(', '))
                     leaves = found[root]
+                    if (leaves.length > 1) throw new Error(`Conflicting structural identity: ${root}/${ref.name}`)
                 } else if (!ref) {
                     const resident = await this.#executeTree(entry, { operation: 'listRoots', uuid: primary,
                         root })
@@ -12313,7 +9421,6 @@ const uuidValue = () => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .uuid 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const STOP = Symbol.for('cocreate.db.tree.stop')
 const INDEX_BATCH_SIZE = 1024
-const volatileAwarenessArray = leaf => leaf?._tree === 'array' && leaf.name === 'awareness'
 
 const defer = callback => typeof globalThis.setImmediate === 'function'
     ? { handle: globalThis.setImmediate(callback), immediate: true }
@@ -12379,7 +9486,7 @@ async function createManager({ db, owner, size = 1024, leafSize = size, onIdle =
     function storeChanges(leaves, branches, config) {
         for (const uuid in leaves) (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .submitPersistence */ .UR)(owner, { ...leaves[uuid], kind: 'leaf', uuid })
         for (const uuid in branches) (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .submitPersistence */ .UR)(owner, { ...branches[uuid], kind: 'branch', uuid })
-        if (config !== undefined) (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .submitPersistence */ .UR)(owner, { operation: 'write', kind: 'branch', uuid: owner.uuid, data: config })
+        if (config !== undefined) (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .submitPersistence */ .UR)(owner, { operation: 'write', kind: 'root', uuid: owner.uuid, data: config })
     }
     for (const rootBranchRef of db.config.indexes) {
         if (!rootBranchRef || typeof rootBranchRef.key !== 'string' || typeof rootBranchRef.type !== 'string' || typeof rootBranchRef.uuid !== 'string') throw Error('Invalid root branch reference')
@@ -12473,16 +9580,12 @@ async function createManager({ db, owner, size = 1024, leafSize = size, onIdle =
             for (const {leaf,changedPaths} of batch) await flushLeaf(leaf,changedPaths,collectEntry)
             if (insertBatch.length) await insertEntries(insertBatch)
             syncRootBranchRefs()
-            let leaves
-            if (owner.persistence !== _persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .emptyPersistence */ .ls) {
-                leaves = Object.create(null)
-                for (const { leaf } of batch) {
-                    // Awareness is runtime location state, never durable data.
-                    if (volatileAwarenessArray(leaf)) continue
-                    leaves[leaf.uuid] = deleted.get(leaf.uuid) === leaf
-                        ? { operation: 'delete' }
+            const leaves = Object.create(null)
+            for (const { leaf } of batch) {
+                leaves[leaf.uuid] = deleted.get(leaf.uuid) === leaf
+                    ? { operation: 'delete' }
+                    : owner.persistence === _persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .emptyPersistence */ .ls ? { operation: 'write' }
                         : { operation: 'write', data: JSON.stringify({ object: leaf }) }
-                }
             }
             storeChanges(leaves, db.local?.takeChanges(), configurationFile())
             indexed = true
@@ -12672,6 +9775,11 @@ async function createManager({ db, owner, size = 1024, leafSize = size, onIdle =
             delete value.root
         }
         const structuralLeaf=structural(value._tree)
+        if (structuralLeaf) {
+            const existing = names.get(JSON.stringify([value._tree, value.name]))
+            if (existing !== undefined && existing !== value.uuid)
+                throw new Error(`Conflicting structural identity: ${value._tree}/${value.name}`)
+        }
         const leaf=(0,_tree_leaves_js__WEBPACK_IMPORTED_MODULE_2__/* .createLeaf */ .fB)(value,structuralLeaf)
         db.leaves.set(leaf.uuid,leaf)
         if(leaf._tree==='object')identities.set(leaf._id,leaf.uuid)
@@ -12690,7 +9798,7 @@ async function createManager({ db, owner, size = 1024, leafSize = size, onIdle =
     function hasKnownLeaf(id) {
         if (typeof id !== 'string' || !id) return false
         if (Map.prototype.has.call(db.leaves, id)) return true
-        const pending = owner.persistence.queue[owner.uuid]?.leaves[id]
+        const pending = owner.persistence.queue[owner.uuid]?.leaf[id]
         if (pending) return pending.operation !== 'delete'
         const index = readIndex('_tree', 'string')
         if (index) for (const root in db.config.roots) if (index.lookupResident(root, id)) return true
@@ -12698,6 +9806,8 @@ async function createManager({ db, owner, size = 1024, leafSize = size, onIdle =
     }
     async function hasLeaf(id) {
         if (typeof id !== 'string' || !id || deleted.has(id)) return false
+        const pending = owner.persistence.queue[owner.uuid]?.leaf[id]
+        if (pending) return pending.operation !== 'delete'
         if (hasKnownLeaf(id)) return true
         // A miss in a partial index/queue cannot establish organization-wide absence.
         const exists = await db.leaves.has(id)
@@ -12752,7 +9862,7 @@ async function createManager({ db, owner, size = 1024, leafSize = size, onIdle =
             try {
                 db.config.roots = structuredClone(roots)
                 const config = configurationFile()
-                if (config !== undefined) (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .submitPersistence */ .UR)(owner, { operation: 'write', kind: 'branch', uuid: owner.uuid, data: config })
+                if (config !== undefined) (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_5__/* .submitPersistence */ .UR)(owner, { operation: 'write', kind: 'root', uuid: owner.uuid, data: config })
             } finally { await activity.release() }
         },
         restoreLeaf, close, pendingIndex, operation: beginOperation, readIndex, getRootBranchRefs }
@@ -13905,8 +11015,10 @@ class Tree {
         this.uuid = options.uuid
         this.path = options.path ?? options.basePath ?? options.directory
         if (typeof this.uuid !== 'string' || !this.uuid) throw new TypeError('Tree.init requires a primary branch UUID')
-        const stored = this.#persistence ? await (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_6__/* .executePersistence */ .p5)(this, { operation: 'read', kind: 'branch' }) : undefined
-        const config = { ...(stored ? JSON.parse(stored) : {}), ...structuredClone(options) }
+        const stored = this.#persistence ? await (0,_persistence_index_js__WEBPACK_IMPORTED_MODULE_6__/* .executePersistence */ .p5)(this, { operation: 'read', kind: 'root' }) : undefined
+        const config = stored === undefined ? structuredClone(options) : JSON.parse(stored)
+        if (!isRecord(config) || !isRecord(config.roots) || config.uuid !== this.uuid)
+            throw new Error(`Invalid persisted tree configuration: ${this.uuid}`)
         config.indexes ??= []
         this.#database = {
             config,
@@ -21113,9 +18225,10 @@ function emit(event, payload) {
 }
 
 const api = { on, once, off, emit };
-/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (api)));
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (api);
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__,
 /* harmony export */   "Oo", 0, /* binding */ once,
 /* harmony export */   "on", 0, /* binding */ on
 /* harmony export */ ]);
@@ -22017,10 +19130,18 @@ function adaptHttp2Request(req, res) {
  * @environment server
  */
 async function init(server) {
-    const ports = server.config.get('ports') || {};
+    const isWorker = server.isWorker ?? true;
+    const isPrimary = server.isPrimary ?? true;
+    const ports = server.config?.get?.('ports') || {};
+    const config = { enabled: true, ...server.config?.get?.('http') };
+    const enabled = isWorker && config.enabled !== false;
+    let cordoned = false;
+    const rejectRequest = res => res.writeHead(503).end();
     let http3Identities = new Map();
     const http = {
+        config, enabled,
         createServer(port, secure = false) {
+            if (!enabled) throw new Error('HTTP is disabled.');
             const serverPort = Number(port);
             if (!Number.isInteger(serverPort) || serverPort < 0 || serverPort > 65535) {
                 throw new RangeError(`Invalid HTTP server port: ${port}`);
@@ -22037,6 +19158,7 @@ async function init(server) {
                     allowHTTP1: true
                 }, (req, res) => {
                     if (req.httpVersionMajor === 2) adaptHttp2Request(req, res);
+                    if (cordoned) return rejectRequest(res);
                     const authority = req.headers[':authority'] ?? req.headers.host;
                     if (server.quic?.[serverPort]?.listening &&
                         (!req.headers.host || sameAuthority(authority, req.headers.host)) &&
@@ -22049,6 +19171,7 @@ async function init(server) {
                     return handleRequest(server, req, res);
                 })
                 : node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer((req, res) => {
+                    if (cordoned) return rejectRequest(res);
                     const requestUrl = req.url || '/';
                     if (requestUrl.startsWith('/.well-known/acme-challenge/')) {
                         return handleRequest(server, req, res);
@@ -22060,6 +19183,14 @@ async function init(server) {
                     res.writeHead(301, { Location: `https://${host}${portSuffix}${requestUrl}` });
                     res.end();
                 });
+            const emit = listener.emit;
+            listener.emit = function (event, ...args) {
+                if (event === 'upgrade' && cordoned) {
+                    args[1].end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+                    return true;
+                }
+                return emit.call(this, event, ...args);
+            };
             listener.port = serverPort;
             listener.secure = Boolean(secure);
             http[serverPort] = listener;
@@ -22072,10 +19203,10 @@ async function init(server) {
         [Number(ports.http ?? 80), false],
         [Number(ports.https ?? 443), true]
     ];
-    for (const [port, secure] of configured) http.createServer(port, secure);
-    const http3Config = server.config.get('http3') || {};
-    const http3Enabled = http3Config.enabled === true || server.config.get('http3.enabled') === true;
-    if (http3Enabled && server.quic?.available === true && server.quic?.createServer) {
+    if (enabled) for (const [port, secure] of configured) http.createServer(port, secure);
+    const http3Config = server.config?.get?.('http3') || {};
+    const http3Enabled = http3Config.enabled === true || server.config?.get?.('http3.enabled') === true;
+    if (enabled && http3Enabled && server.quic?.available === true && server.quic?.createServer) {
         const port = Number(ports.https ?? 443);
         try {
             const { sni, identities } = await loadHttp3Identities(server, http3Config, port);
@@ -22083,7 +19214,7 @@ async function init(server) {
             const listener = server.quic.createServer(port, { ...options, alpn: 'h3', sni });
             listener.handle({ onheaders: function onheaders(headers) {
                 return handleHttp3Request(server, this, headers,
-                    authority => supportsHttp3Origin(identities, authority, http[port].address()?.port, this.session?.servername));
+                    authority => supportsHttp3Origin(identities, authority, http[port].address()?.port, this.session?.servername), () => cordoned);
             } });
             http3Identities = identities;
             installCertificateRenewalHook(server, identities);
@@ -22091,6 +19222,65 @@ async function init(server) {
             console.error('[@cocreate/http] HTTP/3 listener is unavailable:', error.message);
         }
     }
+    // Native listeners are needed only where TCP does not own the port.
+    http.nativeListeners = () => Object.entries(http)
+        .filter(([key, listener]) => /^\d+$/.test(key) && typeof listener?.listen === 'function')
+        .filter(([key]) => Number(key) === server.workerHttpsPort ||
+            !server.tcp?.[key] || server.tcp.config?.enabled === false)
+        .map(([key, listener]) => [Number(key), listener]);
+    let pending = Promise.resolve();
+    const serialize = action => {
+        const next = pending.then(action);
+        pending = next.catch(() => {});
+        return next;
+    };
+    const start = () => serialize(async () => {
+        if (!enabled) return;
+        if (server.workerId != null || server.isWorker !== undefined) {
+            const basePort = Number(server.config?.get?.('ports.workerBase') ?? ports.workerBase ?? 8000);
+            const slot = isPrimary ? 0 : Number(server.workerId) - 1;
+            const port = basePort + slot;
+            if (!Number.isInteger(basePort) || basePort < 1 || !Number.isInteger(slot) || slot < 0 || port > 65535)
+                throw new RangeError(`Invalid dedicated worker HTTPS port for worker ${server.workerId}.`);
+            if (configured.some(([shared]) => shared === port))
+                throw new Error(`Dedicated worker HTTPS port ${port} collides with a shared HTTP/HTTPS port.`);
+            server.workerHttpsPort = port;
+            http.createServer(port, true);
+        }
+        await Promise.all(http.nativeListeners().map(([port, listener]) => {
+            if (listener.listening) return;
+            return new Promise((resolve, reject) => {
+                const onError = error => { listener.off('listening', onListening); reject(error); };
+                const onListening = () => { listener.off('error', onError); resolve(); };
+                listener.once('error', onError);
+                listener.once('listening', onListening);
+                try { listener.listen(port, listener.options?.address || process.env.BIND_IP || server.bindIp || '0.0.0.0'); }
+                catch (error) { listener.off('error', onError); listener.off('listening', onListening); reject(error); }
+            });
+        }));
+    });
+    const stop = () => serialize(() => Promise.all(http.nativeListeners().filter(([, listener]) => listener.listening)
+        .map(([, listener]) => new Promise((resolve, reject) => {
+            listener.close(error => error ? reject(error) : resolve());
+            server.emit?.('edgeListenerClosing', { listener });
+        }))));
+    const onCordon = ({ value }) => {
+        cordoned = Boolean(value);
+    };
+    http.start = start;
+    http.stop = stop;
+    server.http = http;
+    if (typeof server.on === 'function') {
+        server.on('state.cordon', onCordon);
+        server.on('server.ready', start);
+    }
+    (server.shutdownHandlers ??= new Set()).add(async () => {
+        cordoned = true;
+        server.off?.('state.cordon', onCordon);
+        server.off?.('server.ready', start);
+        await stop();
+    });
+    if (typeof server.on !== 'function' || (server.isWorker === undefined && server.isPrimary === undefined)) await start();
     return http;
 }
 
@@ -22470,7 +19660,7 @@ function parseHttp3Request(headers) {
     return { method, path, authority, requestHeaders };
 }
 
-async function handleHttp3Request(server, stream, headers = stream?.headers, supportsOrigin) {
+async function handleHttp3Request(server, stream, headers = stream?.headers, supportsOrigin, isCordoned) {
     const request = parseHttp3Request(headers);
     if (!request) {
         stream.closed?.catch(() => {});
@@ -22498,6 +19688,7 @@ async function handleHttp3Request(server, stream, headers = stream?.headers, sup
 
     const handling = Promise.resolve().then(async () => {
         if (signal.aborted) return;
+        if (isCordoned?.()) return res.writeHead(503).end();
         if (stream.early || request.requestHeaders['early-data'] !== undefined) return res.writeHead(425).end();
         if (request.method === 'CONNECT') return res.writeHead(501).end();
         if (supportsOrigin && !supportsOrigin(request.authority)) return res.writeHead(421).end();
@@ -22623,7 +19814,7 @@ async function handleTransport(server, req, res) {
         payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error();
         if (typeof payload.execute !== 'string' || !payload.execute.trim()) {
-            return sendJson(res, 400, { error: 'A CoCreate payload object with an execute operation is required.' });
+            return sendJson(res, 400, { error: 'execute is required' });
         }
         if (hasDestinationExpression(payload.server) || hasDestinationExpression(payload.worker)) {
             return sendJson(res, 400, { error: 'Destination expressions require server code.' });
@@ -22666,6 +19857,21 @@ async function handleTransport(server, req, res) {
         const apiKey = apiKeyHeader || exchangedApiKey || (userId || authenticated ? undefined : bearer);
         if (apiKey !== undefined && (typeof apiKey !== 'string' || !apiKey.trim())) {
             return sendJson(res, 401, { error: 'A valid API key is required.' });
+        }
+
+        if (payload.execute === 'connect') {
+            if (!authenticated) {
+                return sendJson(res, 401, {
+                    execute: 'connect', uuid: payload.uuid, success: false,
+                    error: 'Authentication failed.'
+                });
+            }
+            res.setHeader('Cache-Control', 'no-store');
+            return sendJson(res, 200, {
+                execute: 'connect', uuid: payload.uuid, success: true,
+                ...(userId !== undefined ? { userId } : {}),
+                ...(exchangedApiKey ? { apiKey: exchangedApiKey } : {})
+            });
         }
 
         const authorizationPayload = { ...payload };
@@ -25705,8 +22911,14 @@ async function save() {
         recentLogs = [...recentLogs, ...pendingLogs].slice(-logConfig.maxLogs);
 
         // Persist updated log ring buffer to the server object in DB
-        const payload = server.state.getServerObject({ logs: recentLogs });
-        await server.db.execute(payload);
+        await server.db.execute({
+            execute: 'db.object.update',
+            array: 'servers',
+            object: { uuid: server.id, logs: recentLogs },
+            upsert: true,
+            organizationId: server.organizationId,
+            host: server.host
+        });
     } finally {
         isLoggingInternal = false;
     }
@@ -25750,6 +22962,16 @@ async function init(serverInstance) {
     server.log = log;
 
     await loadLogConfig();
+    if (server.isPrimary) {
+        await server.db.execute({
+            execute: 'db.object.update',
+            array: 'servers',
+            object: { uuid: server.id, logs: [] },
+            upsert: true,
+            organizationId: server.organizationId,
+            host: server.host
+        });
+    }
     setupIPCListeners();
     start();
 
@@ -27256,12 +24478,8 @@ const EXPECTED_UNAVAILABLE_CODES = new Set([
     'ERR_QUIC_DISABLED'
 ]);
 
-function http3Config(server) {
-    return server?.config?.get?.('http3') || {};
-}
-
-function http3Enabled(server, config = http3Config(server)) {
-    return config.enabled === true || server?.config?.get?.('http3.enabled') === true;
+function quicConfig(server) {
+    return { enabled: true, ...server?.config?.get?.('quic') };
 }
 
 async function loadNativeQuic() {
@@ -27298,6 +24516,7 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
         this.lastStart = {};
         this.renewals = Promise.resolve();
         this.stopVersion = 0;
+        this.cordoned = false;
     }
 
     get listening() {
@@ -27374,7 +24593,7 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             return listener.dispatchStream(this, headers);
         };
         const pending = Promise.resolve().then(() => this.nativeQuic.listen(session => {
-            if (abandoned || this.sessions !== sessions) {
+            if (this.cordoned || abandoned || this.sessions !== sessions) {
                 Promise.resolve(session.closed).catch(() => {});
                 session.destroy?.();
                 return;
@@ -27496,9 +24715,7 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
             if (this.starting) await this.starting.catch(() => {});
             if (this.listening && version === this.stopVersion) {
                 await this.stopEndpoint();
-                const state = this.server.state;
-                if (version === this.stopVersion && !state?.isDraining && !state?.isShuttingDown &&
-                    !state?.isCordon && !state?.isCordoned) await this.start(this.lastStart);
+                if (version === this.stopVersion) await this.start(this.lastStart);
             }
         });
         this.renewals = renew;
@@ -27557,8 +24774,10 @@ class QuicListener extends node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter
 /** Initialize the optional native Node.js QUIC listener registry. */
 async function init(server, { loadNative = loadNativeQuic } = {}) {
     if (!server) throw new TypeError('QUIC.init requires a server instance.');
-    const config = http3Config(server);
-    if (!http3Enabled(server, config)) {
+    const isWorker = server.isWorker ?? true;
+    if (!isWorker) return { enabled: false, available: false, reason: 'not-worker' };
+    const config = quicConfig(server);
+    if (config.enabled === false) {
         return { enabled: false, available: false, reason: 'disabled' };
     }
 
@@ -27577,8 +24796,26 @@ async function init(server, { loadNative = loadNativeQuic } = {}) {
         return { enabled: true, available: false, reason: 'runtime-unavailable' };
     }
 
-    const api = { enabled: true, available: true, reason: null, createServer };
+    const api = { config, enabled: true, available: true, reason: null, createServer };
     const instances = new Set();
+    let cordoned = false;
+    let ready = false;
+    let pending = Promise.resolve();
+    const serialize = action => {
+        const next = pending.then(action);
+        pending = next.catch(() => {});
+        return next;
+    };
+    const start = () => {
+        ready = true;
+        return serialize(async () => {
+            await Promise.allSettled([...instances].map(instance => instance.start()));
+        });
+    };
+    const onCordon = ({ value }) => {
+        cordoned = Boolean(value);
+        for (const instance of instances) instance.cordoned = cordoned;
+    };
     const shutdown = async () => {
         const results = await Promise.allSettled([...instances].map(instance => instance.stop()));
         for (const result of results) {
@@ -27591,8 +24828,10 @@ async function init(server, { loadNative = loadNativeQuic } = {}) {
         if (!Number.isInteger(key) || key < 0 || key > 65535) throw new RangeError(`Invalid QUIC port: ${port}`);
         if (api[key]) return api[key];
         const listener = new QuicListener(nativeQuic, server, key, options);
+        listener.cordoned = cordoned;
         instances.add(listener);
         Object.defineProperty(api, key, { value: listener, enumerable: true, configurable: true });
+        if (ready) void serialize(() => listener.start()).catch(() => {});
         return listener;
     }
 
@@ -27611,11 +24850,24 @@ async function init(server, { loadNative = loadNativeQuic } = {}) {
     }
 
     Object.defineProperties(api, {
+        start: { value: start },
         close: { value: shutdown },
         stop: { value: shutdown },
         refreshCertificate: { value: refreshCertificate }
     });
-    (server.shutdownHandlers ??= new Set()).add(shutdown);
+    if (typeof server.on === 'function') {
+        server.on('state.cordon', onCordon);
+        server.on('server.ready', start);
+    } else {
+        ready = true;
+    }
+    (server.shutdownHandlers ??= new Set()).add(async () => {
+        cordoned = true;
+        for (const instance of instances) instance.cordoned = true;
+        server.off?.('state.cordon', onCordon);
+        server.off?.('server.ready', start);
+        await serialize(shutdown);
+    });
     return api;
 }
 
@@ -28423,6 +25675,768 @@ async function HTML({
  * @module render
  * @environment server
  */
+
+
+/***/ },
+
+/***/ 4702
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Qq: () => (/* binding */ resolveDestinations),
+/* harmony export */   sO: () => (/* binding */ resolveEndpoint)
+/* harmony export */ });
+/* unused harmony exports targetValues, matchesTarget */
+const targetValues = value => value === undefined ? [] : Array.isArray(value) ? value : [value];
+
+const matchesTarget = (target, value) =>
+    target === undefined || target === '' ||
+    Array.isArray(target) && target.length === 0 ||
+    value != null && targetValues(target).some(candidate => String(candidate) === String(value));
+
+const hasRoutingSelectors = payload =>
+    ['cluster', 'server', 'worker', 'client'].some(key => payload[key] !== undefined) ||
+    Array.isArray(payload.awareness) && payload.awareness.length > 0;
+
+const rowsFrom = result => [result?.object, result?.data, result].find(Array.isArray) || [];
+const errorsInResult = result => Array.isArray(result?.error) ? result.error.length : result?.error;
+
+function configValue(runtime, key) {
+    const config = runtime.config;
+    const path = key.split('.');
+    let value = config;
+    for (const part of path) value = value?.[part];
+    if (value !== undefined) return value;
+    return typeof config?.get === 'function' ? config.get(key) : undefined;
+}
+
+function workerIds(record) {
+    const ids = new Set();
+    if (record?.workerId != null) ids.add(String(record.workerId));
+    for (const [key, value] of Object.entries(record?.workers || {})) {
+        if (value === false || value?.active === false) continue;
+        let id = value?.workerId;
+        if (id == null && key.startsWith('worker-')) {
+            try {
+                const encoded = key.slice(7);
+                const decoded = globalThis.Buffer?.from(encoded, 'base64url').toString() ??
+                    globalThis.atob?.(encoded.replace(/-/g, '+').replace(/_/g, '/'));
+                id = JSON.parse(decoded)[1];
+            } catch {}
+        }
+        if (id != null) ids.add(String(id));
+        else if (key.startsWith('worker-')) ids.add('0');
+    }
+    return [...ids];
+}
+
+function queryError(array, result) {
+    if (!result || result.success === false || errorsInResult(result)) {
+        const detail = Array.isArray(result?.error) ? result.error.join(', ') : result?.error;
+        throw new Error(detail || `Unable to discover Send destinations in '${array}'.`);
+    }
+}
+
+function localAwarenessDestinations(runtime, data, awarenessSupplied) {
+    if (!awarenessSupplied || !/\.(create|update|delete)$/.test(data.execute || '')) return [];
+
+    const socket = runtime.socket;
+    const organization = socket?.organizations?.get(data.organizationId);
+    const recipients = new Set();
+    const byReference = socket?.awareness?.get(data.organizationId);
+    for (const reference of data.awareness) {
+        for (const clientId of byReference?.get(reference) || []) recipients.add(clientId);
+    }
+
+    const serverId = runtime.id ?? socket?.serverId;
+    const workerId = runtime.workerId ?? socket?.workerId ?? 0;
+    const clusterId = runtime.clusterId ?? runtime.cluster_id;
+    const clientIds = [...recipients].filter(clientId =>
+        organization?.clients?.get(clientId)?.size &&
+        matchesTarget(data.client, clientId) &&
+        matchesTarget(data.server, serverId) &&
+        matchesTarget(data.worker, workerId) &&
+        matchesTarget(data.cluster, clusterId));
+    if (!clientIds.length || serverId == null) return [];
+
+    return [{
+        clientId: clientIds[0],
+        clientIds,
+        serverId,
+        workerId: String(workerId),
+        clusterId,
+        host: data.host || runtime.host,
+        port: runtime.workerHttpsPort ??
+            Number(configValue(runtime, 'ports.workerBase') ?? 8000) + Number(workerId),
+        local: true,
+        scope: {}
+    }];
+}
+
+async function resolveDestinations(runtime, input, { direct = false } = {}) {
+    let data = { ...input };
+    const socket = runtime.socket;
+    const serverId = runtime.id ?? socket?.serverId;
+    const workerId = runtime.workerId ?? socket?.workerId;
+    const currentCluster = runtime.clusterId ?? runtime.cluster_id;
+
+    for (const field of ['server', 'worker']) {
+        const values = targetValues(data[field]);
+        if (!values.some(value => typeof value === 'string' && value.includes('$'))) continue;
+        if (typeof runtime.evaluate !== 'function') continue;
+        const event = data.execute;
+        const node = new Proxy(Object(event), {
+            get(target, key) {
+                const value = target[key];
+                return typeof value === 'function' ? value.bind(event) : value;
+            }
+        });
+        const resolved = [];
+        for (const value of values) {
+            const result = typeof value === 'string' && value.includes('$')
+                ? await runtime.evaluate({ executeAST: value, node, payload: data })
+                : value;
+            resolved.push(...targetValues(result));
+        }
+        data[field] = Array.isArray(data[field]) ? [...new Set(resolved.map(String))] : resolved[0];
+    }
+
+    const clientTarget = data.client;
+    const awarenessSupplied = Array.isArray(data.awareness) && data.awareness.length > 0;
+    const scoped = awarenessSupplied || clientTarget !== undefined;
+    if (!hasRoutingSelectors(data)) return [];
+
+    const organizationId = data.organizationId ?? runtime.organizationId;
+    if (!organizationId) {
+        throw new Error('Send routing requires an organizationId.');
+    }
+    if (typeof runtime.db?.execute !== 'function') {
+        throw new Error('Send destination discovery requires runtime.db.execute.');
+    }
+
+    const scope = { organizationId, host: data.host || runtime.host };
+    let awarenessRoutes;
+    if (awarenessSupplied) {
+        const result = await runtime.db.execute({
+            execute: 'db.object.read',
+            array: 'awareness',
+            ...scope,
+            filter: {
+                query: { leafId: { $in: [...new Set(data.awareness)] } },
+                limit: 0
+            }
+        }, { send: false });
+        queryError('awareness', result);
+        awarenessRoutes = new Set();
+        for (const entry of rowsFrom(result)) {
+            if (!entry?.serverId) continue;
+            const workers = Array.isArray(entry.workers) ? entry.workers : [];
+            if (!workers.length) awarenessRoutes.add(`${entry.serverId}:*`);
+            for (const worker of workers) awarenessRoutes.add(`${entry.serverId}:${worker}`);
+        }
+    }
+
+    const query = { active: true };
+    if (clientTarget !== undefined && clientTarget !== '' &&
+        !(Array.isArray(clientTarget) && !clientTarget.length)) {
+        query.clientId = { $in: targetValues(clientTarget) };
+    }
+    const result = await runtime.db.execute({
+        execute: 'db.object.read',
+        array: 'clients',
+        ...scope,
+        filter: { query, limit: 0 }
+    }, { send: false });
+    queryError('clients', result);
+
+    const records = [];
+    for (const record of rowsFrom(result)) {
+        if (record?.active !== true && record?.active !== 'true') continue;
+        const clientId = record.clientId ?? record.uuid;
+        if (clientTarget !== undefined && !matchesTarget(clientTarget, clientId)) continue;
+        const recordServerId = record.serverId ?? record.clientInfo?.serverId;
+        if (!recordServerId) continue;
+        const clusterId = record.clusterId ?? record.clientInfo?.clusterId ?? currentCluster;
+        const ids = workerIds(record);
+        if (!ids.length && record.workerId != null) ids.push(String(record.workerId));
+        for (const id of ids) {
+            if (awarenessRoutes &&
+                !awarenessRoutes.has(`${recordServerId}:${id}`) &&
+                !awarenessRoutes.has(`${recordServerId}:*`)) continue;
+            const external = String(clusterId ?? '') !== String(currentCluster ?? '');
+            if (!external && data.server !== undefined && !matchesTarget(data.server, recordServerId)) continue;
+            if (!external && String(recordServerId) === String(serverId) && data.worker !== undefined && !matchesTarget(data.worker, id)) continue;
+            if (data.cluster !== undefined && !matchesTarget(data.cluster, clusterId)) continue;
+            records.push({
+                clientId,
+                serverId: recordServerId,
+                workerId: id,
+                clusterId,
+                type: record.type,
+                host: record.host || record.clientInfo?.host || scope.host,
+                port: Number(record.workerHttpsPort ?? record.clientInfo?.workerHttpsPort ??
+                    Number(configValue(runtime, 'ports.workerBase') ?? 8000) + Number(id))
+            });
+        }
+    }
+
+    records.sort((a, b) =>
+        String(a.clusterId).localeCompare(String(b.clusterId)) ||
+        String(a.serverId).localeCompare(String(b.serverId)) ||
+        Number(a.workerId) - Number(b.workerId) ||
+        String(a.clientId).localeCompare(String(b.clientId)));
+    const visitedRoutes = new Set([
+        ...(Array.isArray(data._sendRoute) ? data._sendRoute : []),
+        ...(Array.isArray(data._socketRoute) ? data._socketRoute : [])
+    ]);
+
+    const select = (items, key, selector, defaultOne, preferred) => {
+        const groups = new Map();
+        for (const item of items) {
+            const value = String(item[key]);
+            if (!groups.has(value)) groups.set(value, []);
+            groups.get(value).push(item);
+        }
+        if (selector === undefined) {
+            if (!defaultOne) return items;
+            const wanted = preferred != null && groups.has(String(preferred))
+                ? String(preferred)
+                : groups.keys().next().value;
+            return wanted == null ? [] : groups.get(wanted);
+        }
+        if (selector === '') {
+            const wanted = preferred != null && groups.has(String(preferred))
+                ? String(preferred)
+                : groups.keys().next().value;
+            return wanted == null ? [] : groups.get(wanted);
+        }
+        if (Array.isArray(selector) && selector.length === 0) return items;
+        return items.filter(item => matchesTarget(selector, item[key]));
+    };
+
+    let candidates = records;
+    if (data.cluster === undefined && !scoped) {
+        candidates = candidates.filter(item =>
+            String(item.clusterId ?? '') === String(currentCluster ?? ''));
+    } else if (data.cluster === '') {
+        candidates = select(candidates, 'clusterId', '', false, currentCluster);
+    }
+    candidates = select(candidates, 'clusterId', data.cluster,
+        data.cluster === undefined && !scoped, currentCluster);
+
+    const destinations = new Map();
+    const byCluster = new Map();
+    for (const item of candidates) {
+        const key = String(item.clusterId ?? '');
+        if (!byCluster.has(key)) byCluster.set(key, []);
+        byCluster.get(key).push(item);
+    }
+
+    for (const clusterItems of byCluster.values()) {
+        const externalCluster = String(clusterItems[0]?.clusterId ?? '') !== String(currentCluster ?? '');
+        let selected = clusterItems;
+        if (externalCluster) {
+            selected = select(selected, 'serverId',
+                direct && data.server !== undefined ? data.server : '', false);
+        } else if (!scoped) selected = select(selected, 'serverId', data.server, true, serverId);
+        else if (data.server !== undefined) selected = select(selected, 'serverId', data.server, false);
+        if (clientTarget !== undefined) selected = select(selected, 'clientId', clientTarget, false);
+
+        const serverGroups = new Map();
+        for (const item of selected) {
+            const key = String(item.serverId);
+            if (!serverGroups.has(key)) serverGroups.set(key, []);
+            serverGroups.get(key).push(item);
+        }
+        for (const serverItems of serverGroups.values()) {
+            const remoteServer = String(serverItems[0]?.serverId) !== String(serverId);
+            const delegateWorkerSelection = !direct && (externalCluster || remoteServer);
+            const selectedWorkers = delegateWorkerSelection
+                ? select(serverItems, 'workerId', '', false)
+                : !scoped
+                    ? select(serverItems, 'workerId', data.worker, true,
+                        serverId === serverItems[0]?.serverId ? workerId ?? 0 : undefined)
+                    : data.worker !== undefined
+                        ? select(serverItems, 'workerId', data.worker, false)
+                        : serverItems;
+            const workerGroups = new Map();
+            for (const item of selectedWorkers) {
+                const key = String(item.workerId);
+                if (!workerGroups.has(key)) workerGroups.set(key, []);
+                workerGroups.get(key).push(item);
+            }
+            for (const workerItems of workerGroups.values()) {
+                const representative = workerItems.find(item => item.type === 'server') || workerItems[0];
+                if (!representative) continue;
+                const routeKey = `${representative.clusterId ?? ''}:${representative.serverId}:${representative.workerId}`;
+                const localWorker = String(representative.serverId) === String(serverId) &&
+                    String(representative.workerId) === String(workerId ?? 0);
+                if (visitedRoutes.has(routeKey) && !localWorker) continue;
+                const scopeSelectors = {};
+                if (direct) {
+                    scopeSelectors.cluster = representative.clusterId;
+                    scopeSelectors.server = representative.serverId;
+                    scopeSelectors.worker = representative.workerId;
+                    if (clientTarget !== undefined) scopeSelectors.client = Array.isArray(clientTarget)
+                        ? [...clientTarget] : clientTarget;
+                    if (awarenessSupplied) scopeSelectors.awareness = [...data.awareness];
+                } else if (externalCluster) {
+                    scopeSelectors.cluster = representative.clusterId;
+                    if (data.server !== undefined) scopeSelectors.server = Array.isArray(data.server)
+                        ? [...data.server] : data.server;
+                    if (data.worker !== undefined) scopeSelectors.worker = Array.isArray(data.worker)
+                        ? [...data.worker] : data.worker;
+                    if (clientTarget !== undefined) scopeSelectors.client = Array.isArray(clientTarget)
+                        ? [...clientTarget] : clientTarget;
+                    if (awarenessSupplied) scopeSelectors.awareness = [...data.awareness];
+                } else if (String(representative.serverId) !== String(serverId)) {
+                    scopeSelectors.cluster = representative.clusterId;
+                    scopeSelectors.server = representative.serverId;
+                    if (data.worker !== undefined) scopeSelectors.worker = Array.isArray(data.worker)
+                        ? [...data.worker] : data.worker;
+                    if (clientTarget !== undefined) scopeSelectors.client = Array.isArray(clientTarget)
+                        ? [...clientTarget] : clientTarget;
+                    if (awarenessSupplied) scopeSelectors.awareness = [...data.awareness];
+                } else if (!localWorker) {
+                    scopeSelectors.cluster = representative.clusterId;
+                    scopeSelectors.server = representative.serverId;
+                    scopeSelectors.worker = representative.workerId;
+                    if (clientTarget !== undefined) scopeSelectors.client = data.client;
+                    if (awarenessSupplied) scopeSelectors.awareness = data.awareness;
+                }
+
+                const endpointKey = localWorker
+                    ? `local:${representative.clusterId}:${representative.serverId}:${representative.workerId}`
+                    : `${representative.clusterId}:${representative.serverId}:${representative.workerId}`;
+                const destination = {
+                    ...representative,
+                    local: localWorker,
+                    scope: scopeSelectors,
+                    clientIds: workerItems.map(item => item.clientId).filter(Boolean)
+                };
+                const previous = destinations.get(endpointKey);
+                if (!previous) destinations.set(endpointKey, destination);
+                else previous.clientIds = [...new Set([...previous.clientIds, ...destination.clientIds])];
+            }
+        }
+    }
+
+    for (const destination of localAwarenessDestinations(runtime, { ...data, organizationId }, awarenessSupplied)) {
+        const key = `local:${destination.clusterId}:${destination.serverId}:${destination.workerId}`;
+        const previous = destinations.get(key);
+        if (!previous) destinations.set(key, destination);
+        else previous.clientIds = [...new Set([...previous.clientIds, ...destination.clientIds])];
+    }
+
+    return [...destinations.values()];
+}
+
+function hostName(value) {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    const host = value.split(',')[0].trim();
+    try {
+        return new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(host) ? host : `https://${host}`).hostname;
+    } catch {
+        return '';
+    }
+}
+
+function resolveEndpoint(runtime, data, destination, transport) {
+    const runtimeServerId = runtime.id ?? runtime.socket?.serverId;
+    const baseHost = hostName(destination.host || data.host || runtime.host ||
+        configValue(runtime, 'host') || runtime.hostname);
+    if (!baseHost) throw new Error(`Cannot resolve the host for server '${destination.serverId}'.`);
+    const sameServer = String(destination.serverId) === String(runtimeServerId);
+    const address = sameServer ? 'localhost' : `${destination.serverId}.${baseHost}`;
+    const port = Number(destination.port);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error(`Cannot resolve a valid port for server '${destination.serverId}' worker '${destination.workerId}'.`);
+    }
+
+    const requested = String(data.protocol || String(data.host || '').split(':')[0] || '').toLowerCase();
+    const socketProtocol = requested === 'ws' || requested === 'http' ? 'ws' : 'wss';
+    const httpProtocol = requested === 'http' || requested === 'ws' ? 'http' : 'https';
+    return {
+        address,
+        port,
+        key: `${destination.serverId}:${destination.workerId}:${address}:${port}`,
+        socketHost: `${socketProtocol}://${address}:${port}`,
+        httpUrl: `${httpProtocol}://${address}:${port}/`,
+        sameServer
+    };
+}
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "no", 0, /* binding */ hasRoutingSelectors
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 7080
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   R: () => (/* binding */ createSend)
+/* harmony export */ });
+/* harmony import */ var _routing_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4702);
+
+
+const socketDispatch = Symbol.for('@cocreate/send.socketDispatch');
+const sendDispatcher = Symbol.for('@cocreate/send.dispatcher');
+const transports = new Set(['socket', 'http']);
+
+function configValue(runtime, key) {
+    const config = runtime.config;
+    if (config?.[key] !== undefined) return config[key];
+    return typeof config?.get === 'function' ? config.get(key) : undefined;
+}
+
+function preferredTransport(payload, runtime) {
+    const transport = payload.transport ?? configValue(runtime, 'transport') ??
+        'socket';
+    if (!transports.has(transport)) {
+        throw new TypeError(`Unsupported Send transport '${transport}'. Expected 'socket' or 'http'.`);
+    }
+    return transport;
+}
+
+function hasSocketCapability(runtime, destination) {
+    const socket = runtime.socket;
+    const available = send => typeof send === 'function' && !send[sendDispatcher];
+    if (destination?.local === true) return available(socket?.send);
+    if (destination?.local === false) return available(socket?.client?.send);
+    return available(socket?.send) || available(socket?.client?.send);
+}
+
+function selectTransport(payload, runtime, destination, environment = 'server') {
+    const configured = preferredTransport(payload, runtime);
+    const externalCluster = destination && String(destination.clusterId ?? '') !==
+        String(runtime.clusterId ?? runtime.cluster_id ?? '');
+    const preferred = externalCluster ? 'http' : configured;
+    const available = {
+        socket: hasSocketCapability(runtime, destination),
+        http: typeof runtime.fetch === 'function'
+    };
+    if (available[preferred]) return preferred;
+    const fallback = preferred === 'socket' ? 'http' : 'socket';
+    if (available[fallback]) return fallback;
+    throw new Error('Send requires an available runtime.socket.send, runtime.socket.client.send, or runtime.fetch capability.');
+}
+
+function getSocketSender(runtime, outbound = false) {
+    const socket = runtime.socket;
+    if (outbound && typeof socket?.client?.send === 'function' &&
+        !socket.client.send[sendDispatcher]) {
+        return { owner: socket.client, send: socket.client.send };
+    }
+    if (typeof socket?.send === 'function' && !socket.send[sendDispatcher]) {
+        return { owner: socket, send: socket.send };
+    }
+    if (typeof socket?.client?.send === 'function' && !socket.client.send[sendDispatcher]) {
+        return { owner: socket.client, send: socket.client.send };
+    }
+    throw new Error('Socket transport requires runtime.socket.send or runtime.socket.client.send.');
+}
+
+function toHttpProtocol(value, fallback = 'https') {
+    const protocol = String(value || fallback).replace(/:$/, '').toLowerCase();
+    if (protocol === 'ws') return 'http';
+    if (protocol === 'wss') return 'https';
+    if (protocol === 'http' || protocol === 'https') return protocol;
+    throw new TypeError(`Unsupported HTTP transport protocol '${protocol}'.`);
+}
+
+function httpEndpoint(runtime, payload, environment) {
+    const host = payload.host || runtime.host || runtime.hostname ||
+        configValue(runtime, 'host') || configValue(runtime, 'hostname');
+    if (!host) {
+        if (environment === 'client') return '/';
+        throw new Error('HTTP transport requires runtime.host, runtime.config.host, or payload.host.');
+    }
+    if (typeof host !== 'string') throw new TypeError('HTTP transport host must be a string.');
+
+    let url;
+    if (/^wss?:\/\//i.test(host)) {
+        url = new URL(host.replace(/^wss?:/i, scheme => scheme.toLowerCase() === 'wss:' ? 'https:' : 'http:'));
+    } else if (/^https?:\/\//i.test(host)) {
+        url = new URL(host);
+    } else {
+        url = new URL(`${toHttpProtocol(payload.protocol || configValue(runtime, 'protocol'))}://${host}`);
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new TypeError(`Unsupported HTTP transport protocol '${url.protocol}'.`);
+    }
+
+    const ports = configValue(runtime, 'ports');
+    const configuredPort = ports?.[url.protocol === 'https:' ? 'https' : 'http'];
+    if (!url.port && Number.isInteger(Number(configuredPort)) &&
+        Number(configuredPort) > 0 && Number(configuredPort) <= 65535) {
+        url.port = String(configuredPort);
+    }
+    url.pathname = '/';
+    url.search = '';
+    url.hash = '';
+    return url.toString();
+}
+
+async function readResponse(response) {
+    if (!response || typeof response.text !== 'function') {
+        throw new TypeError('The Fetch capability must return a native Response-like object.');
+    }
+    const contentType = response.headers?.get?.('content-type') || '';
+    const text = await response.text();
+    if (!text) return undefined;
+    if (!/json/i.test(contentType)) return text;
+    try {
+        return JSON.parse(text);
+    } catch {
+        return text;
+    }
+}
+
+async function sendHttp(runtime, payload, environment, endpoint) {
+    if (typeof runtime.fetch !== 'function') {
+        throw new Error('HTTP transport requires an available Fetch capability.');
+    }
+    const headers = {
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+    };
+    if (payload.token) headers.Authorization = `Bearer ${payload.token}`;
+    const url = endpoint || httpEndpoint(runtime, payload, environment);
+    let apiKey = payload.apiKey;
+    if (!apiKey && environment === 'server' && runtime.apiKey && runtime.host &&
+        payload.organizationId === runtime.organizationId) {
+        const base = new URL(/^[a-z]+:\/\//i.test(runtime.host) ? runtime.host : `https://${runtime.host}`);
+        const target = new URL(url);
+        if (target.protocol === 'https:' && (target.hostname === base.hostname ||
+            target.hostname.endsWith('.' + base.hostname))) apiKey = runtime.apiKey;
+    }
+    if (apiKey) headers['X-API-Key'] = apiKey;
+    if (payload.clientId) headers['X-CoCreate-Client-ID'] = payload.clientId;
+
+    const requestPayload = { ...payload };
+    delete requestPayload.token;
+    delete requestPayload.apiKey;
+    delete requestPayload.transport;
+    delete requestPayload._sendRoute;
+
+    const response = await runtime.fetch.call(runtime, url, {
+        ...(apiKey && environment === 'server' ? { redirect: 'error' } : {}),
+        method: 'POST',
+        headers,
+        body: JSON.stringify(requestPayload)
+    });
+    const data = await readResponse(response);
+    if (response.ok === false) {
+        const error = new Error(data?.error ||
+            `HTTP request failed (${response.status} ${response.statusText || ''}).`.trim());
+        error.name = 'SendError';
+        error.response = {
+            status: response.status,
+            statusText: response.statusText,
+            headers: response.headers,
+            url: response.url,
+            data
+        };
+        throw error;
+    }
+    return data;
+}
+
+function addRouteMarkers(payload, runtime, destination) {
+    const serverId = runtime.id ?? runtime.socket?.serverId;
+    const workerId = runtime.workerId ?? runtime.socket?.workerId ?? 0;
+    const clusterId = runtime.clusterId ?? runtime.cluster_id ?? '';
+    const source = serverId == null ? [] : [`${clusterId}:${serverId}:${workerId}`];
+    const target = [`${destination.clusterId ?? ''}:${destination.serverId}:${destination.workerId}`];
+    const routes = [...new Set([
+        ...(Array.isArray(payload._sendRoute) ? payload._sendRoute : []),
+        ...(Array.isArray(payload._socketRoute) ? payload._socketRoute : []),
+        ...source,
+        ...target
+    ])];
+    return {
+        ...payload,
+        ...destination.scope,
+        _sendRoute: routes,
+        _socketRoute: routes
+    };
+}
+
+function routePayload(payload, runtime, destination, endpoint, transport) {
+    const routed = addRouteMarkers(payload, runtime, destination);
+    delete routed.transport;
+    if (destination.local) {
+        routed.client = destination.clientIds;
+    }
+    if (destination.local) {
+        routed.cluster = destination.clusterId;
+        routed.server = destination.serverId;
+        routed.worker = destination.workerId;
+        delete routed.awareness;
+    } else {
+        routed.host = endpoint.socketHost;
+    }
+    return routed;
+}
+
+async function dispatchSocket(runtime, payload, { outbound = false, response = false, options = {} } = {}) {
+    const sender = getSocketSender(runtime, outbound);
+    if (sender.send[sendDispatcher]) {
+        throw new Error('Socket transport cannot delegate to the @cocreate/send dispatcher.');
+    }
+    const socketPayload = { ...payload };
+    Object.defineProperty(socketPayload, socketDispatch, { value: true });
+    if (response && typeof runtime.socket?.request === 'function' && !outbound) {
+        return runtime.socket.request(socketPayload, options);
+    }
+    return sender.send.call(sender.owner, socketPayload, options);
+}
+
+async function preparePayload(runtime, payload, environment) {
+    const prepared = { ...payload };
+    const socket = runtime.socket;
+    if (prepared.organizationId == null) {
+        if (runtime.organizationId != null) prepared.organizationId = runtime.organizationId;
+        else if (environment === 'client' && typeof socket?.organizationId === 'function') {
+            prepared.organizationId = await socket.organizationId();
+        }
+    }
+    if (prepared.clientId == null && socket?.clientId != null) prepared.clientId = socket.clientId;
+    if (prepared.userId == null && socket?.userId != null) prepared.userId = socket.userId;
+    if (environment === 'client' && prepared.apiKey == null && socket?.apiKey != null) prepared.apiKey = socket.apiKey;
+    if (prepared.host == null && (socket?.host || runtime.host)) prepared.host = socket?.host || runtime.host;
+    return prepared;
+}
+
+function responseListener(runtime, payload) {
+    if (!payload.uuid || typeof runtime.responseListeners?.get !== 'function') return;
+    const respond = runtime.responseListeners.get(payload.uuid);
+    return typeof respond === 'function' ? { respond } : undefined;
+}
+
+function socketResponse(runtime, payload) {
+    const sockets = runtime.socket?.sockets;
+    return payload.response === true && payload.socketId &&
+        typeof sockets?.has === 'function' && sockets.has(payload.socketId);
+}
+
+async function sendClient(runtime, payload, transport, options) {
+    if (transport === 'http') return sendHttp(runtime, payload, 'client');
+    return dispatchSocket(runtime, payload, {
+        response: payload.response === true,
+        options
+    });
+}
+
+async function sendServer(runtime, payload, transport, options) {
+    runtime.socket?.registerAwareness?.(payload);
+    if (!(0,_routing_js__WEBPACK_IMPORTED_MODULE_0__/* .hasRoutingSelectors */ .no)(payload)) {
+        if (transport === 'http') return sendHttp(runtime, payload, 'server');
+        return dispatchSocket(runtime, payload, {
+            response: payload.response === true,
+            options
+        });
+    }
+
+    const direct = transport === 'http' || !hasSocketCapability(runtime) ||
+        payload.cluster !== undefined ||
+        (Array.isArray(payload.awareness) && payload.awareness.length > 0);
+    const destinations = await (0,_routing_js__WEBPACK_IMPORTED_MODULE_0__/* .resolveDestinations */ .Qq)(runtime, payload, { direct });
+    if (!destinations.length) {
+        if (Array.isArray(payload.awareness) && payload.awareness.length && payload.response !== true) return;
+        throw new Error('No eligible Send destinations matched the routing selectors.');
+    }
+
+    const responses = [];
+    for (const destination of destinations) {
+        const deliveryTransport = selectTransport(payload, runtime, destination);
+        const endpoint = (0,_routing_js__WEBPACK_IMPORTED_MODULE_0__/* .resolveEndpoint */ .sO)(runtime, payload, destination, deliveryTransport);
+        const routed = routePayload(payload, runtime, destination, endpoint, deliveryTransport);
+        let response;
+        if (destination.local && deliveryTransport === 'socket') {
+            response = await dispatchSocket(runtime, routed, {
+                response: payload.response === true,
+                options
+            });
+        } else if (deliveryTransport === 'http') {
+            response = await sendHttp(runtime, routed, 'server', endpoint.httpUrl);
+        } else {
+            response = await dispatchSocket(runtime, routed, {
+                outbound: true,
+                response: payload.response === true,
+                options
+            });
+        }
+        if (payload.response === true) responses.push(response);
+    }
+
+    if (payload.response !== true) return undefined;
+    const result = responses.length === 1 ? responses[0] : responses;
+    if (payload.socketId) {
+        const responsePayload = result && typeof result === 'object'
+            ? { ...payload, ...result, uuid: payload.uuid, response: true }
+            : { ...payload, result, response: true };
+        delete responsePayload.transport;
+        await dispatchSocket(runtime, responsePayload, { options });
+    }
+    return result;
+}
+
+function createSend(runtime, environment) {
+    if (!runtime || typeof runtime !== 'object') {
+        throw new TypeError('Send.init requires an injected runtime object.');
+    }
+
+    const send = async (payload, options = {}) => {
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+            throw new TypeError('Send payload must be an object.');
+        }
+        if (payload[socketDispatch]) {
+            throw new Error('Socket transport delegated back to @cocreate/send.');
+        }
+
+        const prepared = await preparePayload(runtime, payload, environment);
+        const pendingHttpResponse = environment === 'server' && responseListener(runtime, prepared);
+        if (pendingHttpResponse) return pendingHttpResponse.respond(prepared);
+
+        if (environment === 'server' && socketResponse(runtime, prepared)) {
+            return dispatchSocket(runtime, prepared, { options });
+        }
+
+        const transport = selectTransport(prepared, runtime, undefined, environment);
+        return environment === 'server'
+            ? sendServer(runtime, prepared, transport, options)
+            : sendClient(runtime, prepared, transport, options);
+    };
+    Object.defineProperty(send, sendDispatcher, { value: true });
+    return send;
+}
+
+
+/***/ },
+
+/***/ 7243
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* unused harmony exports init, Send */
+/* harmony import */ var _core_send_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7080);
+
+
+async function init(server) {
+    return (0,_core_send_js__WEBPACK_IMPORTED_MODULE_0__/* .createSend */ .R)(server, 'server');
+}
+
+const Send = { init };
+
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Send);
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */ ]);
 
 
 /***/ },
@@ -30042,7 +28056,7 @@ async function send(message, {hostname, allowPlaintext = false, ca, dkim, resolv
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* unused harmony export SocketClient */
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(906);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5506);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1737);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6628);
 /* harmony import */ var _cocreate_events_core__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5670);
@@ -30110,8 +28124,6 @@ async function getWebSocketClass() {
     return webSocketClass;
 }
 
-const socketsByUrl = new Map();
-const socketsById = new Map();
 const socketProtocolExecutes = new Set(["connect", "disconnect", "defer", "heartbeat", "ping", "pong", "Access Denied"]);
 const delay = 1000 + Math.floor(Math.random() * 3000);
 
@@ -30152,22 +28164,22 @@ let clientInitialization = Promise.resolve();
 let resolvedHostScope = { storage: undefined, database: undefined };
 
 async function getOrganization() {
-    let organizationId = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("organizationId");
+    let organizationId = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("organizationId");
     if (organizationId === "canceled") {
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].delete("organizationId");
+        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.delete("organizationId");
         organizationId = null;
     }
     if (!isBrowser) {
         if (organizationId) return organizationId;
         organizationId = process.env.ORGANIZATION_ID || "";
-        if (organizationId) _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set("organizationId", organizationId);
+        if (organizationId) _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set("organizationId", organizationId);
         return organizationId;
     }
 
     if (organizationId) {
         resolvedHostScope = {
-            storage: _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("storage"),
-            database: _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("database")
+            storage: _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("storage"),
+            database: _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("database")
         };
         return organizationId;
     }
@@ -30180,13 +28192,13 @@ async function getOrganization() {
     };
     if (resolvedOrganizationId) {
         organizationId = resolvedOrganizationId;
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set("storage", resolvedHostScope.storage);
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set("database", resolvedHostScope.database);
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set("organizationId", organizationId);
+        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set("storage", resolvedHostScope.storage);
+        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set("database", resolvedHostScope.database);
+        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set("organizationId", organizationId);
     }
     if (organizationId) return organizationId;
 
-    const prompted = await _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].prompt({
+    const prompted = await _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.prompt({
         organizationId: {
             prompt: "Enter your organization ID, or leave blank to create one:",
             parse: value => value || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .ObjectId */ .V)().toString()
@@ -30216,6 +28228,8 @@ const CoCreateSocketClient = {
  * @environment client
  * @environment server
  */
+    socketsByUrl: new Map(),
+    socketsById: new Map(),
     pendingRequests: new Map(),
     /**
      *
@@ -30295,20 +28309,20 @@ const CoCreateSocketClient = {
     },
 
     async init() {
-        this.clientId = await _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("clientId");
-        this.userId = await _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("userId");
-        this.clientInfo = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .getClientInfo */ .m4)();
+        this.clientId = await _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("clientId");
+        this.userId = await _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("userId");
+        this.clientInfo = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .getLocation */ .g$)();
         if (!this.clientId || this.clientId === "undefined") {
             this.clientId = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .ObjectId */ .V)().toString()
-            _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set("clientId", this.clientId);
+            _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set("clientId", this.clientId);
         }
         if (this.clientId && this.clientId.length !== 24 && _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .ObjectId */ .V) {
             this.clientId = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .ObjectId */ .V)().toString();
-            _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set("clientId", this.clientId);
+            _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set("clientId", this.clientId);
         }
 
         // Strictly retrieve host using isomorphic config.get
-        this.host = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("host");
+        this.host = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("host");
         if (!this.host || this.host === "undefined") {
             if (isBrowser) {
                 // Browser: Fall back cleanly to client's current domain
@@ -30317,35 +28331,35 @@ const CoCreateSocketClient = {
                 // Server: Leave empty so getUrls can safely report configuration parameters are missing
                 this.host = "";
             }
-            _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set("host", this.host);
+            _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set("host", this.host);
         }
 
-        this.balancer = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("balancer");
+        this.balancer = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("balancer");
         if (!this.balancer || this.balancer === "undefined") {
             this.balancer = "";
-            _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set("balancer", this.balancer);
+            _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set("balancer", this.balancer);
         }
     },
 
     set(socket) {
-        socketsByUrl.set(socket.url, socket);
-        socketsById.set(socket.id, socket);
+        this.socketsByUrl.set(socket.url, socket);
+        this.socketsById.set(socket.id, socket);
     },
 
     get(key) {
-        return socketsByUrl.get(key) || socketsById.get(key);
+        return this.socketsByUrl.get(key) || this.socketsById.get(key);
     },
 
     has(key) {
-        return socketsByUrl.has(key) || socketsById.has(key);
+        return this.socketsByUrl.has(key) || this.socketsById.has(key);
     },
 
     delete(key) {
         let socket;
         if (typeof key === "string") socket = this.get(key);
         if (!socket || (!socket.id && !socket.url)) return;
-        socketsByUrl.delete(socket.url);
-        socketsById.delete(socket.id);
+        this.socketsByUrl.delete(socket.url);
+        this.socketsById.delete(socket.id);
 
         if (socket.readyState === 1) socket.close();
     },
@@ -30353,7 +28367,7 @@ const CoCreateSocketClient = {
     async create(data = {}) {
         const self = this;
 
-        await clientInitialization;
+        if (this === CoCreateSocketClient) await clientInitialization;
 
         if (this.organization === "canceled") return;
 
@@ -30367,7 +28381,7 @@ const CoCreateSocketClient = {
             try {
                 let token = null;
                 if (isBrowser) {
-                    token = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("token");
+                    token = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("token");
                 }
 
                 const socketId = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .uid */ .Ld)(8);
@@ -30381,7 +28395,7 @@ const CoCreateSocketClient = {
                 };
 
                 if (isBrowser) {
-                    options.lastSynced = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get(url);
+                    options.lastSynced = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get(url);
                 }
 
                 let opt = JSON.stringify(options);
@@ -30512,16 +28526,16 @@ const CoCreateSocketClient = {
             typeof message == "object"
         ) {
             if (isBrowser && message._id) {
-                let lastSynced = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get(socket.url);
+                let lastSynced = _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get(socket.url);
 
                 if (!lastSynced) {
-                    _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set(socket.url, message._id);
+                    _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set(socket.url, message._id);
                 } else if (lastSynced !== message._id) {
                     if (
                         (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .ObjectId */ .V)(lastSynced).timestamp <
                         (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .ObjectId */ .V)(message._id).timestamp
                     ) {
-                        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set(socket.url, message._id);
+                        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set(socket.url, message._id);
                     }
                 }
             }
@@ -30580,7 +28594,7 @@ const CoCreateSocketClient = {
         delete payload.broadcast;
         delete payload.broadcastClient;
         delete payload.broadcastSender;
-        await sendEnvelope(socket, payload, { operators: true }, (0,_core_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .getSocketFrameSize */ .Au)(_cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("socket.chunkSize")));
+        await sendEnvelope(socket, payload, { operators: true }, (0,_core_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .getSocketFrameSize */ .Au)(_cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("socket.chunkSize")));
     },
 
     emit(event, data) {
@@ -30711,7 +28725,17 @@ const CoCreateSocketClient = {
             )) return false;
 
             delete data.status;
-            await sendEnvelope(socket, data, { operators: true }, (0,_core_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .getSocketFrameSize */ .Au)(_cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get('socket.chunkSize')));
+            let outgoing = data;
+            const runtime = this.serverRuntime;
+            if (runtime?.apiKey && runtime.host && !data.apiKey && data.organizationId === runtime.organizationId) {
+                const base = new URL(/^[a-z]+:\/\//i.test(runtime.host || '') ? runtime.host : `https://${runtime.host}`);
+                const target = new URL(socket.url);
+                if (target.protocol === 'wss:' && (target.hostname === base.hostname ||
+                    target.hostname.endsWith('.' + base.hostname))) {
+                    outgoing = { ...data, apiKey: runtime.apiKey };
+                }
+            }
+            await sendEnvelope(socket, outgoing, { operators: true }, (0,_core_transport_js__WEBPACK_IMPORTED_MODULE_6__/* .getSocketFrameSize */ .Au)(_cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get('socket.chunkSize')));
             data.status = "sent";
             sent = true;
         }
@@ -30913,7 +28937,7 @@ const CoCreateSocketClient = {
 
     async getUrls(data = {}) {
         let protocol = "wss";
-        let host = data.host || _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("host"); // Strictly resolved via isomorphic configuration
+        let host = data.host || _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("host"); // Strictly resolved via isomorphic configuration
 
         if (!host && isBrowser) {
             host = getBrowserLocation().host;
@@ -30939,7 +28963,7 @@ const CoCreateSocketClient = {
         let url,
             urls = [],
             hostUrls = [];
-        let balancer = data.balancer || _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].get("balancer"); // Strictly resolved via isomorphic configuration
+        let balancer = data.balancer || _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.get("balancer"); // Strictly resolved via isomorphic configuration
 
         if (typeof host === "string" && host) {
             const organizationId = data.organizationId || (await this.organizationId()) || "";
@@ -31014,7 +29038,7 @@ const CoCreateSocketClient = {
             createdAt: Date.now()
         });
 
-        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__["default"].set(
+        _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.set(
             "localSocketMessage",
             JSON.stringify({ _id, organizationId })
         );
@@ -32080,7 +30104,7 @@ class Sockets extends Collection {
 
 
 
-function getSocketFrameSize(value = _cocreate_config__WEBPACK_IMPORTED_MODULE_0__["default"].get('socket.chunkSize')) {
+function getSocketFrameSize(value = _cocreate_config__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .A.get('socket.chunkSize')) {
     const kib = Number(value ?? 64);
     if (!Number.isInteger(kib) || kib < 16 || kib > 1024) {
         throw new RangeError('socket.chunkSize must be an integer from 16 to 1024 KiB');
@@ -32272,7 +30296,7 @@ function redactCredentials(value) {
 }
 
 function isApplicationMessage(data) {
-    return Boolean((data?.execute || data?.endpoint) &&
+    return Boolean((typeof data?.execute === 'string' && data.execute.trim()) &&
         !(data.execute && socketProtocolExecutes.has(data.execute)));
 }
 
@@ -32331,7 +30355,16 @@ class SocketServer {
         this.authenticate = server.authenticate;
         this.authorize = server.authorize;
 
-        this.client = Object.create(_client_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A);
+        this.client = Object.assign(Object.create(_client_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A), {
+            socketsByUrl: new Map(),
+            socketsById: new Map(),
+            pendingRequests: new Map(),
+            messageQueue: new Map(),
+            pendingMessages: new Map(),
+            deferredMessages: new Map(),
+            configQueue: new Map()
+        });
+        Object.defineProperty(this.client, 'serverRuntime', { value: server });
         this.client.clientId = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .uuid */ .uR)();
         this.client.clientInfo = {
             ..._client_js__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A.clientInfo,
@@ -32368,6 +30401,7 @@ class SocketServer {
         this.upgradeWs = this._upgradeWs.bind(this);
         this.attachedServers = new Map();
         if (!deferAttach) this.attach();
+        server.on('server.ready', () => this.attach());
 
         // Hook up process-level events to allow other modules (Telemetry, CoCreateServer) to invoke evictions
         process.on('socket.destroyAll', () => {
@@ -32457,10 +30491,10 @@ class SocketServer {
 
     static async init(server) {
         const socketConfig = mergeConfig({}, defaultSocketConfig);
-        const systemConfig = await server.config.get('socket');
+        const systemConfig = await server.config?.get?.('socket');
         if (systemConfig) mergeConfig(socketConfig, systemConfig);
         if (server.organizationId) {
-            const databaseConfig = await server.config.query('socket');
+            const databaseConfig = await server.config?.query?.('socket');
             if (databaseConfig) mergeConfig(socketConfig, databaseConfig);
         }
         return new SocketServer(server, socketConfig);
@@ -33522,10 +31556,10 @@ class SocketServer {
                 bytes: complete.legacy?.byteLength ?? (complete.json.length + complete.binaries.reduce((size, binary) => size + binary.byteLength, 0))
             });
 
-            if (data.execute || data.endpoint) {
+            if (typeof data.execute === 'string' && data.execute.trim()) {
                 await this.Message(socket, data);
             } else {
-                data.error = "execute or endpoint is required";
+                data.error = "execute is required";
                 return this._safeSend(socket, data);
             }
         } catch (e) {
@@ -33830,7 +31864,6 @@ class SocketServer {
                 timestamp: new Date().toISOString()
             };
 
-            if (data.endpoint) logPayload.endpoint = data.endpoint;
             if (data.array) logPayload.array = data.array;
 
             if (data.object) {
@@ -34017,6 +32050,985 @@ class SocketServer {
 
 /***/ },
 
+/***/ 502
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   O: () => (/* binding */ dotNotationToObject)
+/* harmony export */ });
+function dotNotationToObject(data, obj = {}) {
+	try {
+		let arrayGroup = {};
+
+		for (const key of Object.keys(data)) {
+			let value = data[key];
+			let newObject = obj;
+			let oldObject = new Object(obj);
+			let keys = key.split(".");
+			let length = keys.length - 1;
+
+			for (let i = 0; i < keys.length; i++) {
+				if (keys[i].endsWith("]")) {
+					if (keys[i].endsWith("[]")) {
+						let baseKey = keys[i].slice(0, -2);
+
+						if (!Array.isArray(newObject[baseKey])) {
+							newObject[baseKey] = [];
+						}
+
+						if (length == i) {
+							if (Array.isArray(value)) {
+								newObject[baseKey].push(...value);
+							} else {
+								newObject[baseKey].push(value);
+							}
+						}
+					} else if (/\[([0-9]+)\]/g.test(keys[i])) {
+						let [k, index] = keys[i].split("[");
+						index = index.slice(0, -1);
+
+						if (!Array.isArray(newObject[k])) {
+							newObject[k] = [];
+						}
+
+						if (length == i) {
+							if (value === undefined) {
+								newObject[k].splice(index, 1);
+							} else {
+								newObject[k][index] = value;
+							}
+						} else {
+							newObject[k][index] = oldObject[k][index] || {};
+							newObject = newObject[k][index];
+							oldObject = oldObject[k][index];
+						}
+					} else if (/\[\w\]/g.test(keys[i])) {
+						let [k, group] = keys[i].split("[");
+						group = group.slice(0, -1);
+
+						if (!Array.isArray(newObject[k])) {
+							newObject[k] = [];
+						}
+
+						let index;
+						if (arrayGroup[keys.slice(0, i + 1).join(".")]) {
+							index = arrayGroup[keys.slice(0, i + 1).join(".")];
+						} else {
+							index = newObject[k].length;
+							arrayGroup[keys.slice(0, i + 1).join(".")] = index;
+							newObject[k][index] = {};
+						}
+
+						if (length == i) {
+							newObject[k][index] = value;
+						} else {
+							newObject = newObject[k][index];
+						}
+					}
+				} else {
+					if (length == i) {
+						if (value === undefined) {
+							delete newObject[keys[i]];
+						} else {
+							newObject[keys[i]] = value;
+						}
+					} else {
+						newObject[keys[i]] = oldObject[keys[i]] || {};
+						newObject = newObject[keys[i]];
+						oldObject = oldObject[keys[i]];
+					}
+				}
+			}
+		}
+		return obj;
+	} catch (error) {
+		console.log("Error converting dot notation to object", error);
+		return false;
+	}
+}
+
+
+/***/ },
+
+/***/ 652
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* unused harmony exports runShutdownHandlers, shutdownWorker, getServerObject, save, cordon, shed, drain, proxy, dns, restart, reboot, shutdown, triggerGlobalShutdown, evaluatePrimaryFallback, init */
+/* harmony import */ var node_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9316);
+/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(965);
+/* harmony import */ var node_child_process__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6564);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(502);
+/********************************************************************************
+ * Copyright (C) 2026 CoCreate and Contributors.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+
+
+
+
+const matchesDestination = (target, id) => target === undefined ||
+    (id != null && (Array.isArray(target) ? target : [target]).some(value =>
+        (typeof value === 'string' || typeof value === 'number') && String(value) === String(id)));
+
+let server = null;
+let fallbackServers = new Map();
+
+function closeFallbackServers() {
+    for (const listener of fallbackServers.values()) {
+        if (listener.listening) listener.close();
+    }
+    fallbackServers.clear();
+}
+
+const defaults = {
+    shutdownTimeoutMs: 15000,
+    shutdownHandlersTimeoutMs: 10000,
+    enabled: true
+};
+let stateConfig = { ...defaults };
+
+/** Give process-owned services a bounded cleanup window before this process exits. */
+function runShutdownHandlers(reason) {
+    if (server.state?.shutdownHandlersPromise) return server.state.shutdownHandlersPromise;
+    const handlers = [...(server.shutdownHandlers || [])];
+    if (!handlers.length) return Promise.resolve();
+    const controller = new AbortController();
+    if (server.state) server.state.shutdownSignal = controller.signal;
+    const timeoutMs = Math.max(1, Number(stateConfig.shutdownHandlersTimeoutMs) || 10000);
+    const totalTimeoutMs = Math.max(timeoutMs, Number(stateConfig.shutdownTimeoutMs) || 15000);
+    let timer;
+    let cleanupTimer;
+    const deadline = new Promise(resolve => {
+        timer = setTimeout(() => {
+            const error = new Error('Service shutdown deadline exceeded.');
+            controller.abort(error);
+            resolve(false);
+        }, timeoutMs);
+    });
+    const hooks = Promise.allSettled(handlers.map(handler => {
+        try { return Promise.resolve(handler(reason, controller.signal)); }
+        catch (error) { return Promise.reject(error); }
+    })).then(results => {
+        for (const result of results) {
+            if (result.status === 'rejected')
+                console.error('[@cocreate/state] Service shutdown handler failed:', result.reason?.message || 'Unknown error');
+        }
+    });
+    const pending = (async () => {
+        const completed = await Promise.race([hooks.then(() => true), deadline]);
+        if (!completed) {
+            const cleanupTimeoutMs = totalTimeoutMs - timeoutMs;
+            if (cleanupTimeoutMs > 0) {
+                const cleaned = await Promise.race([
+                    hooks.then(() => true),
+                    new Promise(resolve => {
+                        cleanupTimer = setTimeout(() => resolve(false), cleanupTimeoutMs);
+                    })
+                ]);
+                if (!cleaned)
+                    console.error('[@cocreate/state] Service shutdown cleanup exceeded the total shutdown deadline.');
+            } else {
+                console.error('[@cocreate/state] Service shutdown cleanup exceeded the total shutdown deadline.');
+            }
+        }
+    })().finally(() => {
+        clearTimeout(timer);
+        clearTimeout(cleanupTimer);
+        if (server.state?.shutdownSignal === controller.signal) delete server.state.shutdownSignal;
+    });
+    if (server.state) server.state.shutdownHandlersPromise = pending;
+    return pending;
+}
+
+/** Native process signals and local State operations share bounded cleanup. */
+function shutdownWorker(reason) {
+    if (server.state?.workerShutdownPromise) return server.state.workerShutdownPromise;
+    if (server.state) {
+        server.state.isShuttingDown = true;
+    }
+    const pending = (async () => {
+        // Start services before drain tears down sockets and organization context.
+        const services = runShutdownHandlers(reason);
+        await drain(true, true);
+        await services;
+        await save('stopped');
+        process.exitCode = 0;
+        process.exit(0);
+    })();
+    if (server.state) server.state.workerShutdownPromise = pending;
+    return pending;
+}
+
+/**
+ * Loads state configuration using the server Config API and queries database overrides
+ * for 'state' configuration.
+ * 
+ * @returns {Promise<Object>} Resolved state configuration object
+ */
+async function loadStateConfig() {
+    const sysConfig = server.config.get('state');
+
+    let dbConfig = null;
+    if (server && server.organizationId) {
+        dbConfig = await server.config.query('state');
+    }
+
+    const resolved = { ...defaults };
+    if (sysConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .dotNotationToObject */ .O)(sysConfig, resolved);
+    if (dbConfig) (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .dotNotationToObject */ .O)(dbConfig, resolved);
+    for (const key of Object.keys(stateConfig)) delete stateConfig[key];
+    Object.assign(stateConfig, resolved);
+
+    return stateConfig;
+}
+
+function telemetryMetric(data, metric) {
+    if (metric === 'memory') return { min: data?.memory?.min, max: data?.memory?.max };
+    if (metric === 'cpu') return { min: data?.cpu?.min, max: data?.cpu?.max };
+    return { min: undefined, max: undefined };
+}
+
+function configuredPolicies(policies) {
+    return Object.entries(policies || {}).map(([metric, rule]) => ({
+        metric,
+        on: Number(rule?.on),
+        off: Number(rule?.off)
+    })).filter(rule => Number.isFinite(rule.on) && Number.isFinite(rule.off) &&
+        rule.on >= 0 && rule.on <= 100 && rule.off >= 0 && rule.off < rule.on);
+}
+
+// Explicit role configuration is fixed; an unspecified role is managed dynamically.
+function configuredRole(name) {
+    const value = server?.[name] ?? server?.config?.get?.(name);
+    if (value == null) return undefined;
+    return value === true || value === 'true';
+}
+
+async function applyTelemetryState(data = {}) {
+    if (stateConfig.enabled === false || stateConfig.enabled === 'false' ||
+        !server?.state || server.state.isShuttingDown) return;
+
+    const cordonPolicies = configuredPolicies(stateConfig.cordon);
+    if (cordonPolicies.length) {
+        const cordonOn = cordonPolicies.some(rule => {
+            const value = telemetryMetric(data, rule.metric).max;
+            return Number.isFinite(value) && value >= rule.on;
+        });
+        const cordonOff = cordonPolicies.every(rule => {
+            const value = telemetryMetric(data, rule.metric).min;
+            return Number.isFinite(value) && value <= rule.off;
+        });
+        if (!server.state.isCordon && cordonOn)
+            await server.state.execute({ execute: 'state.cordon', value: true });
+        else if (server.state.isCordon && cordonOff)
+            await server.state.execute({ execute: 'state.cordon', value: false });
+    }
+
+    const proxyPolicies = configuredPolicies(stateConfig.proxy);
+    if (configuredRole('isDNS') === undefined) {
+        const dnsPolicies = configuredPolicies(stateConfig.dns);
+        const dnsOn = dnsPolicies.some(rule => {
+            const value = telemetryMetric(data, rule.metric).max;
+            return Number.isFinite(value) && value >= rule.on;
+        });
+        const dnsOff = dnsPolicies.length > 0 && dnsPolicies.every(rule => {
+            const value = telemetryMetric(data, rule.metric).min;
+            return Number.isFinite(value) && value <= rule.off;
+        });
+        if (!server.state.isDNS && dnsOn) await server.state.execute({ execute: 'state.dns', value: true });
+        else if (server.state.isDNS && dnsOff) await server.state.execute({ execute: 'state.dns', value: false });
+    }
+
+    if (configuredRole('isProxy') === undefined) {
+        const proxyOn = proxyPolicies.some(rule => {
+            const value = telemetryMetric(data, rule.metric).max;
+            return Number.isFinite(value) && value >= rule.on;
+        });
+        const proxyOff = proxyPolicies.length > 0 && proxyPolicies.every(rule => {
+            const value = telemetryMetric(data, rule.metric).min;
+            return Number.isFinite(value) && value <= rule.off;
+        });
+        if (!server.state.isProxy && proxyOn) await server.state.execute({ execute: 'state.proxy', value: true });
+        else if (server.state.isProxy && proxyOff) await server.state.execute({ execute: 'state.proxy', value: false });
+    }
+}
+
+/**
+ * Registers native process signal handlers.
+ */
+function setupSignalHandlers() {
+    if (server?.isPrimary) {
+        ['SIGINT', 'SIGTERM', 'SIGBREAK'].forEach((signal) => {
+            process.on(signal, () => {
+                console.log(`\n[@cocreate/state] [PRIMARY] Received ${signal}. Orchestrating graceful shutdown...`);
+                triggerGlobalShutdown(signal);
+            });
+        });
+    } else {
+        ['SIGINT', 'SIGTERM', 'SIGBREAK'].forEach((signal) => {
+            process.on(signal, async () => {
+                console.log(`\n[@cocreate/state] [WORKER ${server?.workerId}] Received ${signal}. Draining local connections...`);
+                await shutdownWorker(signal);
+            });
+        });
+
+        server?.on('shutdown', async () => {
+            console.log(`[@cocreate/state] [WORKER ${server?.workerId}] Instructed by primary to shutdown. Draining...`);
+            await shutdownWorker('PRIMARY_SHUTDOWN');
+        });
+    }
+}
+
+const stateOperations = new Set(['cordon', 'shed', 'drain', 'dns', 'proxy', 'restart', 'reboot', 'shutdown']);
+
+async function executeState(payload = {}, options = {}) {
+    const [moduleName, operation] = String(payload.execute || '').split('.');
+    if (moduleName !== 'state' || !stateOperations.has(operation))
+        throw new Error(`Unknown State operation: ${payload.execute}`);
+
+    const targetsCurrentContext = matchesDestination(payload.server, server.id) &&
+        matchesDestination(payload.worker, server.workerId);
+    if (!targetsCurrentContext) {
+        if (typeof server.send === 'function') return server.send(payload);
+
+        throw new Error(`State destination is remote and server.send is unavailable: ${payload.execute}`);
+    }
+
+    const internalCall = options.internalCall === true;
+    switch (operation) {
+        case 'cordon': return cordon(payload, internalCall);
+        case 'shed': return shed(payload, internalCall);
+        case 'drain': return drain(payload, internalCall);
+        case 'dns': return dns(payload, internalCall);
+        case 'proxy': return proxy(payload, internalCall);
+        case 'restart': return restart(payload, true);
+        case 'reboot': return reboot(payload, true);
+        case 'shutdown':
+            return server.isPrimary ? shutdown(payload, true) : shutdownWorker('STATE_SHUTDOWN');
+    }
+}
+
+/**
+ * Formats a CRUD update payload targeting the server document in the database.
+ * 
+ * @param {Object} [data={}] - Specific properties to update on the server document
+ * @returns {Object} Database payload object
+ */
+function getServerObject(data = {}) {
+    return {
+        execute: 'db.object.update',
+        array: 'servers',
+        object: {
+            ...data,
+            uuid: server.id
+        },
+        upsert: true,
+        organizationId: server.organizationId,
+        host: server.host
+    };
+}
+
+const wait = (milliseconds) => new Promise((resolve) =>
+    setTimeout(resolve, milliseconds)
+);
+
+async function persistLifecycle(payload, attempts = 5) {
+    let lastError;
+
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+            const response = await server.db.execute(payload);
+            const errors = Array.isArray(response?.error)
+                ? response.error
+                : response?.error
+                    ? [response.error]
+                    : [];
+
+            if (!errors.length) {
+                return response;
+            }
+            lastError = new Error(errors
+                .map((error) => error?.message || String(error))
+                .join('; '));
+        } catch (error) {
+            lastError = error;
+        }
+
+        if (attempt < attempts) await wait(250 * (2 ** (attempt - 1)));
+    }
+
+    console.error(
+        `[@cocreate/state] Failed to persist lifecycle state after ${attempts} attempts:`,
+        lastError?.message || lastError
+    );
+    return null;
+}
+
+/**
+ * Synchronizes process status and active cluster state flags to the database server object.
+ * 
+ * @param {string} [overrideStatus] - Optional status override (e.g. 'stopped', 'restarting')
+ */
+async function save(overrideStatus) {
+    if (server?.db) {
+        const current = await server.db.execute({
+            execute: 'db.object.read',
+            array: 'servers',
+            filter: { query: { uuid: server.id }, limit: 1 },
+            organizationId: server.organizationId,
+            host: server.host
+        });
+        if (current.success === false || !Array.isArray(current.object) ||
+            (Array.isArray(current.error) ? current.error.length : current.error)) {
+            throw new Error('Unable to read server status before saving state.');
+        }
+        const primary = current.object?.[0]?.primary;
+        if (primary?.status === 'terminating' || primary?.status === 'failed') return;
+    }
+    if (server?.isPrimary) {
+        const primaryStatus = overrideStatus || (server.state?.isShuttingDown ? 'stopped' : 'running');
+        const isPrimaryStopped = primaryStatus === 'stopped';
+
+        const payloadData = {
+            ip: server.ip,
+            host: server.host,
+            // Keep configured capability flags separate from dynamic State.
+            ...(configuredRole('isDNS') !== undefined && { isDNS: configuredRole('isDNS') }),
+            ...(configuredRole('isProxy') !== undefined && { isProxy: configuredRole('isProxy') }),
+            state: {
+                isDNS: configuredRole('isDNS') ?? Boolean(server.state?.isDNS),
+                isProxy: configuredRole('isProxy') ?? Boolean(server.state?.isProxy)
+            },
+            status: (server.state?.status || 'RUNNING').toLowerCase(), // OS level status: 'running', 'rebooting', 'stopped'
+            totalWorkers: server.workers.size,
+            deployment: server.deployment,
+            primary: isPrimaryStopped ? {
+                pid: null,
+                status: 'stopped'
+            } : {
+                pid: process.pid,
+                status: primaryStatus
+            }
+        };
+
+        // If running in single-process mode, also record worker1 state in DB
+        if (server.isWorker) {
+            payloadData.worker1 = isPrimaryStopped ? {
+                pid: null,
+                status: 'stopped',
+                isCordoned: false,
+                isShedding: false,
+                isDraining: false
+            } : {
+                pid: process.pid,
+                status: primaryStatus,
+                isCordoned: server.state?.isCordon || server.state?.isCordoned || false,
+                isShedding: server.state?.isShedding || false,
+                isDraining: server.state?.isDraining || false
+            };
+        }
+
+        const payload = getServerObject(payloadData);
+
+        if (server.db) return await persistLifecycle(payload);
+    } else if (server) {
+        const dbStatus = overrideStatus || (server.state?.isShuttingDown ? 'stopped' : 'running');
+        const isStopped = dbStatus === 'stopped';
+
+        const payload = getServerObject({
+            [`worker${server.workerId}`]: isStopped ? {
+                pid: null,
+                status: 'stopped',
+                isCordoned: false,
+                isShedding: false,
+                isDraining: false
+            } : {
+                pid: process.pid,
+                status: dbStatus,
+                isCordoned: server.state?.isCordon || server.state?.isCordoned || false,
+                isShedding: server.state?.isShedding || false,
+                isDraining: server.state?.isDraining || false
+            }
+        });
+
+        if (server.db) return await persistLifecycle(payload);
+    }
+}
+
+/**
+ * Sets process cordon flag and opens/closes listener sockets on worker instances.
+ * 
+ * @param {boolean|Object} [value=true] - Cordon state toggle value
+ * @param {boolean} [internalCall=false] - Flag indicating internal cascade call
+ */
+async function cordon(value = true, internalCall = false) {
+    const isCordon = typeof value === 'boolean' ? value : (value && value.value !== undefined ? Boolean(value.value) : true);
+    
+    // Prevent un-cordoning if a higher operational state is active
+    if (!isCordon && (server?.state?.isShedding || server?.state?.isDraining || server?.state?.isShuttingDown)) {
+        console.warn(`[@cocreate/state] Blocked un-cordon request. Active states: isShedding=${server?.state?.isShedding}, isDraining=${server?.state?.isDraining}, isShuttingDown=${server?.state?.isShuttingDown}`);
+        return;
+    }
+
+    if (server?.state?.isCordon === isCordon) return;
+    if (server?.state) {
+        server.state.isCordon = isCordon;
+    }
+
+    await server.emit('state.cordon', { value: isCordon, await: true });
+    if (server.isPrimary) evaluatePrimaryFallback();
+
+    if (!internalCall) {
+        await save();
+    }
+    
+    const processLabel = server.isPrimary ? `[PRIMARY] (${process.pid})` : `[WORKER] ${process.pid} (ID: ${server.workerId})`;
+    console.log(`[@cocreate/state] ${processLabel} isCordon updated to: ${server?.state?.isCordon}`);
+}
+
+/**
+ * Manages traffic shedding for specific tenant organization IDs.
+ * 
+ * @param {boolean|Array|Object} arg - Shedding configuration or organization list
+ * @param {boolean} [internalCall=false] - Flag indicating internal cascade call
+ */
+async function shed(arg, internalCall = false) {
+    let organizations = [];
+    let isShedding = false;
+
+    if (arg === false || (arg && arg.organizations === false)) {
+        isShedding = false;
+    } else if (arg && arg.organizations !== undefined) {
+        organizations = Array.isArray(arg.organizations) ? arg.organizations : [arg.organizations];
+        isShedding = organizations.length > 0;
+    } else if (arg) {
+        organizations = Array.isArray(arg) ? arg : (typeof arg === 'string' ? [arg] : []);
+        isShedding = organizations.length > 0;
+    }
+
+    // Prevent un-shedding if drain or shutdown is active
+    if (!isShedding && (server?.state?.isDraining || server?.state?.isShuttingDown)) {
+        console.warn(`[@cocreate/state] Blocked un-shed request while drain or shutdown is active.`);
+        return;
+    }
+
+    if (server?.state?.isShedding === isShedding && organizations.length === 0) return;
+
+    if (server?.state) {
+        server.state.isShedding = isShedding;
+        server.state.sheddingOrgs = new Set(organizations);
+    }
+
+    if (isShedding) {
+        await cordon(true, true);
+        if (server.isWorker && organizations.length > 0 && server.socket) {
+            console.log(`[@cocreate/state] Selective eviction of org IDs:`, organizations);
+            server.socket.destroyOrganizations(organizations);
+        }
+    } else {
+        await cordon(false, true);
+    }
+
+
+    if (!internalCall) {
+        await save();
+    }
+
+    const processLabel = server.isPrimary ? `Primary (${process.pid})` : `Worker ${process.pid} (ID: ${server.workerId})`;
+    console.log(`[@cocreate/state] ${processLabel} isShedding updated to: ${server?.state?.isShedding}`);
+}
+
+/**
+ * Drains active WebSocket connections and cordons process from accepting new requests.
+ * 
+ * @param {boolean|Object} [value=true] - Drain state toggle value
+ * @param {boolean} [internalCall=false] - Flag indicating internal cascade call
+ */
+async function drain(value = true, internalCall = false) {
+    const isDraining = typeof value === 'boolean' ? value : (value && value.value !== undefined ? Boolean(value.value) : true);
+
+    // Prevent un-draining if shutdown is active
+    if (!isDraining && server?.state?.isShuttingDown) {
+        console.warn(`[@cocreate/state] Blocked un-drain request while shutdown is active.`);
+        return;
+    }
+
+    if (server?.state?.isDraining === isDraining) return;
+
+    if (server?.state) {
+        server.state.isDraining = isDraining;
+    }
+
+    if (isDraining) {
+        await cordon(true, true);
+        if (server.isWorker && server.socket) {
+            console.log(`[@cocreate/state] Worker drain triggered. Purging websocket connections.`);
+            server.socket.destroyAll();
+        }
+    } else {
+        await cordon(false, true);
+    }
+
+
+    await server.emit('state.drain', { value: isDraining, await: true });
+
+    if (!internalCall) {
+        await save();
+    }
+
+    const processLabel = server.isPrimary ? `Primary (${process.pid})` : `Worker ${process.pid} (ID: ${server.workerId})`;
+    console.log(`[@cocreate/state] ${processLabel} isDraining updated to: ${server?.state?.isDraining}`);
+}
+
+/** Proxies newly accepted TCP connections to peers while preserving active streams. */
+async function proxy(value = true, internalCall = false) {
+    const isProxy = typeof value === 'boolean'
+        ? value
+        : Boolean(value && value.value !== undefined ? value.value : true);
+    if (configuredRole('isProxy') !== undefined && configuredRole('isProxy') !== isProxy) return;
+    if (!server?.state || server.state.isProxy === isProxy) return;
+    server.state.isProxy = isProxy;
+    await server.emit('state.proxy', { value: isProxy, await: true });
+    if (!internalCall) await save();
+}
+
+/** Marks this node as DNS-only for routing, while preserving configured intent. */
+async function dns(value = true, internalCall = false) {
+    const isDNS = typeof value === 'boolean'
+        ? value
+        : Boolean(value && value.value !== undefined ? value.value : true);
+    if (configuredRole('isDNS') !== undefined && configuredRole('isDNS') !== isDNS) return;
+    if (!server?.state || server.state.isDNS === isDNS) return;
+    server.state.isDNS = isDNS;
+    await server.emit('state.dns', { value: isDNS, await: true });
+    if (!internalCall) await save();
+}
+
+/**
+ * Triggers a process restart across primary or worker processes.
+ * 
+ * @param {Object} [payload={}] - Payload options
+ * @param {boolean} [fromEvent=false] - Event trigger flag
+ */
+async function restart(payload = {}, fromEvent = false) {
+    if (!fromEvent) {
+        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.restart' });
+    }
+
+    if (server.isPrimary) {
+        if (payload && (payload.isPrimary || payload.primary)) {
+            console.log(`[@cocreate/state] [PRIMARY] App restart commanded. Triggering global graceful shutdown...`);
+            triggerGlobalShutdown('API_RESTART');
+        }
+    } else {
+        if (payload && (payload.isPrimary || payload.primary)) return;
+
+        console.log(`[@cocreate/state] [WORKER ${server.workerId}] Restart triggered. Commencing drain...`);
+        await save('restarting');
+        await shutdownWorker('API_RESTART');
+    }
+}
+
+/**
+ * Triggers an OS kernel reboot sequence on the primary node.
+ * 
+ * @param {Object} [payload={}] - Payload options
+ * @param {boolean} [fromEvent=false] - Event trigger flag
+ */
+function reboot(payload = {}, fromEvent = false) {
+    if (!fromEvent) {
+        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.reboot' });
+    }
+
+    if (!server.isPrimary) return;
+
+    console.log(`[@cocreate/state] [PRIMARY] OS Reboot requested. Commencing graceful shutdown before kernel reboot...`);
+    if (server.state) server.state.status = 'REBOOTING';
+    
+    save();
+
+    triggerGlobalShutdown('OS_REBOOT', () => {
+        console.log(`[@cocreate/state] [PRIMARY] Executing OS Reboot: sudo reboot`);
+        (0,node_child_process__WEBPACK_IMPORTED_MODULE_2__.exec)('sudo reboot', (err) => {
+            if (err) {
+                console.error("[@cocreate/state] Failed to execute sudo reboot:", err.message);
+                process.exit(1);
+            }
+        });
+    });
+}
+
+/**
+ * Triggers an OS poweroff sequence on the primary node.
+ * 
+ * @param {Object} [payload={}] - Payload options
+ * @param {boolean} [fromEvent=false] - Event trigger flag
+ */
+function shutdown(payload = {}, fromEvent = false) {
+    if (!fromEvent) {
+        return server.state.execute({ ...(payload && typeof payload === 'object' ? payload : {}), execute: 'state.shutdown' });
+    }
+
+    if (!server.isPrimary) return;
+
+    console.log(`[@cocreate/state] [PRIMARY] OS Shutdown requested. Commencing graceful shutdown before VM poweroff...`);
+    if (server.state) server.state.status = 'STOPPED';
+
+    triggerGlobalShutdown('OS_SHUTDOWN', () => {
+        console.log(`[@cocreate/state] [PRIMARY] Executing OS Poweroff: sudo poweroff`);
+        (0,node_child_process__WEBPACK_IMPORTED_MODULE_2__.exec)('sudo poweroff', (err) => {
+            if (err) {
+                console.error("[@cocreate/state] Failed to execute sudo poweroff:", err.message);
+                process.exit(1);
+            }
+        });
+    });
+}
+
+/**
+ * Orchestrates graceful shutdown across the primary and its native workers.
+ * 
+ * @param {string} reason - Cause for shutdown sequence initiation
+ * @param {Function} [completionCallback] - Completion callback function
+ */
+async function triggerGlobalShutdown(reason, completionCallback) {
+    if (!server.isPrimary || server.state?.isShuttingDown) return;
+    const shutdownDeadline = Date.now() + stateConfig.shutdownTimeoutMs;
+
+    console.log(`\n[@cocreate/state] [PRIMARY] Commencing Global Shutdown Sequence (Reason: ${reason})...`);
+    
+    if (server.state) {
+        server.state.isShuttingDown = true;
+        server.state.shutdownCompletionCallback = completionCallback;
+
+        // Update top-level status only if this is an explicit OS-level reboot or poweroff
+        if (reason === 'OS_SHUTDOWN') {
+            server.state.status = 'STOPPED';
+        } else if (reason === 'OS_REBOOT') {
+            server.state.status = 'REBOOTING';
+        }
+    }
+
+    // Publish stopped state unless the server already has a failed/terminating outcome.
+    await save('stopped');
+
+    // Step 1: Execute primary drain
+    await drain(true, true);
+
+    let finalizing;
+    const finalizeShutdown = () => {
+        if (finalizing) return finalizing;
+        finalizing = (async () => {
+            if (server.state?.primaryShutdownTimeout) {
+                clearTimeout(server.state.primaryShutdownTimeout);
+                server.state.primaryShutdownTimeout = null;
+            }
+            // In single-process mode consumers such as AI live on the primary.
+            if (server.isWorker) await runShutdownHandlers(reason);
+            const remaining = shutdownDeadline - Date.now();
+            if (remaining > 0) {
+                try { await server.repository?.stop(reason, { timeoutMs: remaining }); }
+                catch { console.error('[@cocreate/state] Repository shutdown checkpoint failed or timed out.'); }
+            }
+            await save('stopped');
+        })();
+        return finalizing;
+    };
+
+    if (server.state) server.state.finalizeShutdown = finalizeShutdown;
+
+    // Step 3: Safety timeout
+    if (server.state) {
+        server.state.primaryShutdownTimeout = setTimeout(async () => {
+            console.error(`[@cocreate/state] [PRIMARY] Shutdown Timeout exceeded (${stateConfig.shutdownTimeoutMs / 1000}s). Forcing process exit.`);
+            await finalizeShutdown();
+            if (typeof completionCallback === 'function') completionCallback();
+            else process.exit(1);
+        }, stateConfig.shutdownTimeoutMs);
+    }
+
+    // Native cluster worker handles deliver SIGTERM; each worker's process
+    // signal handler runs its bounded State shutdown lifecycle.
+    server.workers?.clear?.();
+    
+    if (server.workers && server.workers.size === 0) {
+        console.log("[@cocreate/state] [PRIMARY] No active workers detected. Concluding shutdown.");
+        await finalizeShutdown();
+        if (typeof completionCallback === 'function') setTimeout(completionCallback, 1000);
+        else setTimeout(() => process.exit(0), 1000);
+    }
+}
+
+/**
+ * Evaluates active worker states and activates/deactivates emergency primary fallback HTTP server.
+ */
+function evaluatePrimaryFallback() {
+    if (!server?.isPrimary) return;
+    if (server.isWorker) {
+        closeFallbackServers();
+        return;
+    }
+    if (server.state?.isShuttingDown) {
+        closeFallbackServers();
+        return;
+    }
+
+    const workersList = server.workers ? Array.from(server.workers.values()) : [];
+    const allWorkersDown = workersList.length === 0 || workersList.every(w => w.isListening === false);
+    const isCordoned = Boolean(server.state?.isCordon || server.state?.isCordoned);
+
+    if (allWorkersDown || isCordoned) {
+        if (!fallbackServers.size) {
+            const ports = server.config.get('ports') || {};
+            const BIND_IP = process.env.BIND_IP || server.bindIp || '0.0.0.0';
+
+            const handleFallback = (req, res) => {
+                res.writeHead(503, {
+                    "Content-Type": "text/plain",
+                    "Retry-After": "5"
+                });
+                res.end("Service Unavailable: All workers cordoned or inactive");
+            };
+            
+            const configured = new Map([
+                [Number(ports.http ?? 80), false],
+                [Number(ports.https ?? 443), true]
+            ]);
+            for (const [port, secure] of configured) {
+                if (secure && (!server.tls || typeof server.tls.createHttpsOptions !== 'function')) continue;
+                const listener = secure
+                    ? node_https__WEBPACK_IMPORTED_MODULE_1__["default"].createServer(server.tls.createHttpsOptions(server), handleFallback)
+                    : node_http__WEBPACK_IMPORTED_MODULE_0__["default"].createServer(handleFallback);
+                fallbackServers.set(port, listener);
+                listener.listen(port, BIND_IP);
+            }
+            
+            console.log(`[@cocreate/state] [PRIMARY] All workers cordoned/down. Primary fallback active (500 mode).`);
+        }
+    } else {
+        if (fallbackServers.size) {
+            closeFallbackServers();
+            console.log(`[@cocreate/state] [PRIMARY] Workers active. Deactivating Primary fallback.`);
+        }
+    }
+}
+
+/** Publishes readiness after Node reports every native worker listening. */
+async function handleWorkersReady() {
+    if (!server?.isPrimary) return;
+    evaluatePrimaryFallback();
+    const workersReady = server.workers.size > 0 &&
+        [...server.workers.values()].every(item => item.isListening);
+    if (!workersReady) return;
+
+    try {
+        await save('running');
+        await server.repository?.publish();
+    } catch (error) {
+        console.error(
+            '[@cocreate/state] Failed to publish primary readiness or initial repository data:',
+            error.message
+        );
+    }
+}
+
+/**
+ * Initializes the StateManager service.
+ * 
+ * @param {Object} serverInstance - Core server instance
+ * @returns {Promise<Object>} State object containing initial state flags, configuration, and control methods
+ */
+async function init(serverInstance) {
+    server = serverInstance;
+
+    await loadStateConfig();
+
+    if (server.isPrimary) {
+        const response = await server.db.execute({
+            execute: 'db.object.read',
+            array: 'servers',
+            filter: { query: { uuid: server.id }, limit: 1 },
+            organizationId: server.organizationId,
+            host: server.host
+        });
+        if (!response || response.success === false ||
+            (Array.isArray(response.error) ? response.error.length : response.error) ||
+            !Array.isArray(response.object)) {
+            throw new Error('Unable to read the saved server deployment.');
+        }
+        const initialWorkerStates = server.workers.initialState(response.object[0]);
+        const workerResponse = await server.db.execute(getServerObject(initialWorkerStates));
+        if (workerResponse?.error?.length || (workerResponse?.error && !Array.isArray(workerResponse.error)))
+            console.warn('[@cocreate/state] Could not update the worker profile:', workerResponse.error);
+    }
+
+    server.on('server.ready', async () => {
+        await save('running');
+    });
+    setupSignalHandlers();
+
+    if (server.isWorker) {
+        server.on('telemetry', payload => {
+            applyTelemetryState(payload?.data || payload).catch(error => {
+                console.error('[@cocreate/state] Failed to apply telemetry state policy:', error.message);
+            });
+        });
+    }
+
+    return {
+        config: stateConfig,
+        status: 'RUNNING',
+        isCordon: false,
+        get isCordoned() { return this.isCordon; },
+        set isCordoned(val) { this.isCordon = val; },
+        isShedding: false,
+        isDraining: false,
+        isShuttingDown: false,
+        isDNS: configuredRole('isDNS') ?? false,
+        isProxy: configuredRole('isProxy') ?? false,
+        sheddingOrgs: new Set(),
+        execute: executeState,
+        workersReady: handleWorkersReady,
+        getServerObject,
+        save,
+        cordon,
+        shed,
+        drain,
+        dns,
+        proxy,
+        restart,
+        reboot,
+        shutdown,
+        triggerGlobalShutdown,
+        evaluatePrimaryFallback
+    };
+}
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+    init
+});
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */ ]);
+
+
+/***/ },
+
 /***/ 3661
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -34155,7 +33167,8 @@ function readClientHelloServerName(socket, { timeoutMs = CLIENT_HELLO_TIMEOUT, m
             if (settled) return;
             settled = true;
             cleanup();
-            socket.pause();
+            if (tcp.cordoned) return socket.destroy();
+        socket.pause();
             const initialBytes = Buffer.concat(chunks, size);
             if (initialBytes.length && !socket.destroyed) socket.unshift(initialBytes);
             resolve(serverName);
@@ -34196,7 +33209,7 @@ async function resolveOrganizationForHost(server, host) {
 
 /** Resolve organization context only for locally accepted affinity connections. */
 async function inspectOrganizationAffinity(server, socket, config = server.tcp, tcp = server.tcp) {
-    if ((server.isProxy !== false && server.state?.isProxy) || config?.affinity !== 'organization') return null;
+    if ((server.isProxy === true || (server.isProxy !== false && server.state?.isProxy)) || config?.affinity !== 'organization') return null;
     const host = await readClientHelloServerName(socket);
     if (!host) return null;
     const organization = await resolveOrganizationForHost(server, host);
@@ -34206,7 +33219,7 @@ async function inspectOrganizationAffinity(server, socket, config = server.tcp, 
 
 function resolveTcpConfig(server, staticConfig) {
     const config = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(structuredClone(staticConfig), { ...DEFAULT_TCP_CONFIG });
-    return server.config.query('tcp').then(dynamic => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(dynamic || {}, config));
+    return Promise.resolve(server.config?.query?.('tcp')).then(dynamic => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(dynamic || {}, config));
 }
 
 async function loadPeers(server, filter) {
@@ -34298,7 +33311,7 @@ function createListener(server, tcp, port, secure) {
                 if (!isAvailable()) return;
                 const registeredHandler = tcp.handlers.get(port);
 
-                if (registeredHandler?.proxy !== false && server.isProxy !== false && server.state?.isProxy) {
+                if (registeredHandler?.proxy !== false && (server.isProxy === true || (server.isProxy !== false && server.state?.isProxy))) {
                     const peers = await loadPeers(server, config.filter);
                     if (!isAvailable()) return;
                     release();
@@ -34335,19 +33348,24 @@ function createListener(server, tcp, port, secure) {
 async function init(server) {
     if (!server) throw new TypeError('TCP.init requires a server instance.');
 
-    const configuredProxy = server.config.get('isProxy');
+    const isWorker = server.isWorker ?? true;
+    const isPrimary = server.isPrimary ?? true;
+    const configuredProxy = server.config?.get?.('isProxy');
     if ((server.isProxy === undefined || server.isProxy === null) && configuredProxy !== undefined && configuredProxy !== null)
         server.isProxy = configuredProxy === true || configuredProxy === 'true';
 
-    const ports = server.config.get('ports') || {};
-    const staticConfig = server.config.get('tcp') || {};
+    const ports = server.config?.get?.('ports') || {};
+    const staticConfig = server.config?.get?.('tcp') || {};
     const tcpConfig = (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)(staticConfig, { ...DEFAULT_TCP_CONFIG });
     const tcp = {
         config: tcpConfig,
+        enabled: isWorker && tcpConfig.enabled !== false,
+        cordoned: false,
         affinity: staticConfig.affinity ?? null,
         organizationBySocket: new WeakMap(),
         handlers: new Map(),
         createServer(port, secure = Number(port) === Number(ports.https ?? 443), options = {}, legacyOptions = {}) {
+            if (!tcp.enabled) throw new Error('TCP is disabled.');
             if (secure && typeof secure === 'object') {
                 options = secure;
                 secure = Number(port) === Number(ports.https ?? 443);
@@ -34370,6 +33388,13 @@ async function init(server) {
             const raw = settings.raw === true;
             const listener = raw ? node_net__WEBPACK_IMPORTED_MODULE_1__["default"].createServer() : createListener(server, tcp, serverPort, Boolean(secure));
             if (typeof onConnection === 'function') tcp.handlers.set(serverPort, { onConnection, proxy: settings.proxy !== false });
+            if (raw) {
+                const emit = listener.emit;
+                listener.emit = function (event, ...args) {
+                    if (event === 'connection' && tcp.cordoned) { args[0].destroy(); return true; }
+                    return emit.call(this, event, ...args);
+                };
+            }
             listener.port = serverPort;
             listener.secure = Boolean(secure);
             listener.raw = raw;
@@ -34382,25 +33407,68 @@ async function init(server) {
     };
 
     const reportReadiness = () => {
-        const listeners = getNativeServers(tcp);
+        const listeners = getNativeServers(tcp).filter(listener => !listener.raw && !listener.managedByDns);
         if (!listeners.length) return;
         const listening = listeners.every(listener => listener.listening);
         if (listening === tcp.reportedListening) return;
         // The first listener can open before the second during worker startup.
         if (!listening && tcp.reportedListening === undefined) return;
         tcp.reportedListening = listening;
-        if (process.connected && server.send) {
+        if (!isPrimary && isWorker && process.connected && server.send) {
             Promise.resolve(server.send({ execute: 'worker.listening', state: listening }))
                 .catch(error => console.error('[@cocreate/tcp] Failed to report worker listener state:', error.message));
         }
     };
-    if (tcpConfig.enabled !== false) {
+    if (isWorker && tcpConfig.enabled !== false) {
         const configured = new Map([
             [Number(ports.http ?? 80), false],
             [Number(ports.https ?? 443), true]
         ]);
         for (const [port, secure] of configured) tcp.createServer(port, secure);
     }
+    const listeners = () => getNativeServers(tcp).filter(listener => !listener.raw && !listener.managedByDns);
+    let pending = Promise.resolve();
+    const serialize = action => {
+        const next = pending.then(action);
+        pending = next.catch(() => {});
+        return next;
+    };
+    const start = () => serialize(async () => {
+        if (!tcp.enabled) return;
+        await Promise.all(listeners().map(listener => {
+            if (listener.listening) return;
+            return new Promise((resolve, reject) => {
+                const onError = error => { listener.off('listening', onListening); reject(error); };
+                const onListening = () => { listener.off('error', onError); resolve(); };
+                listener.once('error', onError);
+                listener.once('listening', onListening);
+                try { listener.listen(listener.port, listener.options?.address || process.env.BIND_IP || server.bindIp || '0.0.0.0'); }
+                catch (error) { listener.off('error', onError); listener.off('listening', onListening); reject(error); }
+            });
+        }));
+    });
+    const stop = () => serialize(() => Promise.all(listeners().filter(listener => listener.listening).map(listener =>
+        new Promise((resolve, reject) => {
+            listener.close(error => error ? reject(error) : resolve());
+            server.emit?.('edgeListenerClosing', { listener });
+        }))));
+    const onCordon = ({ value }) => {
+        tcp.cordoned = Boolean(value);
+    };
+    tcp.start = start;
+    tcp.stop = stop;
+    if (typeof server.on === 'function') {
+        server.on('state.cordon', onCordon);
+        server.on('server.ready', start);
+    }
+    (server.shutdownHandlers ??= new Set()).add(async () => {
+        tcp.cordoned = true;
+        server.off?.('state.cordon', onCordon);
+        server.off?.('server.ready', start);
+        await stop();
+    });
+    // Standalone callers without a composition lifecycle can start immediately.
+    if (typeof server.on !== 'function' || (server.isWorker === undefined && server.isPrimary === undefined)) await start();
     return tcp;
 }
 
@@ -36453,27 +35521,69 @@ async function init(serverInstance = null, options = {}) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var node_dgram__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7203);
-/* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3538);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3458);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6674);
+/* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3538);
 
 
 
 
 const DEFAULT_CONFIG = {
+    enabled: true,
     proxy: { timeout: 30000, filter: { query: { 'primary.status': 'running' }, sort: [{ key: 'uuid', direction: 'asc' }], limit: 0 } }
 };
+
+function getRouteAddress(type, host) {
+    return new Promise(resolve => {
+        const socket = node_dgram__WEBPACK_IMPORTED_MODULE_0__["default"].createSocket(type);
+        const finish = address => {
+            socket.off('error', onError);
+            try { socket.close(); } catch {}
+            resolve(address);
+        };
+        const onError = () => finish(null);
+        socket.once('error', onError);
+        try {
+            socket.connect(53, host, () => {
+                const { address } = socket.address();
+                finish(address === '::' || address === '0.0.0.0' ? null : address);
+            });
+        }
+        catch { finish(null); }
+    });
+}
+
+function getUnambiguousLocalIP() {
+    const addresses = Object.values(node_os__WEBPACK_IMPORTED_MODULE_1__["default"].networkInterfaces()).flat()
+        .filter(info => !info.internal &&
+            (info.family === 'IPv4' || info.family === 4 ||
+                (info.family === 'IPv6' || info.family === 6) &&
+                !info.address.toLowerCase().startsWith('fe80:')))
+        .map(info => info.address);
+    return new Set(addresses).size === 1 ? addresses[0] : null;
+}
 
 async function loadPeers(server, filter) {
     const response = await server.db.execute({ execute: 'db.object.read', array: 'servers', filter,
         organizationId: server.organizationId, host: server.host });
-    return (response?.object || []).filter(peer => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .serverIdentity */ .u)(peer) && (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_2__/* .serverIdentity */ .u)(peer) !== server.id && peer.ip &&
+    return (response?.object || []).filter(peer => peer.uuid && peer.uuid !== server.id && peer.ip &&
         !peer.state?.isDNS && !peer.state?.isProxy).map(peer => peer.ip);
 }
 
 /** Initialize native UDP sockets and make them available by port on server.udp. */
 async function init(server) {
     if (!server) throw new TypeError('UDP.init requires a server instance.');
-    const api = { createServer, send };
+    server.bindIp = server.bindIp || process.env.BIND_IP ||
+        await getRouteAddress('udp4', '1.1.1.1') ||
+        await getRouteAddress('udp6', '2606:4700:4700::1111') ||
+        getUnambiguousLocalIP();
+    const configuredProxy = server.config?.get?.('isProxy');
+    if (server.isProxy == null && configuredProxy != null)
+        server.isProxy = configuredProxy === true || configuredProxy === 'true';
+    const config = { ...DEFAULT_CONFIG, ...server.config?.get?.('udp') };
+    const enabled = (server.isWorker ?? true) && config.enabled !== false;
+    const api = { config, enabled };
+    if (!enabled) return api;
+    Object.assign(api, { createServer, send });
     const sockets = new Set();
     const temporarySockets = new Set();
     const associations = new Map();
@@ -36481,6 +35591,9 @@ async function init(server) {
     let closing = false;
     let cordoned = false;
     let peerCursor = 0;
+
+    const onCordon = ({ value }) => { cordoned = Boolean(value); };
+    if (typeof server.on === 'function') server.on('state.cordon', onCordon);
 
     function send({ host, port, message, timeout = 5000 } = {}) {
         if (closing) return Promise.reject(new Error('UDP module is closing.'));
@@ -36494,7 +35607,7 @@ async function init(server) {
             return Promise.reject(new TypeError('UDP message must be a Buffer or Uint8Array.'));
         const payload = Buffer.from(message);
 
-        return (0,node_dns_promises__WEBPACK_IMPORTED_MODULE_1__.lookup)(host.trim(), { all: true, verbatim: true }).then(addresses => new Promise((resolve, reject) => {
+        return (0,node_dns_promises__WEBPACK_IMPORTED_MODULE_2__.lookup)(host.trim(), { all: true, verbatim: true }).then(addresses => new Promise((resolve, reject) => {
             if (closing) return reject(new Error('UDP module is closing.'));
             const destination = addresses[0];
             if (!destination) return reject(new Error(`UDP destination ${host} did not resolve to an IP address.`));
@@ -36544,8 +35657,8 @@ async function init(server) {
         Object.defineProperty(api, key, { value: socket, enumerable: true, configurable: true });
         const nativeEmit = socket.emit;
         socket.emit = function (event, ...args) {
-            if (event === 'message' && (cordoned || server.state?.isCordon || server.state?.isDraining || server.state?.isShuttingDown)) return true;
-            if (event === 'message' && server.isProxy !== false && server.state?.isProxy) {
+            if (event === 'message' && cordoned) return true;
+            if (event === 'message' && (server.isProxy === true || (server.isProxy !== false && server.state?.isProxy))) {
                 void forward(socket, args[0], args[1], key).catch(error => server.emit?.('udpError', error));
                 return true;
             }
@@ -36605,6 +35718,7 @@ async function init(server) {
     server.udp = api;
     const close = () => {
         closing = true;
+        if (typeof server.off === 'function') server.off('state.cordon', onCordon);
         for (const flow of associations.values()) { clearTimeout(flow.timer); try { flow.upstream.close(); } catch {} }
         associations.clear();
         for (const socket of temporarySockets) { try { socket.close(); } catch {} }
@@ -36614,8 +35728,6 @@ async function init(server) {
         })));
     };
     api.close = close;
-    api.cordon = value => { cordoned = Boolean(value); };
-    api.restore = () => { cordoned = false; };
     (server.shutdownHandlers ??= new Set()).add(close);
     return api;
 }
@@ -39358,375 +38470,6 @@ const contentTypes = Object.freeze([
 
 /***/ },
 
-/***/ 906
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   m4: () => (/* binding */ getClientInfo)
-/* harmony export */ });
-/* unused harmony export resolveInfo */
-/* harmony import */ var _getCountryLocation_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3996);
-/* harmony import */ var _cloudProviders_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7448);
-/********************************************************************************
- * Copyright (C) 2026 CoCreate LLC and Contributors.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published
- * by the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- ********************************************************************************/
-
-
-
-
-// Strict validation patterns for IPv4 and IPv6 addresses
-const IPV4_REGEX = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-const IPV6_REGEX = /^(?:[a-fA-F0-9]{1,4}:){7}[a-fA-F0-9]{1,4}$/;
-
-// Operational defaults and fallback configurations
-const DEFAULT_TIMEOUT_MS = 3000;
-const LOCAL_FALLBACK_IP = "127.0.0.1";
-const SESSION_STORAGE_KEY = "client_info";
-
-// Single environment flags
-const isBrowser = typeof window !== "undefined" && typeof window.document !== "undefined";
-const isNode = typeof process !== "undefined" && process.versions && !!process.versions.node;
-
-// Single ordered list of rich JSON geolocation providers
-const PROVIDERS = [
-    {
-        name: "ipapi.co",
-        url: "https://ipapi.co/json/",
-        parser: (data) => ({
-            ip: data.ip,
-            city: data.city,
-            region: data.region,
-            country: data.country_name,
-            countryCode: data.country_code,
-            latitude: (data.latitude != null && data.latitude !== "") ? parseFloat(data.latitude) : null,
-            longitude: (data.longitude != null && data.longitude !== "") ? parseFloat(data.longitude) : null,
-            timezone: data.timezone,
-            org: data.org || data.asn,
-        })
-    },
-    {
-        name: "ip-api.com",
-        url: "https://ip-api.com/json/?fields=status,message,country,countryCode,region,regionName,city,lat,lon,timezone,isp,org,query",
-        parser: (data) => {
-            if (data.status !== "success") return null;
-            return {
-                ip: data.query,
-                city: data.city,
-                region: data.regionName,
-                country: data.country,
-                countryCode: data.countryCode,
-                latitude: (data.lat != null && data.lat !== "") ? parseFloat(data.lat) : null,
-                longitude: (data.lon != null && data.lon !== "") ? parseFloat(data.lon) : null,
-                timezone: data.timezone,
-                org: data.org || data.isp,
-            };
-        }
-    },
-    {
-        name: "ipwho.is",
-        url: "https://ipwho.is/",
-        parser: (data) => {
-            if (!data.success) return null;
-            return {
-                ip: data.ip,
-                city: data.city,
-                region: data.region,
-                country: data.country,
-                countryCode: data.country_code,
-                latitude: (data.latitude != null && data.latitude !== "") ? parseFloat(data.latitude) : null,
-                longitude: (data.longitude != null && data.longitude !== "") ? parseFloat(data.longitude) : null,
-                timezone: data.timezone?.id,
-                org: data.connection?.isp || data.connection?.org,
-            };
-        }
-    },
-    {
-        name: "my-ip.io",
-        url: "https://api.my-ip.io/v2/ip.json",
-        parser: (data) => {
-            if (!data || !data.success) return null;
-            return {
-                ip: data.ip,
-                city: data.city,
-                region: data.region,
-                country: data.country?.name,
-                countryCode: data.country?.code,
-                latitude: (data.location?.lat != null && data.location.lat !== "") ? parseFloat(data.location.lat) : null,
-                longitude: (data.location?.lon != null && data.location.lon !== "") ? parseFloat(data.location.lon) : null,
-                timezone: data.timeZone,
-                org: data.asn?.name,
-            };
-        }
-    }
-];
-
-/**
- * Internal helper to perform fetch requests with an AbortSignal timeout.
- */
-async function fetchWithTimeout(url, timeoutMs = DEFAULT_TIMEOUT_MS) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-        const response = await fetch(url, {
-            signal: controller.signal,
-            headers: { "Accept": "application/json, text/plain, */*" }
-        });
-        clearTimeout(timeoutId);
-        return response;
-    } catch (err) {
-        clearTimeout(timeoutId);
-        throw err;
-    }
-}
-
-/**
- * Internal helper to validate IPv4 and IPv6 strings.
- */
-function isValidIP(ip) {
-    if (typeof ip !== "string") return false;
-    const cleanIp = ip.trim();
-    return IPV4_REGEX.test(cleanIp) || IPV6_REGEX.test(cleanIp);
-}
-
-/**
- * Inspects node OS network interfaces to find a valid non-internal local IP.
- */
-function getLocalNodeIP() {
-    if (!isNode) return null;
-    try {
-        const req = typeof __WEBPACK_EXTERNAL_createRequire_require !== "undefined" ? __WEBPACK_EXTERNAL_createRequire_require : require;
-        const os = req("os");
-        const interfaces = os.networkInterfaces();
-        for (const interfaceName of Object.keys(interfaces)) {
-            for (const iface of interfaces[interfaceName]) {
-                if (!iface.internal && iface.family === "IPv4" && iface.address) {
-                    return iface.address;
-                }
-            }
-        }
-    } catch (e) {
-        // Fallback gracefully if restricted
-    }
-    return null;
-}
-
-/**
- * Resolves a raw client information object into concrete latitude, longitude, and ISO country code.
- * Optimized path:
- * 1. Direct valid coordinates -> Immediate return with continent added
- * 2. Missing coordinates but region present -> Attempt cloud region match for lat/lon
- * 3. Fallback -> Return getCountryLocation coordinates
- *
- * @param {Object|string} info - Client telemetry or location metadata
- * @returns {{latitude: number, longitude: number, countryCode: string, continent: string}|null} Resolved location object
- */
-function resolveInfo(info) {
-    if (!info || typeof info !== 'object') return null;
-
-    const { latitude, longitude, countryCode, region } = info;
-    
-    // Fetch location data; use fallback empty object in case of undefined return
-    const countryLocation = (0,_getCountryLocation_js__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay)(countryCode) || {};
-
-    // 1. Direct path: Valid numeric coordinates present
-    if (latitude !== null && longitude !== null && latitude !== undefined && longitude !== undefined) {
-        return { 
-            latitude, 
-            longitude, 
-            countryCode, 
-            continent: countryLocation.continent || null
-        };
-    }
-
-    // 2. Region String Match Path: Try cloudProviders if coordinates are missing
-    if (region) {
-        const cleanRegion = String(region).trim().toLowerCase();
-        const match = _cloudProviders_js__WEBPACK_IMPORTED_MODULE_1__/* ["default"] */ .A.find(cloud =>
-            cloud.name && cloud.name.toLowerCase().includes(cleanRegion)
-        );
-
-        if (match) {
-            // If the cloud provider match has a specific country, update the continent reference
-            const matchCountryCode = match.country || countryCode;
-            const matchLocation = match.country ? ((0,_getCountryLocation_js__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay)(match.country) || {}) : countryLocation;
-            
-            return {
-                latitude: match.lat ?? match.latitude ?? null,
-                longitude: match.lng ?? match.longitude ?? null,
-                countryCode: matchCountryCode,
-                continent: matchLocation.continent || countryLocation.continent || null 
-            };
-        }
-    }
-
-    // 3. Ultimate Fallback: Use getCountryLocation coordinates
-    return {
-        latitude: countryLocation.latitude ?? countryLocation.lat ?? null,
-        longitude: countryLocation.longitude ?? countryLocation.lng ?? null,
-        countryCode: countryLocation.countryCode ?? countryLocation.country ?? countryCode,
-        continent: countryLocation.continent || null
-    };
-}
-
-/**
- * Formats data into a normalized client information payload.
- */
-function normalizeInfoPayload(rawData = {}, sourceProvider = "unknown", isPartial = false, isLocal = false) {
-    const payload = {
-        ip: rawData.ip || LOCAL_FALLBACK_IP,
-        city: rawData.city || null,
-        region: rawData.region || null,
-        country: rawData.country || null,
-        countryCode: rawData.countryCode || null,
-        latitude: typeof rawData.latitude === "number" && !isNaN(rawData.latitude) ? rawData.latitude : null,
-        longitude: typeof rawData.longitude === "number" && !isNaN(rawData.longitude) ? rawData.longitude : null,
-        timezone: rawData.timezone || null,
-        org: rawData.org || null,
-        source: sourceProvider,
-        isPartial,
-        isLocal,
-        timestamp: Date.now()
-    };
-
-    // Enhance and normalize the payload using the external fallback maps
-    const resolved = resolveInfo(payload);
-    
-    if (resolved) {
-        payload.latitude = resolved.latitude ?? payload.latitude;
-        payload.longitude = resolved.longitude ?? payload.longitude;
-        payload.continent = resolved.continent || null;
-        
-        if (resolved.countryCode) {
-            payload.countryCode = resolved.countryCode;
-        }
-    } else {
-        payload.continent = null;
-    }
-
-    return payload;
-}
-
-/**
- * Internal resolver that attempts provider endpoints sequentially.
- */
-async function fetchClientInfo(options = {}) {
-    const timeout = options.timeout || DEFAULT_TIMEOUT_MS;
-
-    // Single iteration loop over ordered JSON providers
-    for (const provider of PROVIDERS) {
-        try {
-            const res = await fetchWithTimeout(provider.url, timeout);
-            if (res.ok) {
-                const json = await res.json();
-                const parsed = provider.parser(json);
-
-                if (parsed && isValidIP(parsed.ip)) {
-                    const isPartial = Boolean(provider.isPartial || !parsed.city);
-                    return normalizeInfoPayload(parsed, provider.name, isPartial, false);
-                }
-            }
-        } catch (err) {
-            // Fail silently and try the next provider
-        }
-    }
-
-    // Local Interface Fallback if all external APIs fail
-    const localNodeIp = getLocalNodeIP();
-    const finalIp = localNodeIp || LOCAL_FALLBACK_IP;
-
-    return normalizeInfoPayload({ ip: finalIp }, localNodeIp ? "node:os" : "fallback", true, true);
-}
-
-// Single set of module-level references for active promise and resolved payload
-let cachedInfoPromise = null;
-let cachedInfoPayload = null;
-
-/**
- * Single unified function to retrieve client IP, location, and network metadata.
- * Returns the same in-memory object reference across calls.
- * 
- * @param {Object} [options]
- * @param {number} [options.timeout=3000] Hard timeout limit per request (ms)
- * @param {boolean} [options.bypassCache=false] Force a fresh network request
- * @returns {Promise<Object>} Standardized location object
- */
-async function getClientInfo(options = {}) {
-    const { bypassCache = false } = options;
-
-    // 1. Return existing in-memory object reference if available
-    if (!bypassCache && cachedInfoPayload) {
-        return cachedInfoPayload;
-    }
-
-    // 2. Return active in-flight request promise if currently executing
-    if (!bypassCache && cachedInfoPromise) {
-        return cachedInfoPromise;
-    }
-
-    // 3. Rehydrate from browser sessionStorage across page refreshes
-    if (!bypassCache && isBrowser) {
-        try {
-            const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                if (parsed && isValidIP(parsed.ip)) {
-                    cachedInfoPayload = parsed;
-                    return cachedInfoPayload;
-                }
-            }
-        } catch (e) {
-            // Fall back silently
-        }
-    }
-
-    // 4. Fetch fresh network data, assign to cachedInfoPayload, and persist to sessionStorage
-    cachedInfoPromise = fetchClientInfo(options).then((info) => {
-        cachedInfoPayload = info;
-        cachedInfoPromise = null;
-
-        if (isBrowser) {
-            try {
-                sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(info));
-            } catch (e) {
-                // Ignore storage errors
-            }
-        }
-        return cachedInfoPayload;
-    }).catch((err) => {
-        cachedInfoPromise = null;
-        throw err;
-    });
-
-    return cachedInfoPromise;
-}
-
-// Automatically listen for browser network reconnects to refresh location data
-if (isBrowser) {
-    window.addEventListener("online", () => {
-        getClientInfo({ bypassCache: true }).catch(() => {
-            // Suppress background reconnect error
-        });
-    });
-}
-
-/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (getClientInfo)));
-
-/***/ },
-
 /***/ 3996
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -40013,6 +38756,765 @@ function getCountryLocation(countryCode) {
 /* harmony export */   "Ay", 0, __WEBPACK_DEFAULT_EXPORT__
 /* harmony export */ ]);
 
+
+/***/ },
+
+/***/ 882
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   i: () => (/* binding */ getDeployment)
+/* harmony export */ });
+/* harmony import */ var node_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9316);
+/* harmony import */ var node_https__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(965);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9627);
+/* harmony import */ var _getLocation_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5506);
+/********************************************************************************
+ * Copyright (C) 2023 CoCreate and Contributors.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ ********************************************************************************/
+
+
+
+
+
+
+const METADATA_IP = '169.254.169.254';
+const PROBE_TIMEOUT_MS = 500; // Fast timeout for parallel background probes
+
+/* STREAMING_CHUNK: Structuring the native network request wrapper... */
+/**
+ * Native, lightweight HTTP request wrapper supporting standard GET/PUT/POST operations.
+ */
+function request(options, data = null, useHttps = false) {
+    const client = useHttps ? node_https__WEBPACK_IMPORTED_MODULE_1__["default"] : node_http__WEBPACK_IMPORTED_MODULE_0__["default"];
+    return new Promise((resolve, reject) => {
+        const req = client.request(options, (res) => {
+            if (res.statusCode < 200 || res.statusCode >= 300) {
+                reject(new Error(`Status Code: ${res.statusCode}`));
+                return;
+            }
+            let body = '';
+            res.setEncoding('utf8');
+            res.on('data', (chunk) => { body += chunk; });
+            res.on('end', () => { resolve(body); });
+        });
+
+        req.on('error', (err) => { reject(err); });
+        req.setTimeout(PROBE_TIMEOUT_MS, () => {
+            req.destroy();
+            reject(new Error('Request Timeout'));
+        });
+
+        if (data) {
+            req.write(data);
+        }
+        req.end();
+    });
+}
+
+/* STREAMING_CHUNK: Configuring AWS metadata IMDSv2 probe... */
+/**
+ * AWS IMDSv2 Probe: Acquires session token and retrieves instance metadata.
+ */
+async function probeAWS() {
+    const token = await request({
+        host: METADATA_IP,
+        path: '/latest/api/token',
+        method: 'PUT',
+        headers: { 'X-aws-ec2-metadata-token-ttl-seconds': '60' }
+    });
+
+    const docStr = await request({
+        host: METADATA_IP,
+        path: '/latest/dynamic/instance-identity/document',
+        method: 'GET',
+        headers: { 'X-aws-ec2-metadata-token': token }
+    });
+
+    const doc = JSON.parse(docStr);
+    return {
+        provider: 'aws',
+        region: doc.region,
+        zone: doc.availabilityZone,
+        id: doc.instanceId,
+        type: doc.instanceType
+    };
+}
+
+/* STREAMING_CHUNK: Configuring Google Cloud (GCP) metadata probe... */
+/**
+ * GCP Metadata Probe: Requests instance data with the mandatory Flavor header.
+ */
+async function probeGCP() {
+    const docStr = await request({
+        host: 'metadata.google.internal',
+        path: '/computeMetadata/v1/instance/?recursive=true',
+        method: 'GET',
+        headers: { 'Metadata-Flavor': 'Google' }
+    });
+
+    const doc = JSON.parse(docStr);
+    const zone = doc.zone ? doc.zone.split('/').pop() : 'unknown';
+    const region = zone.slice(0, zone.lastIndexOf('-'));
+    const type = doc.machineType ? doc.machineType.split('/').pop() : 'unknown';
+
+    return {
+        provider: 'gcp',
+        region,
+        zone,
+        id: doc.id ? String(doc.id) : 'unknown',
+        type
+    };
+}
+
+/* STREAMING_CHUNK: Configuring Azure metadata probe... */
+/**
+ * Microsoft Azure Probe: Requests metadata using the validation header.
+ */
+async function probeAzure() {
+    const docStr = await request({
+        host: METADATA_IP,
+        path: '/metadata/instance?api-version=2021-02-01',
+        method: 'GET',
+        headers: { 'Metadata': 'true' }
+    });
+
+    const doc = JSON.parse(docStr);
+    const compute = doc.compute || {};
+
+    return {
+        provider: 'azure',
+        region: compute.location || 'unknown',
+        zone: compute.zone || 'unknown',
+        id: compute.vmId || 'unknown',
+        type: compute.vmSize || 'unknown'
+    };
+}
+
+/* STREAMING_CHUNK: Configuring DigitalOcean metadata probe... */
+/**
+ * DigitalOcean Probe: Requests droplet metadata configuration.
+ */
+async function probeDigitalOcean() {
+    const docStr = await request({
+        host: METADATA_IP,
+        path: '/metadata/v1.json',
+        method: 'GET'
+    });
+
+    const doc = JSON.parse(docStr);
+    return {
+        provider: 'digitalocean',
+        region: doc.region || 'unknown',
+        zone: doc.region ? `${doc.region}-a` : 'unknown',
+        id: doc.droplet_id ? String(doc.droplet_id) : 'unknown',
+        type: doc.size || 'unknown'
+    };
+}
+
+/* STREAMING_CHUNK: Configuring Oracle Cloud (OCI) metadata probe... */
+/**
+ * Oracle Cloud (OCI) Probe: Validates via the Bearer Token header required by IMDSv2.
+ */
+async function probeOCI() {
+    const docStr = await request({
+        host: METADATA_IP,
+        path: '/opc/v2/instance/',
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer Oracle' }
+    });
+
+    const doc = JSON.parse(docStr);
+    return {
+        provider: 'oracle',
+        region: doc.region || 'unknown',
+        zone: doc.faultDomain || 'unknown',
+        id: doc.id || 'unknown',
+        type: doc.shape || 'unknown'
+    };
+}
+
+/* STREAMING_CHUNK: Configuring Hetzner Cloud metadata probe... */
+/**
+ * Hetzner Cloud Probe: Requests basic instance parameters on Hetzner routes.
+ */
+async function probeHetzner() {
+    const docStr = await request({
+        host: METADATA_IP,
+        path: '/hetzner/v1/metadata',
+        method: 'GET'
+    });
+
+    const lines = docStr.split('\n');
+    const meta = {};
+    for (const line of lines) {
+        const splitIdx = line.indexOf(':');
+        if (splitIdx !== -1) {
+            const key = line.slice(0, splitIdx).trim();
+            const val = line.slice(splitIdx + 1).trim();
+            meta[key] = val;
+        }
+    }
+
+    const zone = meta['availability-zone'] || 'unknown';
+    const region = meta['region'] || (zone ? zone.slice(0, zone.lastIndexOf('-')) : 'unknown');
+
+    return {
+        provider: 'hetzner',
+        region,
+        zone,
+        id: meta['instance-id'] || 'unknown',
+        type: 'cloud-vm'
+    };
+}
+
+/* STREAMING_CHUNK: Configuring Vultr and Equinix metadata probes... */
+/**
+ * Vultr Probe: Pulls metadata configurations from standard OpenStack mapping paths.
+ */
+async function probeVultr() {
+    const idStr = await request({
+        host: METADATA_IP,
+        path: '/v1/instance-v2-id',
+        method: 'GET'
+    });
+
+    const hostStr = await request({
+        host: METADATA_IP,
+        path: '/v1/hostname',
+        method: 'GET'
+    });
+
+    return {
+        provider: 'vultr',
+        region: 'vultr-global',
+        zone: 'vultr-zone',
+        id: idStr ? idStr.trim() : 'unknown',
+        type: hostStr ? hostStr.trim() : 'vultr-instance'
+    };
+}
+
+/**
+ * Equinix Metal Probe: Requests local bare metal profile metadata via direct secure gateway.
+ */
+async function probeEquinix() {
+    const docStr = await request({
+        host: 'metadata.platformequinix.com',
+        path: '/metadata',
+        method: 'GET'
+    }, null, true);
+
+    const doc = JSON.parse(docStr);
+    return {
+        provider: 'equinix-metal',
+        region: doc.metro || doc.facility || 'unknown',
+        zone: doc.facility || 'unknown',
+        id: doc.id || 'unknown',
+        type: doc.plan || 'baremetal-metal'
+    };
+}
+
+/* STREAMING_CHUNK: Resolving local physical hardware profiles... */
+/**
+ * Safely inspects Linux OS profiles to identify local Bare-Metal / Physical system models.
+ */
+function resolveBareMetalIdentity() {
+    try {
+        if (node_fs__WEBPACK_IMPORTED_MODULE_2__["default"].existsSync('/sys/class/dmi/id/product_name')) {
+            const productName = node_fs__WEBPACK_IMPORTED_MODULE_2__["default"].readFileSync('/sys/class/dmi/id/product_name', 'utf8').trim();
+            const vendorName = node_fs__WEBPACK_IMPORTED_MODULE_2__["default"].existsSync('/sys/class/dmi/id/sys_vendor')
+                ? node_fs__WEBPACK_IMPORTED_MODULE_2__["default"].readFileSync('/sys/class/dmi/id/sys_vendor', 'utf8').trim()
+                : 'BareMetal';
+
+            let isVirtual = false;
+            const virtualClues = ['qemu', 'kvm', 'virtualbox', 'vmware', 'xen'];
+            for (const clue of virtualClues) {
+                if (productName.toLowerCase().includes(clue) || vendorName.toLowerCase().includes(clue)) {
+                    isVirtual = true;
+                }
+            }
+
+            if (!isVirtual) {
+                return {
+                    provider: 'baremetal',
+                    region: 'on-premise',
+                    zone: 'on-premise-datacenter',
+                    id: productName.replace(/\s+/g, '-').toLowerCase(),
+                    type: `${vendorName}-${productName}`.replace(/\s+/g, '-').toLowerCase()
+                };
+            }
+        }
+    } catch (err) {
+        // Non-blocking fallback
+    }
+    return null;
+}
+
+/* STREAMING_CHUNK: Running the infallible deployment resolver... */
+/**
+ * Dynamically resolves the host's physical deployment environment.
+ * Runs exactly once during the server boot sequence. Guaranteed to never throw.
+ * 
+ * @param {string} fallbackId - The pre-configured fallback instance ID
+ * @returns {Promise<Object>} Resolved server.deployment payload
+ */
+async function probeDeployment(fallbackId) {
+    const localFallback = {
+        provider: 'local',
+        region: 'local',
+        zone: 'local',
+        id: fallbackId,
+        type: 'local'
+    };
+
+    try {
+        // Phase 1: Concurrently race cloud metadata IMDS probes
+        try {
+            const cloudMetadata = await Promise.any([
+                probeAWS(),
+                probeGCP(),
+                probeAzure(),
+                probeDigitalOcean(),
+                probeOCI(),
+                probeHetzner(),
+                probeVultr(),
+                probeEquinix()
+            ]);
+            if (cloudMetadata) {
+                return cloudMetadata;
+            }
+        } catch (err) {
+            // Proceed to local sweeps
+        }
+
+        // Phase 2: Detect local On-Prem Bare Metal Hardware
+        try {
+            const bareMetalInfo = resolveBareMetalIdentity();
+            if (bareMetalInfo) {
+                return bareMetalInfo;
+            }
+        } catch (err) {
+            // Proceed to env checks
+        }
+
+        // Phase 3: Check Environment Variable Overrides
+        if (process.env.PROVIDER) {
+            return {
+                provider: process.env.PROVIDER,
+                region: process.env.REGION || 'unknown',
+                zone: process.env.ZONE || 'unknown',
+                id: process.env.VM_ID || fallbackId,
+                type: process.env.SERVER_TYPE || process.env.VM_TYPE || 'unknown'
+            };
+        }
+
+    } catch (globalErr) {
+        // Suppress any unexpected error contexts and fall back cleanly
+    }
+
+    // Phase 4: Developer Machine Fallback
+    return localFallback;
+}
+
+/** Enrich a saved deployment without dropping configured cloud, DNS or capacity. */
+async function getDeployment(fallbackId, existing = {}) {
+    const [reported, location] = await Promise.all([probeDeployment(fallbackId), (0,_getLocation_js__WEBPACK_IMPORTED_MODULE_3__/* .getLocation */ .g$)()]);
+    const deployment = { ...existing, location: { ...existing.location, ...location } };
+    // An unavailable cloud metadata service must not turn a saved cloud deployment
+    // into a local/bare-metal fallback or replace its provider resource ID.
+    if (['local', 'baremetal'].includes(reported.provider) &&
+        existing.provider && existing.provider !== reported.provider) return deployment;
+    for (const [key, value] of Object.entries(reported)) {
+        if (value !== undefined && value !== null && value !== '' && value !== 'unknown') {
+            deployment[key] = value;
+        }
+    }
+    return deployment;
+}
+
+/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (getDeployment)));
+
+/***/ },
+
+/***/ 5506
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   g$: () => (/* binding */ getLocation)
+/* harmony export */ });
+/* unused harmony export resolveInfo */
+/* harmony import */ var _getCountryLocation_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3996);
+/* harmony import */ var _cloudProviders_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7448);
+/********************************************************************************
+ * Copyright (C) 2026 CoCreate LLC and Contributors.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ ********************************************************************************/
+
+
+
+
+// Strict validation patterns for IPv4 and IPv6 addresses
+const IPV4_REGEX = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+const IPV6_REGEX = /^(?:[a-fA-F0-9]{1,4}:){7}[a-fA-F0-9]{1,4}$/;
+
+// Operational defaults and fallback configurations
+const DEFAULT_TIMEOUT_MS = 3000;
+const LOCAL_FALLBACK_IP = "127.0.0.1";
+const SESSION_STORAGE_KEY = "client_info";
+
+// Single environment flags
+const isBrowser = typeof window !== "undefined" && typeof window.document !== "undefined";
+const isNode = typeof process !== "undefined" && process.versions && !!process.versions.node;
+
+// Single ordered list of rich JSON geolocation providers
+const PROVIDERS = [
+    {
+        name: "ipapi.co",
+        url: "https://ipapi.co/json/",
+        parser: (data) => ({
+            ip: data.ip,
+            city: data.city,
+            region: data.region,
+            country: data.country_name,
+            countryCode: data.country_code,
+            latitude: (data.latitude != null && data.latitude !== "") ? parseFloat(data.latitude) : null,
+            longitude: (data.longitude != null && data.longitude !== "") ? parseFloat(data.longitude) : null,
+            timezone: data.timezone,
+            org: data.org || data.asn,
+        })
+    },
+    {
+        name: "ip-api.com",
+        url: "https://ip-api.com/json/?fields=status,message,country,countryCode,region,regionName,city,lat,lon,timezone,isp,org,query",
+        parser: (data) => {
+            if (data.status !== "success") return null;
+            return {
+                ip: data.query,
+                city: data.city,
+                region: data.regionName,
+                country: data.country,
+                countryCode: data.countryCode,
+                latitude: (data.lat != null && data.lat !== "") ? parseFloat(data.lat) : null,
+                longitude: (data.lon != null && data.lon !== "") ? parseFloat(data.lon) : null,
+                timezone: data.timezone,
+                org: data.org || data.isp,
+            };
+        }
+    },
+    {
+        name: "ipwho.is",
+        url: "https://ipwho.is/",
+        parser: (data) => {
+            if (!data.success) return null;
+            return {
+                ip: data.ip,
+                city: data.city,
+                region: data.region,
+                country: data.country,
+                countryCode: data.country_code,
+                latitude: (data.latitude != null && data.latitude !== "") ? parseFloat(data.latitude) : null,
+                longitude: (data.longitude != null && data.longitude !== "") ? parseFloat(data.longitude) : null,
+                timezone: data.timezone?.id,
+                org: data.connection?.isp || data.connection?.org,
+            };
+        }
+    },
+    {
+        name: "my-ip.io",
+        url: "https://api.my-ip.io/v2/ip.json",
+        parser: (data) => {
+            if (!data || !data.success) return null;
+            return {
+                ip: data.ip,
+                city: data.city,
+                region: data.region,
+                country: data.country?.name,
+                countryCode: data.country?.code,
+                latitude: (data.location?.lat != null && data.location.lat !== "") ? parseFloat(data.location.lat) : null,
+                longitude: (data.location?.lon != null && data.location.lon !== "") ? parseFloat(data.location.lon) : null,
+                timezone: data.timeZone,
+                org: data.asn?.name,
+            };
+        }
+    }
+];
+
+/**
+ * Internal helper to perform fetch requests with an AbortSignal timeout.
+ */
+async function fetchWithTimeout(url, timeoutMs = DEFAULT_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+        const response = await fetch(url, {
+            signal: controller.signal,
+            headers: { "Accept": "application/json, text/plain, */*" }
+        });
+        clearTimeout(timeoutId);
+        return response;
+    } catch (err) {
+        clearTimeout(timeoutId);
+        throw err;
+    }
+}
+
+/**
+ * Internal helper to validate IPv4 and IPv6 strings.
+ */
+function isValidIP(ip) {
+    if (typeof ip !== "string") return false;
+    const cleanIp = ip.trim();
+    return IPV4_REGEX.test(cleanIp) || IPV6_REGEX.test(cleanIp);
+}
+
+/**
+ * Inspects node OS network interfaces to find a valid non-internal local IP.
+ */
+function getLocalNodeIP() {
+    if (!isNode) return null;
+    try {
+        const req = typeof __WEBPACK_EXTERNAL_createRequire_require !== "undefined" ? __WEBPACK_EXTERNAL_createRequire_require : require;
+        const os = req("os");
+        const interfaces = os.networkInterfaces();
+        for (const interfaceName of Object.keys(interfaces)) {
+            for (const iface of interfaces[interfaceName]) {
+                if (!iface.internal && iface.family === "IPv4" && iface.address) {
+                    return iface.address;
+                }
+            }
+        }
+    } catch (e) {
+        // Fallback gracefully if restricted
+    }
+    return null;
+}
+
+/**
+ * Resolves a raw client information object into concrete latitude, longitude, and ISO country code.
+ * Optimized path:
+ * 1. Direct valid coordinates -> Immediate return with continent added
+ * 2. Missing coordinates but region present -> Attempt cloud region match for lat/lon
+ * 3. Fallback -> Return getCountryLocation coordinates
+ *
+ * @param {Object|string} info - Client telemetry or location metadata
+ * @returns {{latitude: number, longitude: number, countryCode: string, continent: string}|null} Resolved location object
+ */
+function resolveInfo(info) {
+    if (!info || typeof info !== 'object') return null;
+
+    const { latitude, longitude, countryCode, region } = info;
+    
+    // Fetch location data; use fallback empty object in case of undefined return
+    const countryLocation = (0,_getCountryLocation_js__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay)(countryCode) || {};
+
+    // 1. Direct path: Valid numeric coordinates present
+    if (latitude !== null && longitude !== null && latitude !== undefined && longitude !== undefined) {
+        return { 
+            latitude, 
+            longitude, 
+            countryCode, 
+            continent: countryLocation.continent || null
+        };
+    }
+
+    // 2. Region String Match Path: Try cloudProviders if coordinates are missing
+    if (region) {
+        const cleanRegion = String(region).trim().toLowerCase();
+        const match = _cloudProviders_js__WEBPACK_IMPORTED_MODULE_1__/* ["default"] */ .A.find(cloud =>
+            cloud.name && cloud.name.toLowerCase().includes(cleanRegion)
+        );
+
+        if (match) {
+            // If the cloud provider match has a specific country, update the continent reference
+            const matchCountryCode = match.country || countryCode;
+            const matchLocation = match.country ? ((0,_getCountryLocation_js__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay)(match.country) || {}) : countryLocation;
+            
+            return {
+                latitude: match.lat ?? match.latitude ?? null,
+                longitude: match.lng ?? match.longitude ?? null,
+                countryCode: matchCountryCode,
+                continent: matchLocation.continent || countryLocation.continent || null 
+            };
+        }
+    }
+
+    // 3. Ultimate Fallback: Use getCountryLocation coordinates
+    return {
+        latitude: countryLocation.latitude ?? countryLocation.lat ?? null,
+        longitude: countryLocation.longitude ?? countryLocation.lng ?? null,
+        countryCode: countryLocation.countryCode ?? countryLocation.country ?? countryCode,
+        continent: countryLocation.continent || null
+    };
+}
+
+/**
+ * Formats data into a normalized client information payload.
+ */
+function normalizeInfoPayload(rawData = {}, sourceProvider = "unknown", isPartial = false, isLocal = false) {
+    const payload = {
+        ip: rawData.ip || LOCAL_FALLBACK_IP,
+        city: rawData.city || null,
+        region: rawData.region || null,
+        country: rawData.country || null,
+        countryCode: rawData.countryCode || null,
+        latitude: typeof rawData.latitude === "number" && !isNaN(rawData.latitude) ? rawData.latitude : null,
+        longitude: typeof rawData.longitude === "number" && !isNaN(rawData.longitude) ? rawData.longitude : null,
+        timezone: rawData.timezone || null,
+        org: rawData.org || null,
+        source: sourceProvider,
+        isPartial,
+        isLocal,
+        timestamp: Date.now()
+    };
+
+    // Enhance and normalize the payload using the external fallback maps
+    const resolved = resolveInfo(payload);
+    
+    if (resolved) {
+        payload.latitude = resolved.latitude ?? payload.latitude;
+        payload.longitude = resolved.longitude ?? payload.longitude;
+        payload.continent = resolved.continent || null;
+        
+        if (resolved.countryCode) {
+            payload.countryCode = resolved.countryCode;
+        }
+    } else {
+        payload.continent = null;
+    }
+
+    return payload;
+}
+
+/**
+ * Internal resolver that attempts provider endpoints sequentially.
+ */
+async function fetchLocation(options = {}) {
+    const timeout = options.timeout || DEFAULT_TIMEOUT_MS;
+
+    // Single iteration loop over ordered JSON providers
+    for (const provider of PROVIDERS) {
+        try {
+            const res = await fetchWithTimeout(provider.url, timeout);
+            if (res.ok) {
+                const json = await res.json();
+                const parsed = provider.parser(json);
+
+                if (parsed && isValidIP(parsed.ip)) {
+                    const isPartial = Boolean(provider.isPartial || !parsed.city);
+                    return normalizeInfoPayload(parsed, provider.name, isPartial, false);
+                }
+            }
+        } catch (err) {
+            // Fail silently and try the next provider
+        }
+    }
+
+    // Local Interface Fallback if all external APIs fail
+    const localNodeIp = getLocalNodeIP();
+    const finalIp = localNodeIp || LOCAL_FALLBACK_IP;
+
+    return normalizeInfoPayload({ ip: finalIp }, localNodeIp ? "node:os" : "fallback", true, true);
+}
+
+// Single set of module-level references for active promise and resolved payload
+let cachedInfoPromise = null;
+let cachedInfoPayload = null;
+
+/**
+ * Single unified function to retrieve client IP, location, and network metadata.
+ * Returns the same in-memory object reference across calls.
+ * 
+ * @param {Object} [options]
+ * @param {number} [options.timeout=3000] Hard timeout limit per request (ms)
+ * @param {boolean} [options.bypassCache=false] Force a fresh network request
+ * @returns {Promise<Object>} Standardized location object
+ */
+async function getLocation(options = {}) {
+    const { bypassCache = false } = options;
+
+    // 1. Return existing in-memory object reference if available
+    if (!bypassCache && cachedInfoPayload) {
+        return cachedInfoPayload;
+    }
+
+    // 2. Return active in-flight request promise if currently executing
+    if (!bypassCache && cachedInfoPromise) {
+        return cachedInfoPromise;
+    }
+
+    // 3. Rehydrate from browser sessionStorage across page refreshes
+    if (!bypassCache && isBrowser) {
+        try {
+            const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+            if (stored) {
+                const parsed = JSON.parse(stored);
+                if (parsed && isValidIP(parsed.ip)) {
+                    cachedInfoPayload = parsed;
+                    return cachedInfoPayload;
+                }
+            }
+        } catch (e) {
+            // Fall back silently
+        }
+    }
+
+    // 4. Fetch fresh network data, assign to cachedInfoPayload, and persist to sessionStorage
+    cachedInfoPromise = fetchLocation(options).then((info) => {
+        cachedInfoPayload = info;
+        cachedInfoPromise = null;
+
+        if (isBrowser) {
+            try {
+                sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(info));
+            } catch (e) {
+                // Ignore storage errors
+            }
+        }
+        return cachedInfoPayload;
+    }).catch((err) => {
+        cachedInfoPromise = null;
+        throw err;
+    });
+
+    return cachedInfoPromise;
+}
+
+// Automatically listen for browser network reconnects to refresh location data
+if (isBrowser) {
+    window.addEventListener("online", () => {
+        getLocation({ bypassCache: true }).catch(() => {
+            // Suppress background reconnect error
+        });
+    });
+}
+
+/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (getLocation)));
 
 /***/ },
 
@@ -40403,25 +39905,6 @@ function documentSelector(id) {
     if (typeof id !== 'string' || !id) throw new TypeError('A document ID is required.');
     const isUuid = /^(?:[a-f\d]{32}|[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})$/i.test(id);
     return isUuid ? { uuid: id } : { _id: id };
-}
-
-
-/***/ },
-
-/***/ 3458
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   a: () => (/* binding */ serverQuery),
-/* harmony export */   u: () => (/* binding */ serverIdentity)
-/* harmony export */ });
-function serverIdentity(record) {
-    return record?.uuid;
-}
-
-function serverQuery(uuid) {
-    if (typeof uuid !== 'string' || !uuid) throw new TypeError('A server UUID is required.');
-    return { uuid };
 }
 
 
@@ -42527,18 +42010,339 @@ class Core extends Map {
 
 /***/ },
 
+/***/ 5495
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* unused harmony export Forks */
+/* harmony import */ var node_events__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2849);
+/* harmony import */ var node_cluster__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8698);
+/* harmony import */ var node_os__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6674);
+/* harmony import */ var _cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8152);
+/********************************************************************************
+ * Copyright (C) 2026 CoCreate and Contributors.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+
+
+
+
+
+/**
+ * Tracks local Node.js worker processes by logical ID and owns fork, readiness,
+ * respawn, and drain coordination.
+ * @public
+ * @environment server
+ */
+class Forks extends Map {
+    #emitter = new node_events__WEBPACK_IMPORTED_MODULE_0__.EventEmitter();
+    #exitListener;
+    #config = { workers: 0 };
+    #deleting = new Set();
+    #respawns = new Map();
+    #environments = new Map();
+
+    /**
+     * Creates the local worker collection and lifecycle interface.
+     * @param {CoCreateServer} server - Reference to parent server instance.
+ * @public
+ * @environment server
+ */
+    constructor(server) {
+        super();
+        this.server = server;
+        this.isPrimary = node_cluster__WEBPACK_IMPORTED_MODULE_1__["default"].isPrimary;
+        this.awareness = new Map();
+        this.workerId = this.isPrimary ? null : (parseInt(process.env.WORKER_ID, 10) || 1);
+    }
+
+    get isWorker() { return !this.isPrimary || this.#config.workers === 0; }
+
+
+    /** Delegate event listeners without polluting top-level prototype  * @private
+ * @environment server
+ */
+    on(event, listener) { this.#emitter.on(event, listener); return this; }
+    once(event, listener) { this.#emitter.once(event, listener); return this; }
+    off(event, listener) { this.#emitter.off(event, listener); return this; }
+    emit(event, ...args) { return this.#emitter.emit(event, ...args); }
+
+    /**
+     * Resolves worker count configuration and assigns worker identity.
+     * @param {string|number|boolean} [configuredWorkers] - Fork count; unset uses CPU count, zero runs work in the primary, and negative values reserve CPUs.
+ * @private
+ * @environment server
+ */
+    configureWorkers(configuredWorkers) {
+        const cpuCount = node_os__WEBPACK_IMPORTED_MODULE_2__["default"].availableParallelism?.() ?? node_os__WEBPACK_IMPORTED_MODULE_2__["default"].cpus().length;
+        if (configuredWorkers === undefined || configuredWorkers === null || configuredWorkers === '') {
+            this.#config.workers = 0;
+        } else if (configuredWorkers === false || configuredWorkers === 'false') {
+            this.#config.workers = 0;
+        } else {
+            const parsedWorkers = Number(configuredWorkers);
+            if (!Number.isInteger(parsedWorkers)) {
+                throw new TypeError('Worker count must be an integer, false, or unset.');
+            }
+            this.#config.workers = parsedWorkers < 0 || Object.is(parsedWorkers, -0)
+                ? Math.max(0, cpuCount + parsedWorkers)
+                : parsedWorkers;
+        }
+
+        if (this.isPrimary) this.workerId = this.#config.workers === 0 ? 1 : null;
+
+        this.server.workerId = this.workerId;
+        this.server.isPrimary = this.isPrimary;
+        this.server.isWorker = this.isWorker;
+    }
+
+    setListening(workerId, isListening) {
+        const worker = this.get(workerId);
+        if (!worker || this.#deleting.has(workerId)) return;
+        worker.isListening = Boolean(isListening);
+        if (worker.isListening && [...this.values()].every(item => item.isListening))
+            this.server.state?.workersReady?.();
+        return worker;
+    }
+
+    async #handleWorkerExit(worker, code, signal) {
+        console.log(`[@cocreate/worker] [PRIMARY] Worker ${worker.process.pid} exited (Code: ${code}, Signal: ${signal})`);
+
+        let deadWorkerId = null;
+        for (let [id, w] of this.entries()) {
+            if (w.pid === worker.process.pid) {
+                deadWorkerId = id;
+                super.delete(id);
+                break;
+            }
+        }
+
+        if (deadWorkerId === null) return;
+
+        for (const organizationId of [...this.awareness.keys()]) {
+            (0,_cocreate_utils_awareness__WEBPACK_IMPORTED_MODULE_3__/* .removeAwareness */ .UE)(this.awareness, organizationId, deadWorkerId);
+        }
+
+        if (this.server.state?.evaluatePrimaryFallback) {
+            this.server.state.evaluatePrimaryFallback();
+        }
+
+        if (deadWorkerId && this.server.db) {
+            await this.server.db.execute(this.server.state.getServerObject({
+                totalWorkers: this.size,
+                [`worker${deadWorkerId}`]: {
+                    pid: null,
+                    status: 'stopped',
+                    isCordoned: false,
+                    isShedding: false,
+                    isDraining: false
+                }
+            }));
+        }
+
+        const explicitlyDeleted = this.#deleting.delete(deadWorkerId);
+        if (explicitlyDeleted) this.#environments.delete(deadWorkerId);
+        const state = this.server.state;
+        const isCordoned = state?.isCordon || state?.isCordoned;
+
+        if (state?.isShuttingDown || state?.isDraining || isCordoned) {
+            this.#environments.delete(deadWorkerId);
+            console.log(`[@cocreate/worker] [PRIMARY] Worker ${worker.process.pid} removed. Active workers remaining: ${this.size}`);
+
+            if (this.size === 0) {
+                console.log("[@cocreate/worker] [PRIMARY] All workers successfully drained.");
+                if (state?.isShuttingDown) await state.finalizeShutdown?.();
+                if (typeof this.server.state.shutdownCompletionCallback === 'function') {
+                    this.server.state.shutdownCompletionCallback();
+                } else if (state?.isShuttingDown) {
+                    process.exit(0);
+                }
+            }
+            return;
+        }
+
+        if (explicitlyDeleted) return;
+        const targetId = deadWorkerId;
+
+        this.#respawns.set(targetId, setTimeout(() => {
+            this.#respawns.delete(targetId);
+            if (this.server.state?.isShuttingDown || this.server.state?.isDraining ||
+                this.server.state?.isCordon || this.server.state?.isCordoned) {
+                this.#environments.delete(targetId);
+                return;
+            }
+            console.log(`[@cocreate/worker] [PRIMARY] Respawning Worker ${targetId}...`);
+            this.#spawn(targetId, this.#environments.get(targetId));
+        }, 2000));
+    }
+
+    /** Create a worker and return its tracked record. Options are fork environment variables. */
+    add(options = {}) {
+        if (!options || typeof options !== 'object' || Array.isArray(options)) {
+            throw new TypeError('Worker options must be an environment object.');
+        }
+        let workerId = this.isWorker && this.isPrimary ? this.workerId + 1 : 1;
+        while (this.has(workerId) || this.#respawns.has(workerId)) workerId++;
+        return this.#spawn(workerId, options);
+    }
+
+    /** Patch metadata in place; process identity and readiness remain lifecycle-owned. */
+    set(workerId, updates) {
+        const record = this.get(workerId);
+        if (!record) throw new Error(`Worker ${workerId} is not tracked.`);
+        if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+            throw new TypeError('Worker updates must be an object.');
+        }
+        for (const [key, value] of Object.entries(updates)) {
+            if (['id', 'pid', 'process', 'isListening', '__proto__', 'constructor', 'prototype'].includes(key)) continue;
+            record[key] = value;
+        }
+    }
+
+    /** Request graceful shutdown; retain the record until exit and suppress replacement. */
+    delete(workerId) {
+        if (this.#respawns.has(workerId)) {
+            clearTimeout(this.#respawns.get(workerId));
+            this.#respawns.delete(workerId);
+            this.#environments.delete(workerId);
+        }
+        const record = this.get(workerId);
+        if (!record) {
+            if (this.#environments.has(workerId)) this.#deleting.add(workerId);
+            return;
+        }
+        if (this.#deleting.has(workerId)) return;
+        this.#deleting.add(workerId);
+        record.isListening = false;
+        this.server.state?.evaluatePrimaryFallback?.();
+        // Node's native cluster process handle delivers SIGTERM directly; the
+        // worker State signal handler performs bounded service cleanup.
+        record.process.kill('SIGTERM');
+    }
+
+    /** Clear the managed collection through the same worker shutdown lifecycle. */
+    clear() {
+        for (const id of new Set([...this.keys(), ...this.#respawns.keys()])) this.delete(id);
+    }
+
+    #spawn(workerId, options = {}) {
+        if (!this.isPrimary) throw new Error('Only the primary can add workers.');
+        if (this.has(workerId)) throw new Error(`Worker ${workerId} is already tracked.`);
+        if (!this.#exitListener) {
+            this.#exitListener = (worker, code, signal) => this.#handleWorkerExit(worker, code, signal);
+            node_cluster__WEBPACK_IMPORTED_MODULE_1__["default"].on('exit', this.#exitListener);
+        }
+        const worker = node_cluster__WEBPACK_IMPORTED_MODULE_1__["default"].fork({
+            ...options,
+            WORKER_ID: String(workerId),
+            serverId: String(this.server.id || ''),
+            SERVER_IP: String(this.server.ip || '127.0.0.1'),
+            SERVER_DEPLOYMENT: JSON.stringify(this.server.deployment || {}),
+        });
+        worker.on('error', error => {
+            console.error(`[@cocreate/worker] [PRIMARY] Error on Worker ${workerId}:`, error.message);
+        });
+        worker.on('listening', () => this.setListening(workerId, true));
+        const record = {
+            id: workerId,
+            pid: worker.process.pid,
+            process: worker,
+            isListening: false
+        };
+        super.set(workerId, record);
+        this.#environments.set(workerId, { ...options });
+        return record;
+    }
+
+    initialState(persistedServer = {}) {
+        const state = { totalWorkers: this.size };
+        for (let id = 1; id <= Math.max(1, this.#config.workers); id++) {
+            state[`worker${id}`] = { pid: null, status: 'stopped', isCordoned: false, isShedding: false, isDraining: false };
+        }
+        for (const field of Object.keys(persistedServer || {})) {
+            if (/^worker[1-9]\d*$/.test(field) && !Object.hasOwn(state, field)) {
+                state[`$unset.${field}`] = true;
+            }
+        }
+        return state;
+    }
+
+    /**
+     * Initializes primary cluster forks and listens for exit signals.
+ * @private
+ * @environment server
+ */
+    async fork() {
+        if (!this.isPrimary || this.isWorker) return false;
+
+        console.log(`[@cocreate/worker] [PRIMARY] Orchestrator creating ${this.#config.workers} workers.`);
+
+        for (let i = 0; i < this.#config.workers; i++) {
+            if (!this.has(i + 1) && !this.#respawns.has(i + 1)) this.#spawn(i + 1);
+        }
+        return true;
+    }
+}
+
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (Forks);
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "A", 0, __WEBPACK_DEFAULT_EXPORT__
+/* harmony export */ ]);
+
+
+/***/ },
+
 /***/ 2979
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* unused harmony exports ServerWorker, init */
 /* harmony import */ var node_worker_threads__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6620);
 /* harmony import */ var _core_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2939);
+/* harmony import */ var _forks_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(5495);
+
 
 
 
 if (!node_worker_threads__WEBPACK_IMPORTED_MODULE_0__.isMainThread) (0,_core_js__WEBPACK_IMPORTED_MODULE_1__/* .runWorkerEndpoint */ .fN)(node_worker_threads__WEBPACK_IMPORTED_MODULE_0__.parentPort, node_worker_threads__WEBPACK_IMPORTED_MODULE_0__.workerData, "server");
 
 class ServerWorker extends _core_js__WEBPACK_IMPORTED_MODULE_1__/* ["default"] */ .Ay {
+    #configured = false;
+
+    constructor(context) {
+        super(context);
+        this.forks = new _forks_js__WEBPACK_IMPORTED_MODULE_2__/* ["default"] */ .A(context);
+        this.threads = this;
+    }
+
+    configureForks(count) {
+        if (!node_worker_threads__WEBPACK_IMPORTED_MODULE_0__.isMainThread) throw new Error("Server forks must be configured on the main thread");
+        if (this.forks.size) throw new Error("Cannot reconfigure active server forks");
+        this.forks.configureWorkers(count);
+        this.context.workers = this.forks;
+        this.#configured = true;
+        return this;
+    }
+
+    async fork(count) {
+        if (arguments.length || !this.#configured) this.configureForks(count);
+        await this.forks.fork();
+        return this.forks;
+    }
+
     createWorker(execution, limits) {
         if (execution.shared) throw new Error("SharedWorker execution is only available in browser environments");
 
@@ -42559,7 +42363,7 @@ class ServerWorker extends _core_js__WEBPACK_IMPORTED_MODULE_1__/* ["default"] *
         if (execution.transfer.length) options.transferList = execution.transfer;
         if (Object.keys(resourceLimits).length) options.resourceLimits = resourceLimits;
         if (execution.name != null) options.name = String(execution.name);
-        return new node_worker_threads__WEBPACK_IMPORTED_MODULE_0__.Worker(new URL(/* asset import */ "./aa30fb497dc783876fb4.js", import.meta.url), options);
+        return new node_worker_threads__WEBPACK_IMPORTED_MODULE_0__.Worker(new URL(/* asset import */ "./04efccdc764905ed2c61.js", import.meta.url), options);
     }
 
     supportsLimit(name) { return ["time", "memory", "stack"].includes(name); }
@@ -42585,6 +42389,7 @@ async function init(context) {
     let instance = instances.get(context);
     if (!instance) {
         instance = new ServerWorker(context);
+        instance.configureForks(context.config?.get?.('worker.forks'));
         instances.set(context, instance);
     }
 
@@ -42793,19 +42598,25 @@ const Workflow = { init, execute };
 (__webpack_module__, __unused_webpack___webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
-/* harmony import */ var _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6016);
-/* harmony import */ var _cocreate_fetch__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2487);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(6628);
-/* harmony import */ var _cocreate_db__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(6192);
-/* harmony import */ var _cocreate_kms__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(6864);
-/* harmony import */ var _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(9481);
-/* harmony import */ var _cocreate_authorize__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(2029);
-/* harmony import */ var _cocreate_api__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(8195);
-/* harmony import */ var _cocreate_workflow__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(9978);
-/* harmony import */ var _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(7512);
-/* harmony import */ var _cocreate_log__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(9241);
-/* harmony import */ var _cocreate_worker__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(2979);
+/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
+/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5663);
+/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9061);
+/* harmony import */ var _cocreate_fetch__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(2487);
+/* harmony import */ var _cocreate_send__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(7243);
+/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(9683);
+/* harmony import */ var _cocreate_events__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(5670);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(882);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(6628);
+/* harmony import */ var _cocreate_db__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(6192);
+/* harmony import */ var _cocreate_kms__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(6864);
+/* harmony import */ var _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(9481);
+/* harmony import */ var _cocreate_authorize__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(2029);
+/* harmony import */ var _cocreate_api__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(8195);
+/* harmony import */ var _cocreate_workflow__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(9978);
+/* harmony import */ var _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(7512);
+/* harmony import */ var _cocreate_log__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(9241);
+/* harmony import */ var _cocreate_worker__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(2979);
+/* harmony import */ var _cocreate_state__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(652);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -42838,58 +42649,83 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 
 
 
-try {
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.config = await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__["default"].init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
 
-    const { serverId, host, organizationId } = await _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.config.prompt({
+
+
+
+
+const server = {};
+
+try {
+    Object.assign(server, _cocreate_events__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .Ay);
+    server.config = await _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.init(server);
+
+    const { host, organizationId } = await server.config.prompt({
         organizationId: '',
-        host: '',
-        serverId: ''
+        host: ''
     });
 
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.id = serverId || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_3__/* .uuid */ .uR)();
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.host = host || null;
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.organizationId = organizationId || null;
-    // Resolve both process responsibilities before initializing modules.
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.workers.configureWorkers(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.config.get('workers'));
+    server.worker = await _cocreate_worker__WEBPACK_IMPORTED_MODULE_17__/* ["default"].init */ .Ay.init(server);
+    server.id = server.config.get('serverId') || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_8__/* .uuid */ .uR)();
+    server.config.set('serverId', server.id);
+    server.clusterId = server.config.get('clusterId');
+    server.host = host || null;
+    server.organizationId = organizationId || null;
 
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.evaluate = _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.db = await _cocreate_db__WEBPACK_IMPORTED_MODULE_4__/* ["default"] */ .A.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.worker = await _cocreate_worker__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.log = await _cocreate_log__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.kms = await _cocreate_kms__WEBPACK_IMPORTED_MODULE_5__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+    server.deployment = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_7__/* .getDeployment */ .i)(server.id);
+    server.ip = server.deployment.location.ip;
 
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.authenticate = _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.authorize = _cocreate_authorize__WEBPACK_IMPORTED_MODULE_7__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.api = await _cocreate_api__WEBPACK_IMPORTED_MODULE_8__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.workflow = await _cocreate_workflow__WEBPACK_IMPORTED_MODULE_9__/* ["default"].init */ .Ay.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_1__/* ["default"] */ .A;
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket = new (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7177)))).SocketServer(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay, undefined, { deferAttach: true });
-    _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.send = _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket.send.bind(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.socket);
+    server.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_3__/* ["default"] */ .A;
+    server.send = await _cocreate_send__WEBPACK_IMPORTED_MODULE_4__/* ["default"].init */ .Ay.init(server);
+    server.apiKey = server.config.get('apiKey');
 
-    if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.isPrimary) {
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.autoscaler = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7995)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+    const entryDirectory = (0,node_path__WEBPACK_IMPORTED_MODULE_1__.dirname)((0,node_path__WEBPACK_IMPORTED_MODULE_1__.resolve)(process.argv[1]));
+    const startupPath = (0,node_path__WEBPACK_IMPORTED_MODULE_1__.resolve)(entryDirectory, 'startup.js');
+    const { default: startup } = await import(/* webpackIgnore: true */ (0,node_url__WEBPACK_IMPORTED_MODULE_2__.pathToFileURL)(
+        (0,node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync)(startupPath) ? startupPath : (0,node_path__WEBPACK_IMPORTED_MODULE_1__.resolve)(entryDirectory, '../startup.js')
+    ).href);
+    await startup(server);
+
+    server.evaluate = _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_15__/* ["default"].init */ .Ay.init(server);
+    server.db = await _cocreate_db__WEBPACK_IMPORTED_MODULE_9__/* ["default"] */ .A.init(server);
+
+    server.log = await _cocreate_log__WEBPACK_IMPORTED_MODULE_16__/* ["default"].init */ .Ay.init(server);
+    server.kms = await _cocreate_kms__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(server);
+
+    server.authenticate = _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_11__/* ["default"] */ .A.init(server);
+    server.authorize = _cocreate_authorize__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .Ay.init(server);
+    server.api = await _cocreate_api__WEBPACK_IMPORTED_MODULE_13__/* ["default"].init */ .Ay.init(server);
+    server.workflow = await _cocreate_workflow__WEBPACK_IMPORTED_MODULE_14__/* ["default"].init */ .Ay.init(server);
+    server.socket = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7177)))).SocketServer.init(server);
+    server.state = await _cocreate_state__WEBPACK_IMPORTED_MODULE_18__/* ["default"].init */ .Ay.init(server);
+
+    if (server.isPrimary) {
+        server.autoscaler = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7995)))).default.init(server);
     }
 
-    if (_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.isWorker) {
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.udp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7681)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tcp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3661)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.dns = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3833)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.tls = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(6931)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.smtp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(4612)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.quic = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(5566)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.http = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(2360)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.files = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(6883)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.telemetry = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(4989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.usage = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3989)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.notification = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(2675)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.agent = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(5148)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.cron = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(8076)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.mcp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3735)))).default.init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
-        await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(8215)))).init(_cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay);
+    if (server.isWorker) {
+        server.udp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7681)))).default.init(server);
+        server.tcp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3661)))).default.init(server);
+        server.dns = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3833)))).default.init(server);
+        server.tls = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(6931)))).default.init(server);
+        server.smtp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(4612)))).default.init(server);
+        server.quic = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(5566)))).default.init(server);
+        server.http = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(2360)))).default.init(server);
+        server.files = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(6883)))).default.init(server);
+        server.telemetry = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(4989)))).default.init(server);
+        server.usage = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3989)))).default.init(server);
+        server.notification = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(2675)))).default.init(server);
+        server.agent = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(5148)))).default.init(server);
+        server.cron = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(8076)))).default.init(server);
+        server.mcp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3735)))).default.init(server);
+        await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(8215)))).init(server);
     }
 
-    await _cocreate_cluster__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .Ay.init();
+    await server.emit('server.ready', { await: true });
+
+    if (server.isPrimary) {
+        await server.worker.fork();
+    }
 
 } catch (error) {
     console.error('[@cocreate/server] Critical error during server bootstrap:', error);

@@ -1,0 +1,180 @@
+{
+  "builtAt": "2026-12-12T16:02:54.369Z",
+  "package": "@cocreate/server",
+  "packageVersion": "3.0.0",
+  "commit": "26baaae8e69df463e576b48eb8bff8e9a7aa9130",
+  "repositories": {
+    "modules.state": {
+      "package": "@cocreate/state",
+      "version": "3.0.2",
+      "commit": "f3e2de7275ff8c5b347a6282e85fe19b9f637b5f"
+    },
+    "modules.send": {
+      "package": "@cocreate/send",
+      "version": "1.0.0",
+      "commit": "9a352a6909691f0bcbb2cd9f0f1754d4f8d22702"
+    },
+    "modules.fetch": {
+      "package": "@cocreate/fetch",
+      "version": "1.0.5",
+      "commit": "cf8a455895c278b6031da8a0b7c916660d291a17"
+    },
+    "modules.dns": {
+      "package": "@cocreate/dns",
+      "version": "1.0.0",
+      "commit": "d0a5e4e7386c9f7a08c3e59286dcf71290bd5126"
+    },
+    "modules.tcp": {
+      "package": "@cocreate/tcp",
+      "version": "1.1.1",
+      "commit": "d8a104666a5b183137573c5d4e0843a995954625"
+    },
+    "modules.udp": {
+      "package": "@cocreate/udp",
+      "version": "1.0.2",
+      "commit": "7a9d6b0bc0330ba58b1913d9b418f5789c97766e"
+    },
+    "modules.quic": {
+      "package": "@cocreate/quic",
+      "version": "1.0.1",
+      "commit": "d06ec1c991abca659c59d15c8a86f522ec281f04"
+    },
+    "modules.http": {
+      "package": "@cocreate/http",
+      "version": "1.0.2",
+      "commit": "88fb6c566b801675ac24f4464cb573f2eb43ba1d"
+    },
+    "modules.autoscaler": {
+      "package": "@cocreate/autoscaler",
+      "version": "3.0.2",
+      "commit": "ed3811e6ba880104eb4c8ea249c8c42343ac073b"
+    },
+    "modules.telemetry": {
+      "package": "@cocreate/telemetry",
+      "version": "3.1.1",
+      "commit": "b588470f67a6df5bba02dfd4a7f037c4d6650757"
+    },
+    "modules.tls": {
+      "package": "@cocreate/tls",
+      "version": "3.0.2",
+      "commit": "df79bf7327a6f5eb3e4c9017b06f3881e514016f"
+    },
+    "modules.authenticate": {
+      "package": "@cocreate/authenticate",
+      "version": "3.1.0",
+      "commit": "988efb3fce02730dcb2b0d767e5c1150af5cddd8"
+    },
+    "modules.authorize": {
+      "package": "@cocreate/authorize",
+      "version": "3.0.2",
+      "commit": "0190ab287627a62443bde584ba40982e36827a39"
+    },
+    "modules.socket": {
+      "package": "@cocreate/socket",
+      "version": "4.1.1",
+      "commit": "5c5d68af005c228af7700def06633c45d2cbe47d"
+    },
+    "modules.file": {
+      "package": "@cocreate/file",
+      "version": "3.1.0",
+      "commit": "9f2fe5c86f2d4cf639b5d55202c08d7b8b75df39"
+    },
+    "modules.sitemap": {
+      "package": "@cocreate/sitemap",
+      "version": "3.0.2",
+      "commit": "344f2d6ec11f97695b807bf65e3780794cd2b783"
+    },
+    "modules.cron": {
+      "package": "@cocreate/cron",
+      "version": "3.0.1",
+      "commit": "13ae041a50609aef3a283377aa8371ba17450779"
+    },
+    "modules.usage": {
+      "package": "@cocreate/usage",
+      "version": "3.0.2",
+      "commit": "d5632edbb7bd2e04fb0bab0f6f3b872193ab9449"
+    },
+    "modules.config": {
+      "package": "@cocreate/config",
+      "version": "3.0.2",
+      "commit": "8030a81914709faba434a31d4a809c8bab716fdd"
+    },
+    "modules.db": {
+      "package": "@cocreate/db",
+      "version": "2.1.1",
+      "commit": "b93362d0a2a2665f49027ae29eacf3b18b56a4a4"
+    },
+    "modules.api": {
+      "package": "@cocreate/api",
+      "version": "3.1.1",
+      "commit": "c8a23c0e3331573f1e37d3a63e389248ed008988"
+    },
+    "modules.agent": {
+      "package": "@cocreate/agent",
+      "version": "2.0.2",
+      "commit": "a7d0e407c5e3c368394e86956e5bd6ffea34a662"
+    },
+    "modules.mcp": {
+      "package": "@cocreate/mcp",
+      "version": "2.0.2",
+      "commit": "07d58951cc7d7d8bc923086db3cfc6577eb31146"
+    },
+    "modules.notification": {
+      "package": "@cocreate/notification",
+      "version": "3.0.2",
+      "commit": "8c913bf1f91c18a2ac9a15b452e95a8472b2dd6c"
+    },
+    "modules.smtp": {
+      "package": "@cocreate/smtp",
+      "version": "1.0.3",
+      "commit": "6ce1d749c7d6850f350b134b56857d16c4ec3755"
+    },
+    "modules.users": {
+      "package": "@cocreate/users",
+      "version": "3.1.1",
+      "commit": "80a855e05524555ac1b1da66a13600a061c8bd9b"
+    },
+    "modules.workflow": {
+      "package": "@cocreate/workflow",
+      "version": "2.0.2",
+      "commit": "f356bed4f98f94d911c9d19494e4d7434ff32af3"
+    },
+    "modules.worker": {
+      "package": "@cocreate/worker",
+      "version": "2.0.2",
+      "commit": "73943ba137f52dad846ecff340ceb20f99efd568"
+    },
+    "modules.utils": {
+      "package": "@cocreate/utils",
+      "version": "3.1.1",
+      "commit": "260a82658ba65ec8c3615caee98d523b67adb106"
+    },
+    "modules.cli": {
+      "package": "@cocreate/cli",
+      "version": "3.1.1",
+      "commit": "27c12f50eb8e325f4b8815d5c0daec9137955770"
+    }
+  },
+  "files": {
+    "04efccdc764905ed2c61.js": {
+      "bytes": 3042,
+      "sha256": "1055493a90d9a7b2e6de956ff9f88f9e7cfbd7209d32af534ee389adaed96a9d"
+    },
+    "index.js": {
+      "bytes": 1850542,
+      "sha256": "bbfa5b9d4688b7f9948710123ea1c766e1b50a18e59c50e60273b7957ee80332"
+    },
+    "install-node-runtime.sh": {
+      "bytes": 2605,
+      "sha256": "9af82f8f5b718eeebd7f824e632ad8175c883a6aefe1723898be860419ca43e1"
+    },
+    "package.json": {
+      "bytes": 42,
+      "sha256": "609158e6c5fbc237939fa3ddf7faab80ab690bdc0c8d584414a885130103c4e8"
+    },
+    "startup.js": {
+      "bytes": 2003,
+      "sha256": "9c15566abafb3fba9cc01c8e17a1eacf3c0e172a6a00069112b962da24e5cdb1"
+    }
+  }
+}
