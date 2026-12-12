@@ -16,9 +16,6 @@
  *
  ********************************************************************************/
 
-import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import fetch from '@cocreate/fetch';
 import send from '@cocreate/send';
 import config from '@cocreate/config';
@@ -59,13 +56,6 @@ try {
     server.fetch = fetch;
     server.send = await send.init(server);
     server.apiKey = server.config.get('apiKey');
-
-    const entryDirectory = dirname(resolve(process.argv[1]));
-    const startupPath = resolve(entryDirectory, 'startup.js');
-    const { default: startup } = await import(/* webpackIgnore: true */ pathToFileURL(
-        existsSync(startupPath) ? startupPath : resolve(entryDirectory, '../startup.js')
-    ).href);
-    await startup(server);
 
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
