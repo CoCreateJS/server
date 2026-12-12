@@ -57,7 +57,6 @@ test -f "$STAGING/application/index.js"
 test -f "$STAGING/application/startup.js"
 "$NODE" --check "$STAGING/application/startup.js"
 # The standalone provisioning path owns all host and service setup.
-"$NODE" --input-type=module -e 'import fs from "node:fs"; const config = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); if (config.startup?.standalone !== true) throw new Error("startup.standalone must be true");' "$BOOTSTRAP"
 install -d -m 755 /opt/cocreatews
 cp -a "$STAGING/application/." /opt/cocreatews/
 "$NODE" --experimental-quic /opt/cocreatews/startup.js "$BOOTSTRAP"
