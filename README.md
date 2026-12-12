@@ -1533,3 +1533,13 @@ Run applications. Connect data. Execute workflows. Coordinate infrastructure. Em
 Part of **CoCreateJS**.
 
 Developed by **CoCreate**.
+
+
+## Linux installation contract
+
+- `/opt/cocreate/node/current/bin/node`: installed Node.js runtime.
+- `/opt/cocreate/server/`: installed application and systemd working directory.
+- `cocreate-server.service`: systemd service.
+- `~/.cocreate/config.js`: global configuration, resolved using Node.js `os.homedir()` by both provisioning and CoCreate Config.
+
+Provisioning and the service must use the same account. Persistent data must not depend on the application installation directory or current working directory. Downloaded installers and archives are temporary; application upgrades must preserve global configuration and persistent data. Development source may reside anywhere.
