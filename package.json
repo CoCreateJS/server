@@ -51,8 +51,8 @@
     "package:application": "yarn build && yarn verify:application && bash scripts/package-application-archive.sh",
     "install:node-runtime": "bash scripts/install-node-runtime.sh",
     "build:application": "yarn package:application",
-    "start": "/opt/cocreate-node/current/bin/node --experimental-quic src/index.js",
-    "dev": "nodemon --exec '/opt/cocreate-node/current/bin/node --experimental-quic' src/index.js",
+    "start": "/opt/cocreate/node/current/bin/node --experimental-quic src/index.js",
+    "dev": "nodemon --exec '/opt/cocreate/node/current/bin/node --experimental-quic' src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
