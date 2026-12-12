@@ -14,8 +14,8 @@ class RuntimeAssetsPlugin {
     apply(compiler) {
         compiler.hooks.afterEmit.tap("RuntimeAssetsPlugin", () => {
             // Ship optional host setup as a standalone helper, outside the runtime bundle.
-            fs.copyFileSync(path.join(__dirname, "startup.js"), path.join(compiler.options.output.path, "startup.js"));
-            fs.copyFileSync(path.join(__dirname, "scripts/install-node-runtime.sh"), path.join(compiler.options.output.path, "install-node-runtime.sh"));
+            fs.mkdirSync(path.join(compiler.options.output.path, "install"), { recursive: true });
+            fs.copyFileSync(path.join(__dirname, "install/startup.js"), path.join(compiler.options.output.path, "install/startup.js"));
             fs.writeFileSync(
                 path.join(compiler.options.output.path, "package.json"),
                 `${JSON.stringify({ private: true, type: "module" }, null, 2)}\n`

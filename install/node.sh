@@ -2,12 +2,9 @@
 set -euo pipefail
 umask 077
 
-# Usage: startup.sh NODE_URL APPLICATION_URL
+# Usage: node.sh NODE_URL INSTALL_ROOT
 NODE_URL="${1:?Node archive URL required}"
-APPLICATION_URL="${2:?Application archive URL required}"
-[[ "$(id -u)" == 0 ]] || { echo "Host setup requires root" >&2; exit 1; }
-grep -q '^ID=ubuntu$' /etc/os-release || { echo "Ubuntu required" >&2; exit 1; }
-test -f "$HOME/.cocreate/config.js"
+INSTALL_ROOT="${2:?Installation directory required}"
 apt-get update
 apt-get install -y ca-certificates curl tar xz-utils
 STAGING="$(mktemp -d)"
@@ -60,24 +57,14 @@ esac
 VERSION="$("$NODE" --version)"
 [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
 DIGEST="$(sha256sum "$STAGING/node.tar.gz")"
-RUNTIME="/opt/cocreate/node/$VERSION-${DIGEST:0:16}"
-install -d -m 755 /opt/cocreate/node
+RUNTIME="$INSTALL_ROOT/$VERSION-${DIGEST:0:16}"
+install -d -m 755 "$INSTALL_ROOT"
 if [[ ! -d "$RUNTIME" ]]; then
     cp -a "$NODE_ROOT" "$RUNTIME.tmp-$$"
     mv -T "$RUNTIME.tmp-$$" "$RUNTIME"
 fi
 [[ "$("$RUNTIME/bin/node" --version)" == "$VERSION" ]]
 [[ "$("$RUNTIME/bin/node" -p 'process.platform + ":" + process.arch')" == "linux:$ARCH" ]]
-ln -sfnT "$RUNTIME" /opt/cocreate/node/current
-NODE=/opt/cocreate/node/current/bin/node
+ln -sfnT "$RUNTIME" "$INSTALL_ROOT/current"
+NODE=$INSTALL_ROOT/current/bin/node
 
-verified_archive "$APPLICATION_URL" "$STAGING/application.tar.gz"
-mkdir "$STAGING/application"
-tar -xf "$STAGING/application.tar.gz" -C "$STAGING/application"
-test -f "$STAGING/application/index.js"
-test -f "$STAGING/application/startup.js"
-"$NODE" --check "$STAGING/application/startup.js"
-# Provisioning owns all host and service setup.
-install -d -m 755 /opt/cocreate/server
-cp -a "$STAGING/application/." /opt/cocreate/server/
-"$NODE" /opt/cocreate/server/startup.js

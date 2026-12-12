@@ -1543,3 +1543,5 @@ Developed by **CoCreate**.
 - `~/.cocreate/config.js`: global configuration, resolved using Node.js `os.homedir()` by both provisioning and CoCreate Config.
 
 Provisioning and the service must use the same account. Persistent data must not depend on the application installation directory or current working directory. Downloaded installers and archives are temporary; application upgrades must preserve global configuration and persistent data. Development source may reside anywhere.
+
+Installation entry points: `install/node.sh NODE_URL INSTALL_ROOT`, `install/server.sh APPLICATION_URL INSTALL_ROOT`, and `install/startup.js` (host provisioning). Build tooling remains in `scripts/`. The application archive includes `install/startup.js`, not a Node installer.

@@ -49,7 +49,6 @@
     "verify:application": "node scripts/verify-application.js",
     "verify:application:artifact": "node scripts/verify-application-artifact.js",
     "package:application": "yarn build && yarn verify:application && bash scripts/package-application-archive.sh",
-    "install:node-runtime": "bash scripts/install-node-runtime.sh",
     "build:application": "yarn package:application",
     "start": "node --experimental-quic src/index.js",
     "dev": "nodemon --exec 'node --experimental-quic' src/index.js",

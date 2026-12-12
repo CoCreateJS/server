@@ -58,7 +58,7 @@ for (const relative of listedFiles) {
     }
 }
 
-for (const required of ["index.js", "package.json", "startup.js", "install-node-runtime.sh"]) {
+for (const required of ["index.js", "package.json", "install/startup.js"]) {
     if (!actualFiles.has(required)) throw new Error(`Missing required application file: ${required}`);
 }
 
