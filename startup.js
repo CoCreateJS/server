@@ -45,7 +45,7 @@ export async function provision() {
     const { startup, node: _node, application, ...config } = source;
     if (process.getuid() !== 0 || !/^ID=ubuntu$/m.test(readFileSync('/etc/os-release', 'utf8')))
         throw new Error('Host provisioning requires Ubuntu and root.');
-    if (!existsSync('/opt/cocreatews/index.js')) throw new Error('Application distribution missing.');
+    if (!existsSync('/opt/cocreate/server/index.js')) throw new Error('Application distribution missing.');
     const firewall = startup?.firewall;
     if (!firewall || !Array.isArray(firewall.tcp) || !Array.isArray(firewall.udp))
         throw new Error('startup.firewall requires tcp and udp port arrays.');
@@ -89,18 +89,18 @@ export async function provision() {
             quicFlag = ' --experimental-quic';
         } catch {}
     }
-    writeFileSync('/etc/systemd/system/cocreatews.service', [
+    writeFileSync('/etc/systemd/system/cocreate-server.service', [
         '[Unit]', 'Description=CoCreate Server', 'After=network-online.target', 'Wants=network-online.target',
-        '[Service]', 'Type=simple', 'User=root', 'WorkingDirectory=' + homedir(),
-        'ExecStart=/opt/cocreate-node/current/bin/node' + quicFlag + ' --max-old-space-size-percentage=75 /opt/cocreatews/index.js',
+        '[Service]', 'Type=simple', 'User=root', 'WorkingDirectory=/opt/cocreate/server',
+        'ExecStart=/opt/cocreate/node/current/bin/node' + quicFlag + ' --max-old-space-size-percentage=75 /opt/cocreate/server/index.js',
         'Restart=on-failure', 'RestartSec=5', 'KillSignal=SIGTERM', 'TimeoutStopSec=110',
         'StandardOutput=journal+console', 'StandardError=journal+console',
         '[Install]', 'WantedBy=multi-user.target', ''
     ].join('\n'));
     run('systemctl', ['daemon-reload']);
-    run('systemctl', ['enable', '--now', 'cocreatews.service']);
+    run('systemctl', ['enable', '--now', 'cocreate-server.service']);
     // Application modules own listener binding and readiness.
-    run('systemctl', ['is-active', '--quiet', 'cocreatews.service']);
+    run('systemctl', ['is-active', '--quiet', 'cocreate-server.service']);
     saveConfig(path, config);
 }
 
