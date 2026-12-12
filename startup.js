@@ -43,16 +43,10 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     const directory = join(homedir(), '.cocreate');
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     const path = join(directory, 'config.js');
-    // Preserve the legacy shell handoff until startup.sh is migrated.
-    if (startup?.standalone !== true) {
-        saveConfig(path, config);
-        return;
-    }
-
     if (process.getuid() !== 0 || !/^ID=ubuntu$/m.test(readFileSync('/etc/os-release', 'utf8')))
         throw new Error('Host provisioning requires Ubuntu and root.');
     if (!existsSync('/opt/cocreatews/index.js')) throw new Error('Application distribution missing.');
-    const firewall = startup.firewall;
+    const firewall = startup?.firewall;
     if (!firewall || !Array.isArray(firewall.tcp) || !Array.isArray(firewall.udp))
         throw new Error('startup.firewall requires tcp and udp port arrays.');
     for (const protocol of ['tcp', 'udp']) {
@@ -61,8 +55,6 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
                 throw new Error('Invalid firewall port.');
         }
     }
-    if (startup.lockdown !== false && firewall.tcp.includes(22))
-        throw new Error('TCP port 22 conflicts with SSH lockdown.');
     run('apt-get', ['update']);
     run('apt-get', ['install', '-y', 'ca-certificates', 'ufw', 'iproute2', 'libcap2-bin']);
     run('setcap', ['cap_net_bind_service=+ep', process.execPath]);
@@ -81,7 +73,6 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     delete config.token;
     saveConfig(path, config);
 
-    const lockdown = startup.lockdown !== false;
     // Dedicated provisioned host: replace existing UFW rules with the whitelist.
     run('ufw', ['--force', 'reset']);
     run('ufw', ['default', 'deny', 'incoming']);
@@ -104,38 +95,7 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     run('systemctl', ['enable', '--now', 'cocreatews.service']);
     // Application modules own listener binding and readiness.
     run('systemctl', ['is-active', '--quiet', 'cocreatews.service']);
-    if (lockdown) {
-        for (const unit of ['ssh.socket', 'ssh.service', 'sshd.service']) {
-            try { run('systemctl', ['disable', '--now', unit]); } catch {}
-            try { run('systemctl', ['mask', unit]); } catch {}
-        }
-        if (run('ss', ['-H', '-lnt'], true).split('\n').some(line => line.trim().split(/\s+/)[3]?.endsWith(':22')))
-            throw new Error('SSH listener remains active.');
-    }
     unlinkSync(bootstrapPath);
-}
-
-export default async function startup(server) {
-    const token = server.config.get('token');
-    if (!token) return;
-    if (!server.isPrimary) throw new Error('Provisioning must complete before workers start.');
-
-    const path = join(homedir(), '.cocreate', 'config.js');
-    const config = JSON.parse(readFileSync(path, 'utf8').trim()
-        .replace(/^export\s+default\s+/, '').replace(/;$/, ''));
-    if (config.token !== token) throw new Error('Provisioning token must be stored in the global configuration.');
-
-    const data = await server.send({ execute: 'connect', transport: 'http', token });
-    if (data?.success !== true || typeof data.apiKey !== 'string' || !data.apiKey)
-        throw new Error('Server provisioning failed.');
-
-    config.apiKey = data.apiKey;
-    delete config.token;
-    writeFileSync(path + '.tmp', 'export default ' + JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
-    renameSync(path + '.tmp', path);
-    server.config.set('apiKey', data.apiKey);
-    server.config.delete('token');
-    server.apiKey = data.apiKey;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
