@@ -78,7 +78,7 @@ tar -xf "$STAGING/application.tar.gz" -C "$STAGING/application"
 test -f "$STAGING/application/index.js"
 test -f "$STAGING/application/startup.js"
 "$NODE" --check "$STAGING/application/startup.js"
-# The standalone provisioning path owns all host and service setup.
+# Provisioning owns all host and service setup.
 install -d -m 755 /opt/cocreatews
 cp -a "$STAGING/application/." /opt/cocreatews/
 "$NODE" /opt/cocreatews/startup.js "$BOOTSTRAP"
