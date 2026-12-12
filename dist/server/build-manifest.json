@@ -1,8 +1,8 @@
 {
-  "builtAt": "2026-12-12T16:02:54.369Z",
+  "builtAt": "2026-12-12T20:38:16.034Z",
   "package": "@cocreate/server",
   "packageVersion": "3.0.0",
-  "commit": "26baaae8e69df463e576b48eb8bff8e9a7aa9130",
+  "commit": "621314ddbf8187936fd895f8bf215a107f6bc3eb",
   "repositories": {
     "modules.state": {
       "package": "@cocreate/state",
@@ -102,7 +102,7 @@
     "modules.db": {
       "package": "@cocreate/db",
       "version": "2.1.1",
-      "commit": "b93362d0a2a2665f49027ae29eacf3b18b56a4a4"
+      "commit": "bba79e19acf6e8c9be98c20ab2a9c98f2397001e"
     },
     "modules.api": {
       "package": "@cocreate/api",
@@ -122,7 +122,7 @@
     "modules.notification": {
       "package": "@cocreate/notification",
       "version": "3.0.2",
-      "commit": "8c913bf1f91c18a2ac9a15b452e95a8472b2dd6c"
+      "commit": "ee72b8c94668434f47725f1fe32fe3d0b5481190"
     },
     "modules.smtp": {
       "package": "@cocreate/smtp",
@@ -147,7 +147,7 @@
     "modules.utils": {
       "package": "@cocreate/utils",
       "version": "3.1.1",
-      "commit": "260a82658ba65ec8c3615caee98d523b67adb106"
+      "commit": "2efb5dad1a155912689a47af3f7261c7bd6b13c3"
     },
     "modules.cli": {
       "package": "@cocreate/cli",
@@ -161,20 +161,16 @@
       "sha256": "1055493a90d9a7b2e6de956ff9f88f9e7cfbd7209d32af534ee389adaed96a9d"
     },
     "index.js": {
-      "bytes": 1850542,
-      "sha256": "bbfa5b9d4688b7f9948710123ea1c766e1b50a18e59c50e60273b7957ee80332"
+      "bytes": 2046325,
+      "sha256": "0e129295d31ba46e005685eb3335d2e38a49d350bbb9c1739b85fe9873339416"
     },
-    "install-node-runtime.sh": {
-      "bytes": 2605,
-      "sha256": "9af82f8f5b718eeebd7f824e632ad8175c883a6aefe1723898be860419ca43e1"
+    "install/startup.js": {
+      "bytes": 5650,
+      "sha256": "35ceb6e9c7cc44e6861c12e9525ef1fefa0b875678a31dda5f6aa3340499b2ca"
     },
     "package.json": {
       "bytes": 42,
       "sha256": "609158e6c5fbc237939fa3ddf7faab80ab690bdc0c8d584414a885130103c4e8"
-    },
-    "startup.js": {
-      "bytes": 2003,
-      "sha256": "9c15566abafb3fba9cc01c8e17a1eacf3c0e172a6a00069112b962da24e5cdb1"
     }
   }
 }

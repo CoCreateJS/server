@@ -1,0 +1,114 @@
+import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync, chmodSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+function run(command, args = [], capture = false) {
+    return execFileSync(command, args, { stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit', encoding: 'utf8' });
+}
+
+export async function connect(config, request = fetch) {
+    const host = config.host;
+    if (typeof host !== 'string' || !host) throw new Error('Provisioning host required.');
+    const url = new URL(host.includes('://') ? host : 'https://' + host);
+    if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Provisioning requires HTTPS.');
+    url.pathname = '/';
+    url.search = '';
+    url.hash = '';
+    if (!url.port && config.ports?.https) url.port = String(config.ports.https);
+    const response = await request(url, {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(30000),
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + config.token },
+        body: JSON.stringify({ execute: 'connect', organizationId: config.organizationId, host })
+    });
+    if (!response.ok) throw new Error('Provisioning HTTP request failed: ' + response.status);
+    const data = await response.json();
+    if (data?.success !== true || typeof data.apiKey !== 'string' || !data.apiKey)
+        throw new Error('Server provisioning failed.');
+    return data.apiKey;
+}
+
+function saveConfig(path, config) {
+    writeFileSync(path + '.tmp', 'export default ' + JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
+    chmodSync(path + '.tmp', 0o600);
+    renameSync(path + '.tmp', path);
+}
+
+export async function provision() {
+    const directory = join(homedir(), '.cocreate');
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    const path = join(directory, 'config.js');
+    const source = JSON.parse(readFileSync(path, 'utf8').trim().replace(/^export\s+default\s+/, '').replace(/;$/, ''));
+    const { startup, node: _node, application, ...config } = source;
+    if (process.getuid() !== 0 || !/^ID=ubuntu$/m.test(readFileSync('/etc/os-release', 'utf8')))
+        throw new Error('Host provisioning requires Ubuntu and root.');
+    if (!existsSync('/opt/cocreate/server/index.js')) throw new Error('Application distribution missing.');
+    const firewall = startup?.firewall;
+    if (!firewall || !Array.isArray(firewall.tcp) || !Array.isArray(firewall.udp))
+        throw new Error('startup.firewall requires tcp and udp port arrays.');
+    for (const protocol of ['tcp', 'udp']) {
+        for (const port of firewall[protocol]) {
+            if (!Number.isInteger(port) || port < 1 || port > 65535)
+                throw new Error('Invalid firewall port.');
+        }
+    }
+    run('apt-get', ['update']);
+    run('apt-get', ['install', '-y', 'ca-certificates', 'ufw', 'iproute2', 'libcap2-bin']);
+    run('setcap', ['cap_net_bind_service=+ep', process.execPath]);
+    if (!run('getcap', [process.execPath], true).includes('cap_net_bind_service=ep'))
+        throw new Error('Node capability verification failed.');
+
+    if (!config.apiKey) {
+        if (!config.token) throw new Error('Provisioning token required.');
+        config.apiKey = await connect(config);
+    }
+    delete config.token;
+    // Persist the exchanged key while retaining provisioning settings for retries.
+    saveConfig(path, { ...config, startup });
+
+    // Dedicated provisioned host: replace existing UFW rules with the whitelist.
+    run('ufw', ['--force', 'reset']);
+    run('ufw', ['default', 'deny', 'incoming']);
+    run('ufw', ['default', 'allow', 'outgoing']);
+    for (const protocol of ['tcp', 'udp']) {
+        for (const port of new Set(firewall[protocol]))
+            run('ufw', ['allow', port + '/' + protocol]);
+    }
+    run('ufw', ['--force', 'enable']);
+
+    const quicProbe = 'if (!process.features.quic) process.exit(1); await import("node:quic");';
+    let quicFlag = '';
+    try {
+        execFileSync(process.execPath, ['--input-type=module', '-e', quicProbe], { stdio: 'ignore' });
+    } catch {
+        try {
+            execFileSync(process.execPath, ['--experimental-quic', '--input-type=module', '-e', quicProbe], { stdio: 'ignore' });
+            quicFlag = ' --experimental-quic';
+        } catch {}
+    }
+    writeFileSync('/etc/systemd/system/cocreate-server.service', [
+        '[Unit]', 'Description=CoCreate Server', 'After=network-online.target', 'Wants=network-online.target',
+        '[Service]', 'Type=simple', 'User=root', 'WorkingDirectory=/opt/cocreate/server',
+        'ExecStart=/opt/cocreate/node/current/bin/node' + quicFlag + ' --max-old-space-size-percentage=75 /opt/cocreate/server/index.js',
+        'Restart=on-failure', 'RestartSec=5', 'KillSignal=SIGTERM', 'TimeoutStopSec=110',
+        'StandardOutput=journal+console', 'StandardError=journal+console',
+        '[Install]', 'WantedBy=multi-user.target', ''
+    ].join('\n'));
+    run('systemctl', ['daemon-reload']);
+    run('systemctl', ['enable', '--now', 'cocreate-server.service']);
+    // Application modules own listener binding and readiness.
+    run('systemctl', ['is-active', '--quiet', 'cocreate-server.service']);
+    saveConfig(path, config);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    try {
+        await provision();
+    } catch {
+        console.error('[@cocreate/server] Provisioning failed.');
+        process.exitCode = 1;
+    }
+}

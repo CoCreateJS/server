@@ -290,7 +290,7 @@ const x = (y) => {
 	const x = {}; __webpack_require__.d(x, y); return x
 } 
 const y = (x) => (() => (x))
-module.exports = x({ ["URL"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.URL), ["domainToASCII"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.domainToASCII), ["pathToFileURL"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.pathToFileURL) });
+module.exports = x({ ["URL"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.URL), ["domainToASCII"]: () => (__WEBPACK_EXTERNAL_MODULE_node_url_da953c0c__.domainToASCII) });
 
 /***/ },
 
@@ -6299,7 +6299,7 @@ function decodeSegments(segments, options) {
 
 /***/ },
 
-/***/ 8076
+/***/ 5695
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
@@ -9954,6 +9954,41 @@ function geoCandidate(key, condition, fields) {
     return alternatives.length ? { kind: 'or', nodes: alternatives, estimate: alternatives.reduce((sum, node) => sum + (node.estimate ?? Infinity), 0) } : undefined
 }
 
+// A bounded L1/L2/L-infinity distance implies a bound on each component.
+// Keep the exact predicate residual; select at most four inexpensive columns.
+function vectorCandidate(key, condition, fields) {
+    const distance = condition?.$distance
+    if (!distance || typeof distance !== 'object') return
+    const { center, metric = 'euclidean' } = distance
+    if (!['euclidean', 'manhattan', 'chebyshev'].includes(metric) ||
+        !Array.isArray(center) || !center.length) return
+    for (let i = 0; i < center.length; i++) if (!Number.isFinite(center[i])) return
+    const upper = ['$eq', '$lt', '$lte'].filter(op => Object.hasOwn(distance, op)).map(op => distance[op])
+    if (!upper.length || upper.some(value => !Number.isFinite(value) || value < 0)) return
+    const radius = Math.min(...upper)
+    // Squared subnormal differences can round down in the shared L2 metric.
+    if (metric === 'euclidean' && radius < 1e-150) return
+    const candidates = []
+    for (let i = 0; i < center.length; i++) {
+        const keyPath = path(`${key}.${i}`)
+        const sources = (fields.exact.get(keyPath) ?? []).filter(field => field.type === 'number')
+        if (!sources.length) continue
+        // Expand outward to account for floating-point subtraction and rounding.
+        const padding = Math.max(Math.abs(center[i]), radius) * Number.EPSILON * 8 + Number.MIN_VALUE
+        const min = center[i] - radius - padding, max = center[i] + radius + padding
+        if (!Number.isFinite(min) || !Number.isFinite(max)) continue
+        const estimate = sources.reduce((sum, field) => {
+            const span = field.max - field.min
+            const fraction = Number.isFinite(span) && span > 0
+                ? Math.min(1, (max - min) / span) : 1
+            return sum + (field.count ?? Infinity) * Math.max(fraction, Number.EPSILON)
+        }, 0)
+        candidates.push({ kind: 'field', key: keyPath, condition: { $gte: min, $lte: max }, sources, estimate })
+    }
+    candidates.sort((a, b) => a.estimate - b.estimate)
+    return candidates.length ? every(candidates.slice(0, 4)) : undefined
+}
+
 function expression(query, fields) {
     if (query == null) return { kind: 'all' }
     if (Array.isArray(query)) return every(query.map(part => expression(part, fields)))
@@ -9973,7 +10008,8 @@ function expression(query, fields) {
                 const candidate = geoCandidate(key, condition, fields)
                 return candidate ? every([{ kind: 'residual' }, candidate]) : { kind: 'residual' }
             }
-            return { kind: 'residual' }
+            const candidate = vectorCandidate(key, condition, fields)
+            return candidate ? every([{ kind: 'residual' }, candidate]) : { kind: 'residual' }
         }
         const fieldPath = path(key)
         const members = condition && !Array.isArray(condition) && Object.hasOwn(condition, '$in')
@@ -9993,9 +10029,9 @@ function planner(branch, query = {}, filter = { limit: 0 }) {
     if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(limit) || limit < 0)
         throw new Error('invalid pagination')
     if (filter.sort !== undefined && !Array.isArray(filter.sort)) throw new TypeError('filter.sort must be an array')
-    const sort = (filter.sort ?? []).filter(item => item?.key).map(({ key, direction, near }) => {
+    const sort = (filter.sort ?? []).filter(item => item?.key).map(({ key, direction, near, metric, similarity }) => {
         if (typeof key !== 'string') throw new TypeError('Sort keys must be strings')
-        return { key, direction: direction === 'desc' ? 'desc' : 'asc', ...(near !== undefined ? { near } : {}) }
+        return { key, ...(direction !== undefined ? { direction: direction === 'desc' ? 'desc' : 'asc' } : {}), ...(near !== undefined ? { near, ...(metric !== undefined ? { metric } : {}), ...(similarity !== undefined ? { similarity } : {}) } : {}) }
     })
     const fields = branch?.fields ?? []
     return {
@@ -10014,6 +10050,7 @@ function planner(branch, query = {}, filter = { limit: 0 }) {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   A: () => (/* binding */ getLeaves)
 /* harmony export */ });
+/* unused harmony export boundedResults */
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8038);
 /* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6053);
 
@@ -10042,6 +10079,31 @@ function ranges(condition, sourceType) {
         return min !== undefined && max !== undefined && min > max ? [] : [[min, max]]
     }
     return [[undefined, undefined]]
+}
+
+// Keep a bounded sorted prefix using the canonical Utils comparator.
+// Batch compaction avoids sorting on every insertion and preserves tie order.
+function boundedResults(sort, capacity) {
+    const rows = []
+    const bounded = Number.isSafeInteger(capacity) && capacity > 0
+    // Keep small pages bounded without repeatedly sorting tiny batches when
+    // many documents match. The fixed floor limits compaction work while the
+    // retained set remains independent of the total candidate count.
+    const batch = bounded ? Math.max(4096, capacity) : Infinity
+    let count = 0
+    const compact = () => {
+        ;(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .sortData */ .LT)(rows, sort)
+        if (bounded && rows.length > capacity) rows.length = capacity
+    }
+    return {
+        add(row) {
+            count++
+            rows.push(row)
+            if (bounded && rows.length - capacity >= batch) compact()
+        },
+        finish() { compact(); return rows },
+        get count() { return count }
+    }
 }
 
 /** Execute index algebra, ordering and pagination before fetching payloads. */
@@ -10196,20 +10258,20 @@ async function* getLeaves(plan, operation) {
             return !plan.fields.some(field => path(field.key).startsWith(prefix))
         })
         const residual = !selected.exact || plan.search !== undefined
+        const matches = residual || plan.sort.length && !sortCovered || this.pendingIndex.size ? (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .compileQuery */ .YM)(plan.query) : undefined
         plan.exact = selected.exact
         plan.matched = 0
         if (plan.sort.length && (!sortCovered || residual)) {
             // Unsupported predicates/container sort keys require document values.
-            const leaves = []
+            const results = boundedResults([...plan.sort, { key: 'uuid', direction: 'asc' }], plan.start + plan.limit)
             for (const uuid of ids) {
                 const member = inScope(uuid)
                 if (member !== true && !(await member)) continue
                 const leaf = await this.getLeaf(uuid)
-                if (leaf && !this.deleted.has(uuid) && (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .queryData */ .VR)(leaf, plan.query) && (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .searchData */ .Nw)(leaf, plan.search)) leaves.push(leaf)
+                if (leaf && !this.deleted.has(uuid) && (matches ?? (leaf => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .queryData */ .VR)(leaf, plan.query)))(leaf) && (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .searchData */ .Nw)(leaf, plan.search)) results.add(leaf)
             }
-            ;(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .sortData */ .LT)(leaves, [...plan.sort, { key: 'uuid', direction: 'asc' }])
-            plan.matched = leaves.length
-            yield* leaves.slice(plan.start, plan.start + plan.limit)
+            plan.matched = results.count
+            yield* results.finish().slice(plan.start, plan.start + plan.limit)
             return
         }
         let ordered = cursor
@@ -10244,7 +10306,7 @@ async function* getLeaves(plan, operation) {
             let leaf
             if (residual || pending) {
                 leaf = await this.getLeaf(uuid)
-                if (!leaf || this.deleted.has(uuid) || !(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .queryData */ .VR)(leaf, plan.query) || !(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .searchData */ .Nw)(leaf, plan.search)) continue
+                if (!leaf || this.deleted.has(uuid) || !(matches ?? (leaf => (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .queryData */ .VR)(leaf, plan.query)))(leaf) || !(0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_1__/* .searchData */ .Nw)(leaf, plan.search)) continue
             }
             plan.matched++
             if (plan.matched <= plan.start || returned >= plan.limit) continue
@@ -18134,6 +18196,4614 @@ function uid(length = 8) {
 
 /***/ },
 
+/***/ 7
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony import */ var _helpers_queryElements_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4940);
+
+
+function getElement(context) {
+    return context?.element || context?.$this || null;
+}
+
+function setScopedValue(context, name, value) {
+    Object.defineProperty(context, name, {
+        value,
+        writable: true,
+        configurable: true,
+        enumerable: true
+    });
+}
+
+const browserGlobals = {
+    get $window() { return typeof window !== "undefined" ? window : undefined; },
+    set $window(value) { setScopedValue(this, "$window", value); },
+    get $CoCreate() { return typeof window !== "undefined" ? window.CoCreate : undefined; },
+    set $CoCreate(value) { setScopedValue(this, "$CoCreate", value); },
+    get $organizationId() { return typeof localStorage !== "undefined" ? localStorage.getItem("organizationId") : ""; },
+    get $userId() { return typeof localStorage !== "undefined" ? localStorage.getItem("userId") : ""; },
+    get $client_id() { return typeof localStorage !== "undefined" ? localStorage.getItem("clientId") : ""; },
+    get $session_id() { return typeof localStorage !== "undefined" ? localStorage.getItem("session_id") : ""; },
+    get $this() { return getElement(this); },
+    set $this(value) { setScopedValue(this, "$this", value); },
+    get $value() {
+        const element = getElement(this);
+        if (!element) return "";
+        if (typeof element.getValueSync === "function") return element.getValueSync();
+        return typeof element.getValue === "function" ? element.getValue() : "";
+    },
+    get $innerWidth() { return typeof window !== "undefined" ? window.innerWidth : 0; },
+    get $innerHeight() { return typeof window !== "undefined" ? window.innerHeight : 0; },
+    get $href() { return typeof window !== "undefined" ? window.location.href.replace(/\/$/, "") : ""; },
+    get $origin() { return typeof window !== "undefined" ? window.location.origin : ""; },
+    get $protocol() { return typeof window !== "undefined" ? window.location.protocol : ""; },
+    get $hostname() { return typeof window !== "undefined" ? window.location.hostname : ""; },
+    get $host() { return typeof window !== "undefined" ? window.location.host : ""; },
+    get $port() { return typeof window !== "undefined" ? window.location.port : ""; },
+    get $pathname() { return typeof window !== "undefined" ? window.location.pathname.replace(/\/$/, "") : ""; },
+    get $hash() { return typeof window !== "undefined" ? window.location.hash : ""; },
+    get $subdomain() {
+        if (typeof window === "undefined") return "";
+        const parts = window.location.hostname.split(".");
+        return parts.length > 2 ? parts[0] : "";
+    },
+    get $relativePath() {
+        if (typeof window === "undefined") return "./";
+        const currentPath = window.location.pathname.replace(/\/[^\/]*$/, "");
+        const depth = currentPath.split("/").filter(Boolean).length;
+        return depth > 0 ? "../".repeat(depth) : "./";
+    },
+    get $path() {
+        if (typeof window === "undefined") return "";
+        let path = window.location.pathname;
+        if (path.split("/").pop().includes(".")) path = path.replace(/\/[^\/]+$/, "/");
+        return path === "/" ? "" : path;
+    },
+    $query: function (selector) {
+        const element = getElement(this);
+        if (typeof selector === "string") selector = selector.trim().replace(/^['"]|['"]$/g, "");
+        try {
+            const results = (0,_helpers_queryElements_js__WEBPACK_IMPORTED_MODULE_0__/* .queryElements */ .a5)({ element, selector });
+            return results && results.length > 0 ? results[0] : undefined;
+        } catch (error) {
+            console.warn(`[Browser Globals] Invalid $query selector => "${selector}"`, error);
+            return undefined;
+        }
+    },
+    $queryAll: function (selector) {
+        const element = getElement(this);
+        if (typeof selector === "string") {
+            selector = selector.trim().replace(/^['"]|['"]$/g, "");
+        }
+        try {
+            return (0,_helpers_queryElements_js__WEBPACK_IMPORTED_MODULE_0__/* .queryElementsAll */ .H3)({ element, selector });
+        } catch (error) {
+            console.warn(`[Browser Globals] Invalid $queryAll selector => "${selector}"`, error);
+            return [];
+        }
+	},
+	$attributes: function (value) {
+		return this.element.getAttribute(value);
+	},
+	$getAttribute: function (name) {
+		return getElement(this)?.getAttribute(name) ?? null;
+	},
+	$hasAttribute: function (name) {
+		return getElement(this)?.hasAttribute(name) ?? false;
+	},
+	$setAttribute: function (name, value) {
+		const element = getElement(this);
+		if (!element) return value;
+		element.setAttribute(name, value);
+		return value;
+	},
+	$setValue: function (...args) {
+		return this.element && typeof this.element.setValue === "function"
+			? this.element.setValue(...args) || ""
+			: "";
+	}
+};
+
+const browserGlobalsScope = browserGlobals;
+
+const browserGlobalOperators = new Map(
+    Object.entries(Object.getOwnPropertyDescriptors(browserGlobals)).map(([name, descriptor]) => [
+        name,
+        descriptor.get
+            ? function (...args) {
+                const value = descriptor.get.call(this);
+                return typeof value === "function" ? value.apply(this, args) : value;
+            }
+            : descriptor.value
+    ])
+);
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "B", 0, /* binding */ browserGlobalsScope,
+/* harmony export */   "n", 0, /* binding */ browserGlobalOperators
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 847
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   KY: () => (/* binding */ registerASTGlobals),
+/* harmony export */   mv: () => (/* binding */ evaluateAsync)
+/* harmony export */ });
+/* unused harmony exports isomorphicSandbox, resolveExecution, evaluateSync, evaluateAST */
+/* unused harmony import specifier */ var sharedGlobalsScope;
+/* harmony import */ var _helpers_dataQuery_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3569);
+/* harmony import */ var _helpers_queryElements_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(4940);
+/* harmony import */ var _browserGlobals_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(7);
+/* harmony import */ var _sharedGlobals_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(7816);
+/* harmony import */ var _operators_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(1550);
+
+
+
+
+
+
+
+const isBrowser = typeof window !== 'undefined';
+const isomorphicSandbox = (/* unused pure expression or super */ null && (sharedGlobalsScope));
+let baseSandboxScope = isBrowser ? Object.setPrototypeOf(_browserGlobals_js__WEBPACK_IMPORTED_MODULE_2__/* .browserGlobalsScope */ .B, _sharedGlobals_js__WEBPACK_IMPORTED_MODULE_3__/* .sharedGlobalsScope */ .p) : Object.create(_sharedGlobals_js__WEBPACK_IMPORTED_MODULE_3__/* .sharedGlobalsScope */ .p);
+
+// Register environment roots without adding server imports to the browser graph.
+function registerASTGlobals(globals) {
+    const descriptors = Object.getOwnPropertyDescriptors(globals);
+    Object.defineProperties(baseSandboxScope, descriptors);
+    for (const [name, descriptor] of Object.entries(descriptors)) {
+        _operators_js__WEBPACK_IMPORTED_MODULE_4__/* .globalOperatorNames */ .kg.add(name);
+        _operators_js__WEBPACK_IMPORTED_MODULE_4__/* .customOperators */ .Jd.set(name, descriptor.get
+            ? function (...args) {
+                const value = descriptor.get.call(this);
+                return typeof value === "function" ? value.apply(this, args) : value;
+            }
+            : descriptor.value);
+    }
+}
+
+function resolveExecute(payload) {
+    return payload?.execute;
+}
+
+function resolveExecution(payload) {
+    return resolveExecute(payload);
+}
+
+function resolvePayloadData(payload, execute) {
+    if (!payload || typeof payload !== "object") return undefined;
+    const dataKey = typeof execute === "string" ? execute.split(".")[0] : undefined;
+    return (dataKey && payload[dataKey]) || payload.data;
+}
+
+function normalizeEvaluationOptions(options = {}) {
+    const originalSandbox = options.sandbox;
+    const localScope = options.scope;
+    const payload = options.payload;
+    const execute = resolveExecute(payload);
+    const data = resolvePayloadData(payload, execute);
+
+    const scope = originalSandbox instanceof Map
+        ? new Map()
+        : Object.create(null);
+    // Sandbox roots are additive; payload, data, and registered service roots own collisions.
+    const setRoot = (key, value) => originalSandbox instanceof Map
+        ? scope.set(key, value)
+        : scope[key] = value;
+    const addRoots = (value) => {
+        if (!value || typeof value !== "object" || Array.isArray(value)) return;
+        const entries = value instanceof Map ? value.entries() : Object.entries(value);
+        for (const [key, entry] of entries) {
+            const globalKey = typeof key === "string" && !key.startsWith("$") ? "$" + key : key;
+            if (!(key in baseSandboxScope) && !(globalKey in baseSandboxScope)) setRoot(key, entry);
+        }
+    };
+    addRoots(originalSandbox);
+    addRoots(payload);
+    if (data !== payload) addRoots(data);
+    // Per-evaluation locals shadow payload-derived names without replacing
+    // registered globals, trusted server roots, or the reserved payload roots.
+    addRoots(localScope);
+    const serverRoots = createServerEvaluationRoots(payload || {});
+    for (const [key, value] of Object.entries(serverRoots)) setRoot(key, value);
+
+    setRoot("payload", payload);
+    setRoot("$payload", payload);
+    setRoot("data", data);
+    setRoot("$data", data);
+    setRoot("execute", execute);
+    setRoot("$execute", execute);
+
+    return { ...options, sandbox: scope };
+}
+
+function tenantService(target, organizationId, host) {
+    if (!target) return undefined;
+    return new Proxy(target, {
+        get(targetObject, property) {
+            const original = targetObject[property];
+            if (typeof original !== "function") return original;
+            return function (...args) {
+                const request = args[0] && typeof args[0] === "object"
+                    ? { ...args[0] }
+                    : {};
+                request.organizationId = organizationId ?? request.organizationId;
+                request.host = host ?? request.host;
+                if (args.length) args[0] = request;
+                else args.push(request);
+                return Reflect.apply(original, targetObject, args);
+            };
+        }
+    });
+}
+
+function createServerEvaluationRoots(payload = {}) {
+    const server = baseSandboxScope.$server;
+    if (!server || typeof server !== "object") return {};
+
+    const organizationId = payload.organizationId;
+    const host = payload.host;
+    const db = tenantService({ execute: request => server.db.execute(request) }, organizationId, host);
+    const socket = tenantService({ send: request => server.send(request) }, organizationId, host);
+    const context = {
+        payload,
+        event: payload.event,
+        request: payload.request,
+        response: payload.response,
+        header: payload.request?.headers ?? payload.header ?? {},
+        searchParams: payload.searchParams,
+        key: payload.key,
+        config: payload.config,
+        organization: payload.organization,
+        organizationId,
+        host,
+        db,
+        socket
+    };
+    const api = server.api?.send
+        ? { execute: request => server.api.send(request, context) }
+        : undefined;
+
+    const kms = server.kms;
+    return {
+        server,
+        $server: server,
+        organizationId,
+        host,
+        db,
+        $db: db,
+        socket,
+        $socket: socket,
+        api,
+        $api: api,
+        kms: kms,
+        $kms: kms,
+        fetch: (...args) => globalThis.fetch(...args),
+        URL: globalThis.URL,
+        request: payload.request,
+        response: payload.response,
+        header: payload.request?.headers ?? payload.header ?? {},
+        searchParams: payload.searchParams,
+        key: payload.key,
+        config: payload.config,
+        $payload: payload,
+        $data: resolvePayloadData(payload, resolveExecute(payload)),
+        $event: payload.event,
+        $request: payload.request,
+        $response: payload.response,
+        $header: payload.request?.headers ?? payload.header ?? {},
+        $searchParams: payload.searchParams,
+        $key: payload.key,
+        $config: payload.config,
+        $organizationId: organizationId,
+        $host: host
+    };
+}
+
+function isWorkflowDefinition(options) {
+    const definition = options?.executeAST;
+    const execute = resolveExecute(options?.payload);
+    return Boolean(
+        definition && typeof definition === "object" &&
+        typeof definition.name === "string" &&
+        definition.actions && typeof definition.actions === "object" &&
+        typeof execute === "string" && execute.startsWith("workflow.")
+    );
+}
+
+async function executeWorkflowDefinition(definition, payload) {
+    const organizationId = payload.organizationId;
+    const host = payload.host;
+    const server = baseSandboxScope.$server;
+
+    const workflow = {
+        ...definition,
+        async execute(request = {}, { throwOnError = true } = {}) {
+            const child = { ...request, organizationId, host };
+            for (const field of ["socketId", "clientId", "uuid", "frameId",
+                "broadcast", "broadcastClient", "broadcastSender", "subscription", "subscriptionKeys",
+                "server", "worker", "cluster", "primary", "serverId", "workerId", "clusterId", "response"]) {
+                delete child[field];
+            }
+            const result = await server.workflow.execute(child, { send: false });
+            if (throwOnError && result.error?.length) {
+                throw Object.assign(new Error("Child workflow failed."), { errors: result.error });
+            }
+            return result;
+        }
+    };
+
+    const origin = server.socket?.sockets?.get(payload.socketId);
+    const clientInfo = origin?.organizationId === organizationId && origin?.userId === payload.userId
+        ? structuredClone(origin.clientInfo) : undefined;
+    const roots = {
+        workflow,
+        $workflow: workflow,
+        clientInfo,
+        $clientInfo: clientInfo,
+        actions: Array.isArray(definition.actions) ? [] : {}
+    };
+    const results = roots.actions;
+    const steps = Array.isArray(definition.actions)
+        ? definition.actions
+        : Object.entries(definition.actions).map(([name, action]) => ({ [name]: action }));
+
+    for (const [index, step] of steps.entries()) {
+        const result = await executeAsync(normalizeEvaluationOptions({
+            executeAST: step,
+            payload,
+            sandbox: roots
+        }));
+        if (Array.isArray(results)) results[index] = result;
+        else if (result && typeof result === "object") {
+            Object.assign(results, result);
+            Object.assign(roots, result);
+        }
+    }
+
+    return payload;
+}
+
+// Private signals unwind nested expressions until their owning loop or entry point.
+class ASTControl {
+    constructor(type, value) {
+        this.type = type;
+        this.value = value;
+    }
+}
+
+function finishControl(control) {
+    if (!(control instanceof ASTControl)) throw control;
+    if (control.type === "$return") return control.value;
+    throw new SyntaxError(`AST '${control.type}' requires an enclosing loop in the same function.`);
+}
+
+function evaluateSync(options = {}) {
+    try {
+        return executeSync(normalizeEvaluationOptions(options));
+    } catch (control) {
+        return finishControl(control);
+    }
+}
+
+async function evaluateAsync(options = {}) {
+    try {
+        if (isWorkflowDefinition(options)) {
+            return await executeWorkflowDefinition(options.executeAST, options.payload);
+        }
+        return await executeAsync(normalizeEvaluationOptions(options));
+    } catch (control) {
+        return finishControl(control);
+    }
+}
+
+const literalArrayItem = value => value === null || typeof value === "number" || typeof value === "boolean" || typeof value === "bigint" || typeof value === "symbol";
+
+// Match the OperatorJS no-op path, including its internal token exception.
+const literalArgument = value => literalArrayItem(value) ||
+    (typeof value === "string" && !value.includes("$") &&
+        !value.includes("ObjectId()") && !value.includes("`") &&
+        !value.includes("__OBJ_"));
+
+
+const conditionalOperators = new Set([
+    "$eq",
+    "$ne",
+    "$not",
+    "$lt",
+    "$lte",
+    "$gt",
+    "$gte",
+    "$in",
+    "$nin",
+    "$all",
+    "$elemMatch",
+    "$size",
+    "$exists",
+    "$regex",
+    "$type",
+    "$mod"
+]);
+
+function getForDefinition(definition) {
+    let shouldAwait = false;
+    const modifierEntries = Object.entries(definition || {});
+    if (modifierEntries.length === 1 && modifierEntries[0][0] === "$await") {
+        shouldAwait = true;
+        definition = modifierEntries[0][1];
+    }
+
+    const sourceEntries = Object.entries(definition || {});
+    if (sourceEntries.length !== 1) {
+        throw new Error("AST '$for' requires exactly one iterable source.");
+    }
+
+    const [source, scope] = sourceEntries[0];
+    if (!source.startsWith("$")) {
+        throw new Error(`AST '$for' source '${source}' must be a scoped value.`);
+    }
+
+    const scopeEntries = Object.entries(scope || {});
+    if (scopeEntries.length !== 1) {
+        throw new Error("AST '$for' requires exactly one scoped variable and iteration body.");
+    }
+
+    const [variable, body] = scopeEntries[0];
+    if (!/^[A-Za-z_][\w$]*$/.test(variable)) {
+        throw new Error(`AST '$for' has an invalid scoped variable '${variable}'.`);
+    }
+
+    return { source, variable, body, shouldAwait };
+}
+
+function reservedDataKey(key) {
+    return key === "$array" || key === "$storage" || key === "$database";
+}
+
+function getWhileDefinition(definition, keys) {
+    if (keys.length !== 2 || !((keys[0] === "$do" && keys[1] === "$while") || (keys[0] === "$while" && keys[1] === "$do"))) {
+        throw new Error("AST loops require exactly one '$do' body and one '$while' condition.");
+    }
+    return {
+        body: definition.$do,
+        condition: definition.$while,
+        doFirst: keys[0] === "$do"
+    };
+}
+
+function createIterationScope({ sandbox, registry, variable, value }) {
+    const iterationSandbox = sandbox instanceof Map
+        ? undefined
+        : Object.create(sandbox || null);
+
+    if (iterationSandbox) {
+        iterationSandbox[variable] = value;
+    }
+
+    const iterationRegistry = new Map(registry);
+    iterationRegistry.set(variable, value);
+    iterationRegistry.set(`$${variable}`, value);
+
+    return { iterationSandbox, iterationRegistry };
+}
+
+function createNestedScope(sandbox, registry) {
+    return {
+        nestedSandbox: sandbox instanceof Map
+            ? undefined
+            : Object.create(sandbox || null),
+        nestedRegistry: new Map(registry)
+    };
+}
+
+function getFunctionDefinition(definition) {
+    if (!definition || typeof definition !== "object" || Array.isArray(definition)) {
+        throw new TypeError("AST '$function' requires an object definition.");
+    }
+
+    const params = definition.params || [];
+    if (!Array.isArray(params) || params.some(param => typeof param !== "string")) {
+        throw new TypeError("AST '$function.params' must be an array of names.");
+    }
+    if (!Object.prototype.hasOwnProperty.call(definition, "body")) {
+        throw new Error("AST '$function' requires a body.");
+    }
+
+    if (Object.prototype.hasOwnProperty.call(definition, "async")) {
+        throw new TypeError("AST '$function.async' is not supported; wrap '$function' in '$async' instead.");
+    }
+
+    return { params, body: definition.body, bind: definition.bind };
+}
+
+function createFunctionScope({ sandbox, registry, params, args, thisArg }) {
+    const functionSandbox = sandbox instanceof Map
+        ? undefined
+        : Object.create(sandbox || null);
+    const functionRegistry = new Map(registry);
+
+    functionRegistry.set("$this", thisArg);
+    functionRegistry.set("this", thisArg);
+    if (functionSandbox) functionSandbox.$this = thisArg;
+
+    params.forEach((param, index) => {
+        const name = param.replace(/^\$/, "");
+        const value = args[index];
+        functionRegistry.set(name, value);
+        functionRegistry.set(`$${name}`, value);
+        if (functionSandbox) {
+            functionSandbox[name] = value;
+            functionSandbox[`$${name}`] = value;
+        }
+    });
+
+    return { functionSandbox, functionRegistry };
+}
+
+function createASTFunction(expression, { sandbox, node, registry }) {
+    const isAsync = Object.prototype.hasOwnProperty.call(expression, "$async");
+    let functionExpression = expression;
+    if (isAsync) {
+        functionExpression = expression.$async;
+        if (
+            !functionExpression || typeof functionExpression !== "object" ||
+            Array.isArray(functionExpression) || Object.keys(functionExpression).length !== 1 ||
+            !Object.prototype.hasOwnProperty.call(functionExpression, "$function")
+        ) {
+            throw new TypeError("AST '$async' requires a nested '$function' definition.");
+        }
+    }
+
+    const { params, body, bind } = getFunctionDefinition(functionExpression.$function);
+    const evaluate = isAsync ? evaluateAsync : evaluateSync;
+    const execute = (thisArg, args) => {
+        const { functionSandbox, functionRegistry } = createFunctionScope({
+            sandbox, registry, params, args, thisArg
+        });
+        return evaluate({
+            executeAST: body,
+            sandbox: functionSandbox,
+            node,
+            registry: functionRegistry,
+            sequential: true
+        });
+    };
+    const callback = isAsync
+        ? async function (...args) { return execute(this, args); }
+        : function (...args) { return execute(this, args); };
+
+    return { callback, bind };
+}
+
+function getIfDefinition(definition, expression = "$if") {
+    if (expression !== "$if") {
+        const parts = expression.split(".");
+        const operator = parts.pop();
+        const source = parts.slice(1).join(".");
+
+        if (parts[0] !== "$if" || !source.startsWith("$") || !conditionalOperators.has(operator)) {
+            throw new Error(`Invalid AST conditional expression '${expression}'.`);
+        }
+
+        return { source, operator, branches: definition };
+    }
+
+    const sourceEntries = Object.entries(definition || {});
+    if (sourceEntries.length !== 1) {
+        throw new Error("AST '$if' requires exactly one condition source.");
+    }
+
+    const [source, comparison] = sourceEntries[0];
+    if (!source.startsWith("$")) {
+        throw new Error(`AST '$if' source '${source}' must be a scoped value.`);
+    }
+
+    const comparisonEntries = Object.entries(comparison || {});
+    if (comparisonEntries.length !== 1) {
+        throw new Error("AST '$if' requires exactly one comparison operator.");
+    }
+
+    const [operator, branches] = comparisonEntries[0];
+    if (!conditionalOperators.has(operator)) {
+        throw new Error(`AST '$if' does not support comparison operator '${operator}'.`);
+    }
+
+    return { source, operator, branches };
+}
+
+function parseConditionalValue(value, evaluate) {
+    if (value === "$true") return true;
+    if (value === "$false") return false;
+    if (value === "$null") return null;
+    if (value === "$undefined") return undefined;
+    if (value.startsWith("$")) return evaluate(value);
+    return value;
+}
+
+function resolveConditionalValueSync(value, context) {
+    if (typeof value === "string" && value.startsWith("$")) {
+        const scoped = (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveReference */ .sX)(value, context.registry, context.sandbox);
+        if (scoped.found || /^\$[\w$-]+(?:\.[\w$-]+|\[\d+\])*$/.test(value)) {
+            return scoped.value;
+        }
+    }
+
+    return executeSync({ executeAST: value, ...context });
+}
+
+async function resolveConditionalValueAsync(value, context) {
+    if (typeof value === "string" && value.startsWith("$")) {
+        const scoped = (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveReference */ .sX)(value, context.registry, context.sandbox);
+        if (scoped.found || /^\$[\w$-]+(?:\.[\w$-]+|\[\d+\])*$/.test(value)) {
+            return scoped.value;
+        }
+    }
+
+    return await executeAsync({ executeAST: value, ...context });
+}
+
+function selectConditionalBranch({ definition, evaluate, exists }) {
+    const { source, operator, branches } = definition;
+    if (!branches || typeof branches !== "object" || Array.isArray(branches)) {
+        throw new TypeError("AST '$if' comparison branches must be an object.");
+    }
+
+    const sourceValue = evaluate(source);
+    const sourceExists = exists(source);
+    for (const [condition, branch] of Object.entries(branches)) {
+        if (condition === "$else") continue;
+
+        const conditionValue = parseConditionalValue(condition, evaluate);
+        const matches = operator === "$exists"
+            ? sourceExists === Boolean(conditionValue)
+            : (0,_helpers_dataQuery_js__WEBPACK_IMPORTED_MODULE_0__/* .queryData */ .VR)(
+                { value: sourceValue },
+                { value: { [operator]: conditionValue } }
+            );
+        if (matches) {
+            return { found: true, branch };
+        }
+    }
+
+    return Object.prototype.hasOwnProperty.call(branches, "$else")
+        ? { found: true, branch: branches.$else }
+        : { found: false };
+}
+
+async function selectConditionalBranchAsync({ definition, evaluate, exists }) {
+    const { source, operator, branches } = definition;
+    if (!branches || typeof branches !== "object" || Array.isArray(branches)) {
+        throw new TypeError("AST '$if' comparison branches must be an object.");
+    }
+
+    const sourceValue = await evaluate(source);
+    const sourceExists = exists(source);
+    for (const [condition, branch] of Object.entries(branches)) {
+        if (condition === "$else") continue;
+
+        const conditionValue = await parseConditionalValue(condition, evaluate);
+        const matches = operator === "$exists"
+            ? sourceExists === Boolean(conditionValue)
+            : (0,_helpers_dataQuery_js__WEBPACK_IMPORTED_MODULE_0__/* .queryData */ .VR)(
+                { value: sourceValue },
+                { value: { [operator]: conditionValue } }
+            );
+        if (matches) {
+            return { found: true, branch };
+        }
+    }
+
+    return Object.prototype.hasOwnProperty.call(branches, "$else")
+        ? { found: true, branch: branches.$else }
+        : { found: false };
+}
+
+function resolveNullishSync(values, context) {
+    if (!Array.isArray(values)) {
+        throw new TypeError("AST '$null' requires an array of candidate values.");
+    }
+
+    for (const value of values) {
+        const resolved = resolveConditionalValueSync(value, context);
+        if (resolved !== null && resolved !== undefined) return resolved;
+    }
+}
+
+async function resolveNullishAsync(values, context) {
+    if (!Array.isArray(values)) {
+        throw new TypeError("AST '$null' requires an array of candidate values.");
+    }
+
+    for (const value of values) {
+        const resolved = await resolveConditionalValueAsync(value, context);
+        if (resolved !== null && resolved !== undefined) return resolved;
+    }
+}
+
+// Preserve structural dispatch and validation for keys previously re-entering the AST.
+function requiresStructuralDispatch(key) {
+    return key.includes(".$") || key.startsWith("$if.") ||
+        key === "$if" || key === "$null" || key === "$await" ||
+        key === "$function" || key === "$async" || key === "$for";
+}
+
+function invokeOperatorSync(key, resolvedOperator, param, sandbox, node, registry, sequential) {
+    let evaluatedParam = param;
+    if (!literalArgument(param)) {
+        const { nestedSandbox, nestedRegistry } = createNestedScope(sandbox, registry);
+        evaluatedParam = executeSync({
+            executeAST: param,
+            sandbox: nestedSandbox,
+            node,
+            registry: nestedRegistry,
+            sequential
+        });
+    }
+    return (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .invokeStructured */ .I0)(key, resolvedOperator, evaluatedParam, { node, registry, async: false });
+}
+
+function executeSync({ executeAST, sandbox, node, registry, sequential = false } = {}) {
+    const targetNode = executeAST !== undefined ? executeAST : node;
+    if (targetNode === null || targetNode === undefined) return targetNode;
+
+    if (literalArrayItem(targetNode)) return targetNode;
+
+    if (!registry) {
+        if (!(sandbox instanceof Map)) {
+            const activeScope = Object.create(baseSandboxScope);
+            Object.assign(activeScope, sandbox || {});
+            if (node && activeScope.element === undefined) activeScope.element = node;
+            sandbox = activeScope;
+        }
+        registry = sandbox instanceof Map ? sandbox : new Map(Object.entries(sandbox));
+    }
+
+    // Leaf String Evaluator: route to OperatorJS engine
+    if (typeof targetNode === "string") {
+        if (targetNode === "$break" || targetNode === "$continue" || targetNode === "$return") {
+            throw new ASTControl(targetNode);
+        }
+        return (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .getValue */ ._W)(targetNode, { node, registry, sandbox, async: false });
+    }
+
+    // List Evaluator: maps items sequentially in a synchronous pipeline
+    if (Array.isArray(targetNode)) {
+        return targetNode.map(item => literalArrayItem(item) ? item : executeSync({ executeAST: item, sandbox, node, registry, sequential }));
+    }
+
+    if (typeof targetNode === "object") {
+        if (targetNode instanceof Date || targetNode instanceof RegExp) {
+            return targetNode;
+        }
+
+        const keys = Object.keys(targetNode);
+        const structuralKey = keys.length === 1 ? keys[0] : undefined;
+        if (keys.includes("$do") || keys.includes("$while")) {
+            const { body, condition, doFirst } = getWhileDefinition(targetNode, keys);
+            const context = { sandbox, node, registry, sequential: true };
+            let firstIteration = true;
+            let result;
+            while ((firstIteration && doFirst) || resolveConditionalValueSync(condition, context)) {
+                firstIteration = false;
+                try {
+                    result = executeSync({ executeAST: body, ...context });
+                } catch (control) {
+                    if (!(control instanceof ASTControl)) throw control;
+                    if (control.type === "$break") break;
+                    if (control.type === "$continue") continue;
+                    throw control;
+                }
+            }
+            return result;
+        }
+
+        const isConditionalExpression = structuralKey === "$if" || structuralKey?.startsWith("$if.");
+
+        if (structuralKey?.startsWith("$") && structuralKey.includes(".$") && !isConditionalExpression) {
+            throw new Error(`AST operators must be composed as nested objects, not '${structuralKey}'.`);
+        }
+
+        if (structuralKey === "$break" || structuralKey === "$continue") {
+            throw new ASTControl(structuralKey);
+        }
+
+        if (structuralKey === "$return") {
+            throw new ASTControl("$return", executeSync({
+                executeAST: targetNode.$return, sandbox, node, registry, sequential
+            }));
+        }
+
+        if (structuralKey === "$null") {
+            return resolveNullishSync(targetNode.$null, { sandbox, node, registry, sequential });
+        }
+
+        if (structuralKey === "$await") {
+            throw new Error("AST '$await' requires evaluateAsync.");
+        }
+
+        if (structuralKey === "$function" || structuralKey === "$async") {
+            const { callback, bind } = createASTFunction(targetNode, { sandbox, node, registry });
+            if (bind === undefined) return callback;
+            const thisArg = executeSync({ executeAST: bind, sandbox, node, registry, sequential });
+            return callback.bind(thisArg);
+        }
+
+        if (isConditionalExpression) {
+            const context = { sandbox, node, registry, sequential };
+            const selected = selectConditionalBranch({
+                definition: getIfDefinition(targetNode[structuralKey], structuralKey),
+                evaluate: (value) => resolveConditionalValueSync(value, context),
+                exists: (value) => (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveReference */ .sX)(value, registry, sandbox).found
+            });
+            return selected.found
+                ? executeSync({ executeAST: selected.branch, ...context })
+                : undefined;
+        }
+
+        if (structuralKey === "$for") {
+            const {
+                source: sourceExpression,
+                variable,
+                body,
+                shouldAwait
+            } = getForDefinition(targetNode.$for);
+            if (shouldAwait) {
+                throw new Error("AST '$for' with '$await' requires evaluateAsync.");
+            }
+            const source = resolveConditionalValueSync(sourceExpression, { sandbox, node, registry, sequential });
+            if (!source || typeof source[Symbol.iterator] !== "function") {
+                throw new TypeError("AST '$for' source is not synchronously iterable.");
+            }
+
+            // Literal bodies cannot observe or mutate iteration bindings.
+            if (literalArrayItem(body)) {
+                let result;
+                for (const value of source) result = body;
+                return result;
+            }
+
+            let result;
+            for (const value of source) {
+                const { iterationSandbox, iterationRegistry } = createIterationScope({
+                    sandbox,
+                    registry,
+                    variable,
+                    value
+                });
+                try {
+                    result = executeSync({
+                        executeAST: body,
+                        sandbox: iterationSandbox,
+                        node,
+                        registry: iterationRegistry,
+                        sequential: true
+                    });
+                } catch (control) {
+                    if (!(control instanceof ASTControl)) throw control;
+                    if (control.type === "$break") break;
+                    if (control.type === "$continue") continue;
+                    throw control;
+                }
+            }
+            return result;
+        }
+
+        // Context Function/Operator Evaluation for single key objects
+        if (structuralKey?.startsWith("$")) {
+            const key = structuralKey;
+
+            const resolvedOperator = (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveReference */ .sX)(key, registry, sandbox, true);
+            const opFunc = resolvedOperator.value;
+            const { assignmentScope } = resolvedOperator;
+
+            if (opFunc !== undefined || assignmentScope) {
+                return invokeOperatorSync(key, resolvedOperator, targetNode[key], sandbox, node, registry, sequential);
+            }
+        }
+
+        const resolvedObject = {};
+        for (const key of keys) {
+            if (key === "$break" || key === "$continue") {
+                throw new ASTControl(key);
+            }
+            if (key === "$return") {
+                throw new ASTControl("$return", executeSync({
+                    executeAST: targetNode[key],
+                    sandbox,
+                    node,
+                    registry,
+                    sequential
+                }));
+            }
+
+            if (key.startsWith("$")) {
+                const operator = (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveReference */ .sX)(key, registry, sandbox, true);
+                if (
+                    typeof operator.value === "function" ||
+                    operator.assignmentScope
+                ) {
+                    if (requiresStructuralDispatch(key)) {
+                        resolvedObject[key] = executeSync({
+                            executeAST: { [key]: targetNode[key] },
+                            sandbox,
+                            node,
+                            registry,
+                            sequential
+                        });
+                    } else {
+                        resolvedObject[key] = invokeOperatorSync(key, operator, targetNode[key], sandbox, node, registry, sequential);
+                    }
+                    continue;
+                }
+            }
+
+            let finalKey = key;
+
+            if (key.startsWith("$") && !reservedDataKey(key)) {
+                const resolvedKey = executeSync({ executeAST: key, sandbox, node, registry, sequential });
+                if (typeof resolvedKey === "string" || typeof resolvedKey === "number") {
+                    finalKey = String(resolvedKey);
+                }
+            } else if (key.includes('{{') && key.includes('}}')) {
+                finalKey = resolveInlinePlaceholdersSync(key, { sandbox, node, registry, sequential });
+            }
+
+            let finalValue = targetNode[key];
+            if (typeof finalValue === "string") {
+                if (finalValue.startsWith("$") && !reservedDataKey(finalValue)) {
+                    finalValue = executeSync({ executeAST: finalValue, sandbox, node, registry, sequential });
+                } else if (finalValue.includes('{{') && finalValue.includes('}}')) {
+                    finalValue = resolveInlinePlaceholdersSync(finalValue, { sandbox, node, registry, sequential });
+                }
+            } else if (Array.isArray(finalValue) || (typeof finalValue === "object" && finalValue !== null)) {
+                finalValue = executeSync({ executeAST: finalValue, sandbox, node, registry, sequential });
+            }
+
+            if (finalKey === '$return') {
+                throw new ASTControl("$return", finalValue);
+            }
+
+            resolvedObject[finalKey] = finalValue;
+            registry.set(finalKey, finalValue);
+            if (sandbox && typeof sandbox === 'object') {
+                sandbox[finalKey] = finalValue;
+            }
+        }
+        return resolvedObject;
+    }
+
+    return targetNode;
+}
+
+async function invokeOperatorAsync(key, resolvedOperator, param, sandbox, node, registry, sequential) {
+    let evaluatedParam = param;
+    if (!literalArgument(param)) {
+        const { nestedSandbox, nestedRegistry } = createNestedScope(sandbox, registry);
+        evaluatedParam = await executeAsync({
+            executeAST: param,
+            sandbox: nestedSandbox,
+            node,
+            registry: nestedRegistry,
+            sequential
+        });
+    }
+    return await (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .invokeStructured */ .I0)(key, resolvedOperator, evaluatedParam, { node, registry, async: true });
+}
+
+async function executeAsync({ executeAST, sandbox, node, registry, sequential = false } = {}) {
+    const targetNode = executeAST !== undefined ? executeAST : node;
+    if (targetNode === null || targetNode === undefined) return targetNode;
+
+    if (literalArrayItem(targetNode)) return targetNode;
+
+    if (!registry) {
+        if (!(sandbox instanceof Map)) {
+            const activeScope = Object.create(baseSandboxScope);
+            Object.assign(activeScope, sandbox || {});
+            if (node && activeScope.element === undefined) activeScope.element = node;
+            sandbox = activeScope;
+        }
+        registry = sandbox instanceof Map ? sandbox : new Map(Object.entries(sandbox));
+    }
+
+    // Leaf String Evaluator: route to OperatorJS engine
+    if (typeof targetNode === "string") {
+        if (targetNode === "$break" || targetNode === "$continue" || targetNode === "$return") {
+            throw new ASTControl(targetNode);
+        }
+        return await (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .getValue */ ._W)(targetNode, { node, registry, sandbox, async: true });
+    }
+
+    // Statement arrays execute sequentially inside loops and functions.
+    if (Array.isArray(targetNode)) {
+        if (sequential) {
+            const results = [];
+            for (const item of targetNode) {
+                results.push(literalArrayItem(item) ? item : await executeAsync({ executeAST: item, sandbox, node, registry, sequential }));
+            }
+            return results;
+        }
+        return await Promise.all(
+            targetNode.map(item => literalArrayItem(item) ? item : executeAsync({ executeAST: item, sandbox, node, registry, sequential }))
+        );
+    }
+
+    if (typeof targetNode === "object") {
+        if (targetNode instanceof Date || targetNode instanceof RegExp) {
+            return targetNode;
+        }
+
+        const keys = Object.keys(targetNode);
+        const structuralKey = keys.length === 1 ? keys[0] : undefined;
+        if (keys.includes("$do") || keys.includes("$while")) {
+            const { body, condition, doFirst } = getWhileDefinition(targetNode, keys);
+            const context = { sandbox, node, registry, sequential: true };
+            let firstIteration = true;
+            let result;
+            while ((firstIteration && doFirst) || await resolveConditionalValueAsync(condition, context)) {
+                firstIteration = false;
+                try {
+                    result = await executeAsync({ executeAST: body, ...context });
+                } catch (control) {
+                    if (!(control instanceof ASTControl)) throw control;
+                    if (control.type === "$break") break;
+                    if (control.type === "$continue") continue;
+                    throw control;
+                }
+            }
+            return result;
+        }
+
+        const isConditionalExpression = structuralKey === "$if" || structuralKey?.startsWith("$if.");
+
+        if (structuralKey?.startsWith("$") && structuralKey.includes(".$") && !isConditionalExpression) {
+            throw new Error(`AST operators must be composed as nested objects, not '${structuralKey}'.`);
+        }
+
+        if (structuralKey === "$break" || structuralKey === "$continue") {
+            throw new ASTControl(structuralKey);
+        }
+
+        if (structuralKey === "$return") {
+            throw new ASTControl("$return", await executeAsync({
+                executeAST: targetNode.$return, sandbox, node, registry, sequential
+            }));
+        }
+
+        if (structuralKey === "$null") {
+            return await resolveNullishAsync(targetNode.$null, { sandbox, node, registry, sequential });
+        }
+
+        if (structuralKey === "$await") {
+            return await executeAsync({
+                executeAST: targetNode.$await,
+                sandbox,
+                node,
+                registry,
+                sequential
+            });
+        }
+
+        if (structuralKey === "$function" || structuralKey === "$async") {
+            const { callback, bind } = createASTFunction(targetNode, { sandbox, node, registry });
+            if (bind === undefined) return callback;
+            const thisArg = await executeAsync({ executeAST: bind, sandbox, node, registry, sequential });
+            return callback.bind(thisArg);
+        }
+
+        if (isConditionalExpression) {
+            const context = { sandbox, node, registry, sequential };
+            const selected = await selectConditionalBranchAsync({
+                definition: getIfDefinition(targetNode[structuralKey], structuralKey),
+                evaluate: (value) => resolveConditionalValueAsync(value, context),
+                exists: (value) => (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveReference */ .sX)(value, registry, sandbox).found
+            });
+            return selected.found
+                ? await executeAsync({ executeAST: selected.branch, ...context })
+                : undefined;
+        }
+
+        if (structuralKey === "$for") {
+            const {
+                source: sourceExpression,
+                variable,
+                body,
+                shouldAwait
+            } = getForDefinition(targetNode.$for);
+            const source = await resolveConditionalValueAsync(sourceExpression, { sandbox, node, registry, sequential });
+            let result;
+            if (shouldAwait) {
+                const isIterable = source && (
+                    typeof source[Symbol.asyncIterator] === "function" ||
+                    typeof source[Symbol.iterator] === "function"
+                );
+                if (!isIterable) {
+                    throw new TypeError("AST '$for' '$await' source is not iterable.");
+                }
+
+                if (literalArrayItem(body)) {
+                    for await (const value of source) result = body;
+                    return result;
+                }
+
+                for await (const value of source) {
+                    const { iterationSandbox, iterationRegistry } = createIterationScope({
+                        sandbox,
+                        registry,
+                        variable,
+                        value
+                    });
+                    try {
+                        result = await executeAsync({
+                            executeAST: body,
+                            sandbox: iterationSandbox,
+                            node,
+                            registry: iterationRegistry,
+                            sequential: true
+                        });
+                    } catch (control) {
+                        if (!(control instanceof ASTControl)) throw control;
+                        if (control.type === "$break") break;
+                        if (control.type === "$continue") continue;
+                        throw control;
+                    }
+                }
+            } else {
+                if (!source || typeof source[Symbol.iterator] !== "function") {
+                    throw new TypeError("AST '$for' source is not synchronously iterable.");
+                }
+
+                if (literalArrayItem(body)) {
+                    for (const value of source) result = body;
+                    return result;
+                }
+
+                for (const value of source) {
+                    const { iterationSandbox, iterationRegistry } = createIterationScope({
+                        sandbox,
+                        registry,
+                        variable,
+                        value
+                    });
+                    try {
+                        result = await executeAsync({
+                            executeAST: body,
+                            sandbox: iterationSandbox,
+                            node,
+                            registry: iterationRegistry,
+                            sequential: true
+                        });
+                    } catch (control) {
+                        if (!(control instanceof ASTControl)) throw control;
+                        if (control.type === "$break") break;
+                        if (control.type === "$continue") continue;
+                        throw control;
+                    }
+                }
+            }
+            return result;
+        }
+
+        // Context Function/Operator Evaluation for single key objects
+        if (structuralKey?.startsWith("$")) {
+            const key = structuralKey;
+
+            const resolvedOperator = (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveReference */ .sX)(key, registry, sandbox, true);
+            const opFunc = resolvedOperator.value;
+            const { assignmentScope } = resolvedOperator;
+
+            if (opFunc !== undefined || assignmentScope) {
+                return await invokeOperatorAsync(key, resolvedOperator, targetNode[key], sandbox, node, registry, sequential);
+            }
+        }
+
+        const resolvedObject = {};
+        for (const key of keys) {
+            if (key === "$break" || key === "$continue") {
+                throw new ASTControl(key);
+            }
+            if (key === "$return") {
+                throw new ASTControl("$return", await executeAsync({
+                    executeAST: targetNode[key],
+                    sandbox,
+                    node,
+                    registry,
+                    sequential
+                }));
+            }
+
+            if (key.startsWith("$")) {
+                const operator = (0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .resolveReference */ .sX)(key, registry, sandbox, true);
+                if (
+                    typeof operator.value === "function" ||
+                    operator.assignmentScope
+                ) {
+                    if (requiresStructuralDispatch(key)) {
+                        resolvedObject[key] = await executeAsync({
+                            executeAST: { [key]: targetNode[key] },
+                            sandbox,
+                            node,
+                            registry,
+                            sequential
+                        });
+                    } else {
+                        resolvedObject[key] = await invokeOperatorAsync(key, operator, targetNode[key], sandbox, node, registry, sequential);
+                    }
+                    continue;
+                }
+            }
+
+            let finalKey = key;
+
+            if (key.startsWith("$") && !reservedDataKey(key)) {
+                const resolvedKey = await executeAsync({ executeAST: key, sandbox, node, registry, sequential });
+                if (typeof resolvedKey === "string" || typeof resolvedKey === "number") {
+                    finalKey = String(resolvedKey);
+                }
+            } else if (key.includes('{{') && key.includes('}}')) {
+                finalKey = await resolveInlinePlaceholdersAsync(key, { sandbox, node, registry, sequential });
+            }
+
+            let finalValue = targetNode[key];
+            if (typeof finalValue === "string") {
+                if (finalValue.startsWith("$") && !reservedDataKey(finalValue)) {
+                    finalValue = await executeAsync({ executeAST: finalValue, sandbox, node, registry, sequential });
+                } else if (finalValue.includes('{{') && finalValue.includes('}}')) {
+                    finalValue = await resolveInlinePlaceholdersAsync(finalValue, { sandbox, node, registry, sequential });
+                }
+            } else if (Array.isArray(finalValue) || (typeof finalValue === "object" && finalValue !== null)) {
+                finalValue = await executeAsync({ executeAST: finalValue, sandbox, node, registry, sequential });
+            }
+
+            if (finalKey === '$return') {
+                throw new ASTControl("$return", finalValue);
+            }
+
+            resolvedObject[finalKey] = finalValue;
+            registry.set(finalKey, finalValue);
+            if (sandbox && typeof sandbox === 'object') {
+                sandbox[finalKey] = finalValue;
+            }
+        }
+        return resolvedObject;
+    }
+
+    return targetNode;
+}
+
+function resolveInlinePlaceholdersSync(str, { sandbox, node, registry, sequential }) {
+    let result = str;
+    const regex = /\{\{\s*([\w\W]+?)\s*\}\}/g;
+    let match;
+
+    while ((match = regex.exec(str)) !== null) {
+        const placeholder = match[0];
+        const variablePath = match[1];
+        const evaluatedValue = executeSync({ executeAST: variablePath, sandbox, node, registry, sequential });
+        const replacement = typeof evaluatedValue === 'object' ? JSON.stringify(evaluatedValue) : String(evaluatedValue);
+        result = result.replace(placeholder, replacement);
+    }
+    return result;
+}
+
+async function resolveInlinePlaceholdersAsync(str, { sandbox, node, registry, sequential }) {
+    let result = str;
+    const regex = /\{\{\s*([\w\W]+?)\s*\}\}/g;
+    let match;
+
+    while ((match = regex.exec(str)) !== null) {
+        const placeholder = match[0];
+        const variablePath = match[1];
+        const evaluatedValue = await executeAsync({ executeAST: variablePath, sandbox, node, registry, sequential });
+        const replacement = typeof evaluatedValue === 'object' ? JSON.stringify(evaluatedValue) : String(evaluatedValue);
+        result = result.replace(placeholder, replacement);
+    }
+    return result;
+}
+
+async function evaluateAST({ node, executeAST, payload, sandbox = {}, scope } = {}) {
+    return await evaluateAsync({ node, executeAST, payload, sandbox, scope });
+}
+
+;(0,_operators_js__WEBPACK_IMPORTED_MODULE_4__/* .setEvaluators */ .rp)(evaluateSync, evaluateAsync);
+
+/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (evaluateSync)));
+
+
+/***/ },
+
+/***/ 1550
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   I0: () => (/* binding */ invokeStructured),
+/* harmony export */   _W: () => (/* binding */ getValue),
+/* harmony export */   rp: () => (/* binding */ setEvaluators),
+/* harmony export */   sX: () => (/* binding */ resolveReference)
+/* harmony export */ });
+/* unused harmony exports safeParse, unpackTokens, processOperators, processOperatorsAsync */
+/* harmony import */ var _helpers_dotNotationToObject_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1362);
+/* harmony import */ var _helpers_getValueFromObject_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3228);
+/* harmony import */ var _helpers_ObjectId_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9027);
+/* harmony import */ var _helpers_queryElements_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4940);
+/* harmony import */ var _browserGlobals_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(7);
+/* harmony import */ var _sharedGlobals_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(7816);
+/********************************************************************************
+ * Copyright (C) 2026 CoCreate and Contributors.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+
+
+
+
+
+
+
+const isBrowser = typeof window !== "undefined";
+
+// Late-binding references dynamically set at boot time to decouple circular import loops
+let evaluateSyncRef = null;
+let evaluateAsyncRef = null;
+
+function setEvaluators(syncFn, asyncFn) {
+    evaluateSyncRef = syncFn;
+    evaluateAsyncRef = asyncFn;
+}
+
+function parseExpression(expression) {
+    if (typeof expression !== "string") return expression;
+
+    try {
+        return JSON.parse(expression);
+    } catch (error) {
+        console.warn("[Operator Engine] Invalid JSON passed to $evaluate.", error);
+        return "";
+    }
+}
+
+const mathConstants = { PI: Math.PI, E: Math.E };
+const mathFunctions = {
+    abs: Math.abs, ceil: Math.ceil, floor: Math.floor, round: Math.round,
+    max: Math.max, min: Math.min, pow: Math.pow, sqrt: Math.sqrt,
+    log: Math.log, sin: Math.sin, cos: Math.cos, tan: Math.tan,
+    Number: (v) => Number(v)
+};
+
+// Shared property traversal. Projection is a string-parser policy, not an AST policy.
+function isList(value) {
+    return Array.isArray(value) ||
+        (typeof NodeList !== "undefined" && value instanceof NodeList) ||
+        (typeof HTMLCollection !== "undefined" && value instanceof HTMLCollection);
+}
+
+function readPath(value, path, project = false) {
+    let owner;
+    for (const property of path) {
+        if (value == null) return { found: false, value: undefined };
+        owner = value;
+        if (project && isList(value) && !(property in value)) {
+            value = Array.from(value, item => item ? item[property] : undefined);
+        } else {
+            if (!project && !(property in Object(value))) return { found: false, value: undefined };
+            value = value[property];
+        }
+    }
+    return { found: true, value, owner };
+}
+
+// Callers retain their receiver, constructor and error-handling policies.
+function invoke(value, receiver, args, construct = false) {
+    return construct ? Reflect.construct(value, args) : Reflect.apply(value, receiver, args);
+}
+
+function argumentList(value) {
+    return Array.isArray(value) ? value : [value];
+}
+
+class Ref {
+    constructor(obj, prop) {
+        this.obj = obj;
+        this.prop = prop;
+
+        this.isArrayContext = isList(obj) && !(prop in obj);
+
+        if (this.isArrayContext && !Array.isArray(this.obj)) {
+            this.obj = Array.from(this.obj);
+        }
+    }
+    get() {
+        if (this.isArrayContext) {
+            return this.obj.map(item => item ? item[this.prop] : undefined);
+        }
+        return this.obj ? this.obj[this.prop] : undefined;
+    }
+    set(val) {
+        if (this.isArrayContext) {
+            this.obj.forEach(item => { if (item) item[this.prop] = val; });
+            return val;
+        }
+        if (this.obj) this.obj[this.prop] = val;
+        return val;
+    }
+}
+
+function unref(val) {
+    return val instanceof Ref ? val.get() : val;
+}
+
+function isQuotedStringLiteral(value) {
+    const quote = value[0];
+    if ((quote !== "'" && quote !== '"') || value.at(-1) !== quote) return false;
+
+    for (let i = 1; i < value.length - 1; i++) {
+        if (value[i] === "\\") {
+            i++;
+        } else if (value[i] === quote) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+const tokenCache = new Map();
+const TOKEN_CACHE_LIMIT = 256;
+const comparisonOperators = new Set([">", "<", ">=", "<=", "===", "!==", "==", "!="]);
+
+function safeParse(expression, registry = new Map(), validateOnly = false) {
+    if (typeof expression !== "string") return expression;
+
+    let currentExpr = expression.trim();
+    if (!currentExpr) return null;
+
+    const tokenizerRegex = /('[^']*'|"[^"]*"|\d+(?:\.\d+)?|>=|<=|===|!==|==|!=|&&|\|\||[a-zA-Z_][a-zA-Z0-9_\.]*|[\+\-\*\/\%\(\)\?\:\>\<\!\,\=])/g;
+    let tokens = tokenCache.get(currentExpr);
+    if (!tokens) {
+        tokens = currentExpr.match(tokenizerRegex) || [];
+        if (currentExpr.replace(tokenizerRegex, "").trim()) return null;
+        if (currentExpr.length <= 1024) {
+            if (tokenCache.size >= TOKEN_CACHE_LIMIT) tokenCache.delete(tokenCache.keys().next().value);
+            tokenCache.set(currentExpr, tokens);
+        }
+    }
+    let pos = 0;
+
+    function peek() { return tokens[pos]; }
+    function consume() { return tokens[pos++]; }
+
+    // BEGIN GENERATED DIRECT GRAMMAR
+    function parse(active = true) {
+        return (parseAssignment(active));
+    }
+
+    function parseAssignment(active) {
+        const left = (parseTernary(active));
+        if (peek() === "=") {
+            consume();
+            const right = (parseAssignment(active));
+            if (!active) return undefined;
+            const value = unref(right);
+            return left instanceof Ref ? left.set(value) : value;
+        }
+        return left;
+    }
+
+    function parseTernary(active) {
+        const left = (parseOr(active));
+        if (peek() !== "?") return left;
+        consume();
+        const condition = active && Boolean(unref(left));
+        const yes = (parseAssignment(condition));
+        if (peek() !== ":") throw new SyntaxError("Expected ':'");
+        consume();
+        const no = (parseAssignment(active && !condition));
+        return active ? unref(condition ? yes : no) : undefined;
+    }
+
+    function parseOr(active) {
+        let left = (parseAnd(active));
+        while (peek() === "||") {
+            consume();
+            const value = active ? unref(left) : undefined;
+            const right = (parseAnd(active && !value));
+            left = active ? value || unref(right) : undefined;
+        }
+        return left;
+    }
+
+    function parseAnd(active) {
+        let left = (parseComparison(active));
+        while (peek() === "&&") {
+            consume();
+            const value = active ? unref(left) : undefined;
+            const right = parseComparison(active && Boolean(value));
+            left = active ? value && unref(right) : undefined;
+        }
+        return left;
+    }
+
+    function parseComparison(active) {
+        let left = (parseAdditive(active));
+        while (comparisonOperators.has(peek())) {
+            let op = consume();
+            let right = (parseAdditive(active));
+            if (!active) continue;
+            let l = unref(left), r = unref(right);
+            if (op === ">") left = l > r;
+            if (op === "<") left = l < r;
+            if (op === ">=") left = l >= r;
+            if (op === "<=") left = l <= r;
+            if (op === "===") left = l === r;
+            if (op === "!==") left = l !== r;
+            if (op === "==") left = l == r;
+            if (op === "!=") left = l != r;
+        }
+        return left;
+    }
+
+    function parseAdditive(active) {
+        let left = (parseMultiplicative(active));
+        while (peek() === "+" || peek() === "-") {
+            let op = consume();
+            let right = (parseMultiplicative(active));
+            if (!active) continue;
+            if (op === "+") left = unref(left) + unref(right);
+            if (op === "-") left = unref(left) - unref(right);
+        }
+        return left;
+    }
+
+    function parseMultiplicative(active) {
+        let left = (parsePrimary(active));
+        while (peek() === "*" || peek() === "/" || peek() === "%") {
+            let op = consume();
+            let right = (parsePrimary(active));
+            if (!active) continue;
+            if (op === "*") left = unref(left) * unref(right);
+            if (op === "/") left = unref(left) / unref(right);
+            if (op === "%") left = unref(left) % unref(right);
+        }
+        return left;
+    }
+
+    function parsePrimary(active) {
+        let token = consume();
+        if (!token || !/^(?:[\w]|['"(\-!])/.test(token)) throw new SyntaxError("Expected expression");
+
+        // Consume skipped syntax without resolving bindings, getters or calls.
+        if (!active) {
+            if (token === "-" || token === "!") (parsePrimary(false));
+            else if (token === "(") {
+                (parse(false));
+                if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+            } else if (peek() === "(") {
+                consume();
+                if (peek() !== ")") {
+                    (parse(false));
+                    while (peek() === ",") { consume(); (parse(false)); }
+                }
+                if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+            }
+            return undefined;
+        }
+
+
+        if (/^\d/.test(token)) return parseFloat(token);
+
+        if (token.startsWith("'") || token.startsWith('"')) {
+            return token.slice(1, -1);
+        }
+
+        if (token === "true") return true;
+        if (token === "false") return false;
+
+        if (token === "(") {
+            let expr = unref((parse()));
+            if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+            return expr;
+        }
+
+        if (token === "-") return -unref((parsePrimary(true)));
+        if (token === "!") return !unref((parsePrimary(true)));
+
+        if (mathConstants.hasOwnProperty(token)) return mathConstants[token];
+
+        if (peek() === "(" && mathFunctions.hasOwnProperty(token)) {
+            consume();
+            let args = [];
+            if (peek() !== ")") {
+                args.push(unref((parse())));
+                while (peek() === ",") {
+                    consume();
+                    args.push(unref((parse())));
+                }
+            }
+            if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+            return invoke(mathFunctions[token], mathFunctions, args);
+        }
+
+        let path = token.split(".");
+        let baseToken = path[0];
+        let val;
+
+        if (registry && typeof registry.get === 'function' && registry.has(baseToken)) {
+            val = registry.get(baseToken);
+        } else if (typeof window !== "undefined" && window[baseToken]) {
+            val = window[baseToken];
+        } else {
+            val = undefined;
+        }
+
+        if (path.length === 1) {
+            if (peek() === "(" && typeof val === "function") {
+                consume();
+                let args = [];
+                if (peek() !== ")") {
+                    args.push(unref((parse())));
+                    while (peek() === ",") {
+                        consume();
+                        args.push(unref((parse())));
+                    }
+                }
+                if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+                return invoke(val, undefined, args);
+            }
+            return val;
+        }
+
+        const parent = readPath(val, path.slice(1, -1), true);
+        if (!parent.found) return undefined;
+        val = parent.value;
+
+        let ref = new Ref(val, path[path.length - 1]);
+
+        if (peek() === "(") {
+            consume();
+            let args = [];
+            if (peek() !== ")") {
+                args.push(unref((parse())));
+                while (peek() === ",") {
+                    consume();
+                    args.push(unref((parse())));
+                }
+            }
+            if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+
+            if (ref.isArrayContext) {
+                return ref.obj.map(item => {
+                    let func = item ? item[ref.prop] : undefined;
+                    return typeof func === "function" ? invoke(func, item, args) : undefined;
+                });
+            } else {
+                let func = ref.obj ? ref.obj[ref.prop] : undefined;
+                if (typeof func === "function") {
+                    return invoke(func, ref.obj, args);
+                }
+            }
+        }
+
+        return ref;
+    }
+
+    // END GENERATED DIRECT GRAMMAR
+    try {
+        parse(false);
+        if (peek() !== undefined) return null;
+        if (validateOnly) return true;
+        pos = 0;
+        const result = parse();
+        if (peek() !== undefined) return null;
+        return unref(result);
+    } catch (error) {
+        console.warn(`safeParse error: ${error.message} (Expr: "${expression}")`, error);
+        return null;
+    }
+}
+
+function safeParseDeferred(expression, registry = new Map(), deferred) {
+    if (typeof expression !== "string") return expression;
+
+    let currentExpr = expression.trim();
+    if (!currentExpr) return null;
+
+    const tokenizerRegex = /('[^']*'|"[^"]*"|\d+(?:\.\d+)?|>=|<=|===|!==|==|!=|&&|\|\||[a-zA-Z_][a-zA-Z0-9_\.]*|[\+\-\*\/\%\(\)\?\:\>\<\!\,\=])/g;
+    let tokens = tokenCache.get(currentExpr);
+    if (!tokens) {
+        tokens = currentExpr.match(tokenizerRegex) || [];
+        if (currentExpr.replace(tokenizerRegex, "").trim()) return null;
+        if (currentExpr.length <= 1024) {
+            if (tokenCache.size >= TOKEN_CACHE_LIMIT) tokenCache.delete(tokenCache.keys().next().value);
+            tokenCache.set(currentExpr, tokens);
+        }
+    }
+    let pos = 0;
+
+    function peek() { return tokens[pos]; }
+    function consume() { return tokens[pos++]; }
+
+    // BEGIN GENERATED DEFERRED GRAMMAR
+    function* parse(active = true) {
+        return (yield* parseAssignment(active));
+    }
+
+    function* parseAssignment(active) {
+        const left = (yield* parseTernary(active));
+        if (peek() === "=") {
+            consume();
+            const right = (yield* parseAssignment(active));
+            if (!active) return undefined;
+            const value = unref(right);
+            return left instanceof Ref ? left.set(value) : value;
+        }
+        return left;
+    }
+
+    function* parseTernary(active) {
+        const left = (yield* parseOr(active));
+        if (peek() !== "?") return left;
+        consume();
+        const condition = active && Boolean(unref(left));
+        const yes = (yield* parseAssignment(condition));
+        if (peek() !== ":") throw new SyntaxError("Expected ':'");
+        consume();
+        const no = (yield* parseAssignment(active && !condition));
+        return active ? unref(condition ? yes : no) : undefined;
+    }
+
+    function* parseOr(active) {
+        let left = (yield* parseAnd(active));
+        while (peek() === "||") {
+            consume();
+            const value = active ? unref(left) : undefined;
+            const right = (yield* parseAnd(active && !value));
+            left = active ? value || unref(right) : undefined;
+        }
+        return left;
+    }
+
+    function* parseAnd(active) {
+        let left = (yield* parseComparison(active));
+        while (peek() === "&&") {
+            consume();
+            const value = active ? unref(left) : undefined;
+            const right = yield* parseComparison(active && Boolean(value));
+            left = active ? value && unref(right) : undefined;
+        }
+        return left;
+    }
+
+    function* parseComparison(active) {
+        let left = (yield* parseAdditive(active));
+        while (comparisonOperators.has(peek())) {
+            let op = consume();
+            let right = (yield* parseAdditive(active));
+            if (!active) continue;
+            let l = unref(left), r = unref(right);
+            if (op === ">") left = l > r;
+            if (op === "<") left = l < r;
+            if (op === ">=") left = l >= r;
+            if (op === "<=") left = l <= r;
+            if (op === "===") left = l === r;
+            if (op === "!==") left = l !== r;
+            if (op === "==") left = l == r;
+            if (op === "!=") left = l != r;
+        }
+        return left;
+    }
+
+    function* parseAdditive(active) {
+        let left = (yield* parseMultiplicative(active));
+        while (peek() === "+" || peek() === "-") {
+            let op = consume();
+            let right = (yield* parseMultiplicative(active));
+            if (!active) continue;
+            if (op === "+") left = unref(left) + unref(right);
+            if (op === "-") left = unref(left) - unref(right);
+        }
+        return left;
+    }
+
+    function* parseMultiplicative(active) {
+        let left = (yield* parsePrimary(active));
+        while (peek() === "*" || peek() === "/" || peek() === "%") {
+            let op = consume();
+            let right = (yield* parsePrimary(active));
+            if (!active) continue;
+            if (op === "*") left = unref(left) * unref(right);
+            if (op === "/") left = unref(left) / unref(right);
+            if (op === "%") left = unref(left) % unref(right);
+        }
+        return left;
+    }
+
+    function* parsePrimary(active) {
+        let token = consume();
+        if (!token || !/^(?:[\w]|['"(\-!])/.test(token)) throw new SyntaxError("Expected expression");
+
+        // Consume skipped syntax without resolving bindings, getters or calls.
+        if (!active) {
+            if (token === "-" || token === "!") (yield* parsePrimary(false));
+            else if (token === "(") {
+                (yield* parse(false));
+                if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+            } else if (peek() === "(") {
+                consume();
+                if (peek() !== ")") {
+                    (yield* parse(false));
+                    while (peek() === ",") { consume(); (yield* parse(false)); }
+                }
+                if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+            }
+            return undefined;
+        }
+
+
+        if (deferred?.has(token)) {
+            const value = deferred.get(token)();
+            return value instanceof Promise ? yield value : value;
+        }
+
+        if (/^\d/.test(token)) return parseFloat(token);
+
+        if (token.startsWith("'") || token.startsWith('"')) {
+            return token.slice(1, -1);
+        }
+
+        if (token === "true") return true;
+        if (token === "false") return false;
+
+        if (token === "(") {
+            let expr = unref((yield* parse()));
+            if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+            return expr;
+        }
+
+        if (token === "-") return -unref((yield* parsePrimary(true)));
+        if (token === "!") return !unref((yield* parsePrimary(true)));
+
+        if (mathConstants.hasOwnProperty(token)) return mathConstants[token];
+
+        if (peek() === "(" && mathFunctions.hasOwnProperty(token)) {
+            consume();
+            let args = [];
+            if (peek() !== ")") {
+                args.push(unref((yield* parse())));
+                while (peek() === ",") {
+                    consume();
+                    args.push(unref((yield* parse())));
+                }
+            }
+            if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+            return invoke(mathFunctions[token], mathFunctions, args);
+        }
+
+        let path = token.split(".");
+        let baseToken = path[0];
+        let val;
+
+        if (registry && typeof registry.get === 'function' && registry.has(baseToken)) {
+            val = registry.get(baseToken);
+        } else if (typeof window !== "undefined" && window[baseToken]) {
+            val = window[baseToken];
+        } else {
+            val = undefined;
+        }
+
+        if (path.length === 1) {
+            if (peek() === "(" && typeof val === "function") {
+                consume();
+                let args = [];
+                if (peek() !== ")") {
+                    args.push(unref((yield* parse())));
+                    while (peek() === ",") {
+                        consume();
+                        args.push(unref((yield* parse())));
+                    }
+                }
+                if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+                return invoke(val, undefined, args);
+            }
+            return val;
+        }
+
+        const parent = readPath(val, path.slice(1, -1), true);
+        if (!parent.found) return undefined;
+        val = parent.value;
+
+        let ref = new Ref(val, path[path.length - 1]);
+
+        if (peek() === "(") {
+            consume();
+            let args = [];
+            if (peek() !== ")") {
+                args.push(unref((yield* parse())));
+                while (peek() === ",") {
+                    consume();
+                    args.push(unref((yield* parse())));
+                }
+            }
+            if (peek() !== ")") throw new SyntaxError("Expected closing parenthesis");
+                consume();
+
+            if (ref.isArrayContext) {
+                return ref.obj.map(item => {
+                    let func = item ? item[ref.prop] : undefined;
+                    return typeof func === "function" ? invoke(func, item, args) : undefined;
+                });
+            } else {
+                let func = ref.obj ? ref.obj[ref.prop] : undefined;
+                if (typeof func === "function") {
+                    return invoke(func, ref.obj, args);
+                }
+            }
+        }
+
+        return ref;
+    }
+
+    // END GENERATED DEFERRED GRAMMAR
+    try {
+        parse(false).next();
+        if (peek() !== undefined) return null;
+        pos = 0;
+    } catch { return null; }
+    const iterator = parse();
+    function advance(value, rejected = false) {
+        try {
+            const step = rejected ? iterator.throw(value) : iterator.next(value);
+            if (step.done) return peek() === undefined ? unref(step.value) : null;
+            return Promise.resolve(step.value).then(
+                result => advance(result), error => advance(error, true));
+        } catch (error) {
+            console.warn(`safeParse error: ${error.message} (Expr: "${expression}")`, error);
+            return null;
+        }
+    }
+    return advance();
+}
+
+const globalOperatorNames = new Set(_sharedGlobals_js__WEBPACK_IMPORTED_MODULE_5__/* .sharedGlobalOperators */ .I.keys());
+
+const customOperators = new Map([
+	..._sharedGlobals_js__WEBPACK_IMPORTED_MODULE_5__/* .sharedGlobalOperators */ .I,
+	...(isBrowser ? _browserGlobals_js__WEBPACK_IMPORTED_MODULE_4__/* .browserGlobalOperators */ .n : []),
+    ...Object.entries({
+        "ObjectId()": () => (0,_helpers_ObjectId_js__WEBPACK_IMPORTED_MODULE_2__/* .ObjectId */ .V)().toString(),
+        "$": function (expression) {
+            return safeParse(expression, this.registry);
+        },
+        $evaluate: function (expression) {
+            if (!evaluateSyncRef) {
+                console.warn("[Operator Engine] Evaluate reference not registered.");
+                return expression;
+            }
+            return evaluateSyncRef({
+                executeAST: parseExpression(expression),
+                node: this.element,
+                registry: this.registry
+            });
+        },
+        $evaluateAsync: async function (expression) {
+            if (!evaluateAsyncRef) {
+                console.warn("[Operator Engine] Evaluate async reference not registered.");
+                return expression;
+            }
+            return await evaluateAsyncRef({
+                executeAST: parseExpression(expression),
+                node: this.element,
+                registry: this.registry
+            });
+        },
+        $param: function (...args) { return args.length === 1 ? args[0] : args; },
+        $getObjectValue: function (obj, key) {
+            return (0,_helpers_getValueFromObject_js__WEBPACK_IMPORTED_MODULE_1__/* .getValueFromObject */ .r)(obj, key);
+        },
+    })
+]
+);
+
+const isConstructor = (func, name) => {
+    try {
+        if (typeof func !== 'function') return false;
+        if (/^\s*class\s+/.test(func.toString())) return true;
+        if (!func.prototype) return false;
+        const n = name || func.name;
+        if (n && /^[A-Z]/.test(n)) return true;
+    } catch (e) { }
+    return false;
+};
+
+// Locate conditional math before executing its nested operators. Quoted text
+// is opaque; the ordinary matcher remains responsible for other expressions.
+function quotedEnd(text, start) {
+    const quote = text[start];
+    let width = 1;
+    if (quote === "`") while (text[start + width] === quote) width++;
+    const delimiter = quote.repeat(width);
+    for (let i = start + width; i < text.length; i++) {
+        if (text[i] === "\\") { i++; continue; }
+        if (text.startsWith(delimiter, i)) return i + width;
+    }
+    return text.length;
+}
+
+function callEnd(text, start) {
+    let depth = 1;
+    for (let i = start + 1; i < text.length; i++) {
+        const c = text[i];
+        if (c === "'" || c === '"' || c === "`") { i = quotedEnd(text, i) - 1; continue; }
+        if (c === "(") depth++;
+        if (c === ")" && --depth === 0) return i + 1;
+    }
+    return -1;
+}
+
+function conditionalMath(expression) {
+    let candidate;
+    for (let i = 0; i < expression.length; i++) {
+        const c = expression[i];
+        if (c === "\\") { i++; continue; }
+        if (c === "'" || c === '"' || c === "`") { i = quotedEnd(expression, i) - 1; continue; }
+        if (c !== "$" || /[\w$]/.test(expression[i - 1] || "")) continue;
+        const match = expression.slice(i).match(/^\$\s*\(/);
+        if (!match) continue;
+        const open = i + match[0].length - 1;
+        const end = callEnd(expression, open);
+        if (end < 0) continue;
+        const args = expression.slice(open + 1, end - 1);
+        if (/[?]|&&|\|\|/.test(args) && /\$|`|ObjectId\(/.test(args)) {
+            candidate = { operator: "$", start: i, args, fullMatch: expression.slice(i, end), lazyMath: true };
+            i = end - 1;
+        }
+    }
+    return candidate;
+}
+
+function evaluateConditionalMath(args, element, registry, exclude, params, validateOnly = false) {
+    const deferred = new Map();
+    let expression = "", start = 0;
+    for (let i = 0; i < args.length; i++) {
+        const c = args[i];
+        if (c === "'" || c === '"') { i = quotedEnd(args, i) - 1; continue; }
+        let end;
+        if (c === "`") end = quotedEnd(args, i);
+        else {
+            const match = args.slice(i).match(/^(?:\$[\w-]*|ObjectId(?=\s*\())/);
+            if (!match || /[\w$]/.test(args[i - 1] || "")) continue;
+            end = i + match[0].length;
+            end += args.slice(end).match(/^(?:\.[\w$-]+|\[\d+\])*/)[0].length;
+            const call = args.slice(end).match(/^\s*\(/);
+            if (call) end = callEnd(args, end + call[0].length - 1);
+        }
+        if (end <= i) continue;
+        const source = args.slice(i, end);
+        let token = `__LAZY_${deferred.size}__`;
+        while (args.includes(token) || deferred.has(token)) token += "_";
+        deferred.set(token, () => {
+            const root = source.match(/^\$[\w-]*/)?.[0];
+            if (exclude.includes(root)) return undefined;
+            const method = source.match(/^\$([\w]+)(\.[\w.]+\(.*\))$/s);
+            const input = method && registry.has(method[1]) ? `$( ${method[1]}${method[2]} )` : source;
+            const localParams = [];
+            const result = processOperators(element, input, exclude, null, localParams, registry);
+            if (result?.params && Array.isArray(result.params) && result.objectRegistry === registry)
+                return resumeOperators(element, result, exclude, null, registry, root === "$param" ? params : undefined);
+            if (root === "$param") params.push(...localParams);
+            return result;
+        });
+        expression += args.slice(start, i) + token;
+        start = end;
+        i = end - 1;
+    }
+    const masked = expression + args.slice(start);
+    return validateOnly ? safeParse(masked, registry, true) : safeParseDeferred(masked, registry, deferred);
+}
+
+// Validate nested math before the inside-out matcher can execute its children.
+function invalidNestedMath(value, registry) {
+    let outerEnd = -1;
+    for (let i = 0; i < value.length; i++) {
+        const c = value[i];
+        if (c === "\\") { i++; continue; }
+        if (c === "'" || c === '"' || c === "`") { i = quotedEnd(value, i) - 1; continue; }
+        if (c !== "$" || /[\w$]/.test(value[i - 1] || "")) continue;
+        const match = value.slice(i).match(/^\$\s*\(/);
+        if (!match) continue;
+        const open = i + match[0].length - 1;
+        const end = callEnd(value, open);
+        if (end < 0) return { start: i, end: value.length };
+        const args = value.slice(open + 1, end - 1);
+        const nested = /\$|`|ObjectId\(/.test(args);
+        if ((nested || i < outerEnd) && evaluateConditionalMath(args, null, registry, [], [], true) !== true)
+            return { start: i, end };
+        if (nested) outerEnd = Math.max(outerEnd, end);
+    }
+}
+
+const findInnermostOperator = (expression, registry) => {
+    const conditional = (expression.includes("?") || expression.includes("&&") || expression.includes("||"))
+        ? conditionalMath(expression) : undefined;
+    if (conditional) return conditional;
+    const parens = [];
+    let stack = [];
+    let inSQ = false, inDQ = false;
+
+    for (let i = 0; i < expression.length; i++) {
+        const char = expression[i];
+        if (char === '\\') { i++; continue; }
+        if (char === '"' && !inSQ) inDQ = !inDQ;
+        if (char === "'" && !inDQ) inSQ = !inSQ;
+        if (inSQ || inDQ) continue;
+
+        if (char === "`") {
+            let layers = 1;
+            while (expression[i + layers] === "`") layers++;
+            let delimiter = "`".repeat(layers);
+            let end = expression.indexOf(delimiter, i + layers);
+            // Two adjacent backticks can also represent an empty string.
+            if (end === -1 && layers > 1) {
+                layers = 1;
+                delimiter = "`";
+                end = i + 1;
+            }
+            while (end !== -1) {
+                let escapes = 0;
+                for (let j = end - 1; j >= 0 && expression[j] === "\\"; j--) escapes++;
+                if (escapes % 2 === 0) break;
+                end = expression.indexOf(delimiter, end + delimiter.length);
+            }
+            if (end !== -1) {
+                return {
+                    stringLiteral: true,
+                    layers,
+                    start: i,
+                    args: expression.slice(i + layers, end),
+                    fullMatch: expression.slice(i, end + layers)
+                };
+            }
+        }
+
+        if (char === '(') {
+            stack.push(i);
+        } else if (char === ')') {
+            if (stack.length > 0) {
+                const start = stack.pop();
+                (parens[stack.length] ??= []).push({ start, end: i });
+            }
+        }
+    }
+
+
+
+    function stripParentheses(str) {
+        let result = str.trim();
+        if (result.startsWith("(") && result.endsWith(")")) {
+            let balance = 0;
+            let isMatchedPair = true;
+            for (let i = 0; i < result.length - 1; i++) {
+                if (result[i] === '(') balance++;
+                else if (result[i] === ')') balance--;
+                if (balance === 0) { isMatchedPair = false; break; }
+            }
+            if (isMatchedPair && balance === 1) {
+                return result.substring(1, result.length - 1);
+            }
+        }
+        return result;
+    }
+
+    for (let depth = parens.length - 1; depth >= 0; depth--) {
+        const group = parens[depth];
+        if (!group) continue;
+        for (let j = group.length - 1; j >= 0; j--) {
+            const p = group[j];
+            const leftPart = expression.substring(0, p.start);
+
+            const match = leftPart.match(/(?:^|[^\w\$])(\$[\w\-]*|ObjectId\b)\s*$/);
+
+            if (match) {
+                let opName = match[1] === 'ObjectId' ? 'ObjectId()' : match[1];
+                if (customOperators.has(opName) || /^\$[\w\-]*$/.test(opName)) {
+                    const fullMatchStart = match.index + match[0].indexOf(match[1]);
+                    const fullMatch = expression.substring(fullMatchStart, p.end + 1);
+
+                    return {
+                        operator: opName,
+                        start: fullMatchStart,
+                        args: expression.substring(p.start + 1, p.end).trim(),
+                        fullMatch,
+                        rawContent: fullMatch
+                    };
+                }
+            }
+        }
+
+    }
+
+    const bareRegex = /(?:^|[^\w\$])(\$[\w\-]+|ObjectId\b)/g;
+    let bareMatch;
+    let bareCandidate;
+
+    const unquotedExpression = expression.replace(
+        /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g,
+        literal => " ".repeat(literal.length)
+    );
+    while ((bareMatch = bareRegex.exec(unquotedExpression)) !== null) {
+        let possibleOp = bareMatch[1];
+        let opName = possibleOp === 'ObjectId' ? 'ObjectId()' : possibleOp;
+        const rootEnd = bareMatch.index + bareMatch[0].length;
+        const scoped = possibleOp.startsWith("$") && !customOperators.has(opName) &&
+            (registry.has(possibleOp) || registry.has(possibleOp.slice(1)));
+        if (scoped) {
+            const path = expression.slice(rootEnd).match(/^(?:\.[\w$-]+|\[\d+\])*/)[0];
+            possibleOp += path;
+            bareRegex.lastIndex = rootEnd + path.length;
+        }
+        let remainder = expression.substring(bareRegex.lastIndex);
+        if (!/^\s*\(/.test(remainder)) {
+            if (scoped || customOperators.has(opName) || /^\$[\w\-]+$/.test(opName)) {
+                bareCandidate = {
+                    operator: opName,
+                    scoped,
+                    args: undefined,
+                    rawContent: possibleOp,
+                    fullMatch: possibleOp,
+                    start: rootEnd - bareMatch[1].length
+                };
+            }
+        }
+    }
+
+    if (bareCandidate) return bareCandidate;
+
+    return { operator: null, args: stripParentheses(expression), rawContent: expression.trim() };
+};
+
+function splitArguments(args) {
+    const parsedArgs = [];
+    let start = 0;
+    let inSQ = false, inDQ = false;
+    let depth = 0;
+
+    for (let i = 0; i < args.length; i++) {
+        const char = args[i];
+        if (char === '\\') {
+            if (i + 1 < args.length) i++;
+            continue;
+        }
+        if (char === "'" && !inDQ) inSQ = !inSQ;
+        if (char === '"' && !inSQ) inDQ = !inDQ;
+
+        if (!inSQ && !inDQ) {
+            if (char === '(' || char === '[' || char === '{') depth++;
+            else if (char === ')' || char === ']' || char === '}') depth--;
+        }
+
+        if (char === ',' && !inSQ && !inDQ && depth === 0) {
+            parsedArgs.push(args.slice(start, i).trim());
+            start = i + 1;
+        }
+    }
+    const tail = args.slice(start).trim();
+    if (tail !== "") parsedArgs.push(tail);
+    return parsedArgs;
+}
+
+function processValues(elements, operator, args, parent, objectRegistry) {
+    let parsedArgs;
+    let customOp = customOperators.get(operator);
+    let results = [];
+    let hasValidProperty = customOp ? true : false;
+    const preserveNullish = operator === "$undefined" || operator === "$null";
+
+    for (const el of elements) {
+        if (!el) continue;
+        let rawValue = customOp;
+        const propName = customOp ? null : operator.substring(1);
+        if (!customOp) {
+            if (propName in el) {
+                hasValidProperty = true;
+                rawValue = el[propName];
+            } else {
+                continue;
+            }
+        }
+
+        let preparedArgs = [];
+        const originalWasArray = Array.isArray(args);
+        const hasArgs = originalWasArray || args !== undefined;
+
+        if (operator === "$" && typeof args === "string") {
+            // safeParse consumes the expression, including its string delimiters.
+            preparedArgs = [args];
+        } else if (originalWasArray) {
+            preparedArgs = Array.from(args);
+        } else if (typeof args === "string") {
+            if (args === "") {
+                preparedArgs = [""];
+            } else {
+                parsedArgs ??= splitArguments(args);
+
+                preparedArgs = parsedArgs.map(arg => {
+                    if (/^__OBJ_\d+__$/.test(arg) && objectRegistry && objectRegistry.has(arg)) {
+                        return objectRegistry.get(arg);
+                    }
+                    if (!isNaN(arg) && arg.trim() !== "") {
+                        return Number(arg);
+                    }
+                    if (arg === "true") return true;
+                    if (arg === "false") return false;
+                    if (arg === "null") return null;
+                    if (arg === "undefined") return undefined;
+
+                    if (isQuotedStringLiteral(arg)) {
+                        let unquoted = arg.slice(1, -1);
+                        if (unquoted.includes("__OBJ_")) {
+                            return unquoted.replace(/__OBJ_\d+__/g, (match) => {
+                                if (objectRegistry && objectRegistry.has(match)) {
+                                    let val = objectRegistry.get(match);
+                                    return typeof val === "object" ? JSON.stringify(val) : String(val);
+                                }
+                                return match;
+                            });
+                        }
+                        return unquoted;
+                    }
+
+                    if (typeof arg === "string" && arg.includes("__OBJ_")) {
+                        return arg.replace(/__OBJ_\d+__/g, (match) => {
+                            if (objectRegistry && objectRegistry.has(match)) {
+                                let val = objectRegistry.get(match);
+                                return typeof val === "object" ? JSON.stringify(val) : String(val);
+                            }
+                            return match;
+                        });
+                    }
+                    return arg;
+                });
+            }
+        } else if (hasArgs) {
+            preparedArgs = [args];
+        }
+
+        if (originalWasArray) {
+            preparedArgs = preparedArgs.map(a => {
+                if (typeof a === 'string' && /^__OBJ_\d+__$/.test(a) && objectRegistry && objectRegistry.has(a)) {
+                    return objectRegistry.get(a);
+                }
+                return a;
+            });
+        }
+
+        let resolvedArgs;
+        if (originalWasArray || preparedArgs.length > 1) {
+            resolvedArgs = preparedArgs;
+        } else if (preparedArgs.length === 1) {
+            resolvedArgs = preparedArgs[0];
+        } else {
+            resolvedArgs = undefined;
+        }
+
+        if (typeof rawValue === "function") {
+            try {
+                let execCtx = { element: el, registry: objectRegistry };
+                const callArgs = resolvedArgs === undefined ? [] : argumentList(resolvedArgs);
+                rawValue = invoke(rawValue, execCtx, callArgs, isConstructor(rawValue, propName));
+            } catch (err) {
+                console.warn(`Operator Engine: Failed to execute method or operator "${operator}"`, err);
+                continue;
+            }
+        } else if (hasArgs && propName) {
+            try {
+                el[propName] = resolvedArgs;
+                rawValue = el[propName];
+            } catch (err) {
+                console.warn(`Operator Engine: Failed to assign property "${propName}"`, err);
+                continue;
+            }
+        }
+
+        if (preserveNullish || (rawValue !== undefined && rawValue !== null)) {
+            results.push(rawValue);
+        }
+    }
+
+    if (!hasValidProperty) return undefined;
+    if (results.length === 0) return "";
+    if (results.length === 1) return results[0];
+    return results;
+}
+
+function unpackTokens(val, registry) {
+    if (typeof val === "string") {
+        if (val.startsWith("__OBJ_") && registry.has(val) && /^__OBJ_\d+__$/.test(val)) {
+            return registry.get(val);
+        }
+        if (val.includes("__OBJ_")) {
+            return val.replace(/__OBJ_\d+__(?:\.[a-zA-Z0-9_]+)*(?:\([^)]*\))?/g, (match) => {
+                const parsed = safeParse(match, registry);
+                if (parsed !== null && parsed !== undefined) {
+                    return typeof parsed === "object" ? JSON.stringify(parsed) : String(parsed);
+                }
+                const baseTokenMatch = match.match(/^__OBJ_\d+__/);
+                if (baseTokenMatch && registry.has(baseTokenMatch[0])) {
+                    const baseVal = registry.get(baseTokenMatch[0]);
+                    return typeof baseVal === "object" ? JSON.stringify(baseVal) : String(baseVal);
+                }
+                return "";
+            });
+        }
+    }
+    return val;
+}
+
+function resolveOperator(element, operator, args, parent, params, objectRegistry, exclude) {
+    if (params.some((p) => p instanceof Promise)) return "";
+    // Query operators receive selector syntax (for example "$closest form input").
+    // Let queryElements interpret its traversal tokens instead of treating
+    // them as nested AST operators.
+    if (
+        operator !== "$query" &&
+        operator !== "$queryAll" &&
+        args &&
+        typeof args === "string" &&
+        args.includes("$")
+    ) {
+        args = processOperators(element, args, exclude, operator, params, objectRegistry);
+    }
+
+    // Environment roots and `$()` do not require a DOM receiver.
+    let targetElements = element ? [element]
+        : operator === "$" || operator === "$param" || globalOperatorNames.has(operator) ? [{}] : [];
+    if (args && typeof args === "string") {
+        if (!globalOperatorNames.has(operator) && args.startsWith("__OBJ_") && objectRegistry.has(args) && /^__OBJ_\d+__$/.test(args)) {
+            let registeredVal = objectRegistry.get(args);
+            targetElements = isList(registeredVal) ? Array.from(registeredVal) : [registeredVal];
+        } else if (!customOperators.has(operator) && (operator === "$query")) {
+            let qResults = (0,_helpers_queryElements_js__WEBPACK_IMPORTED_MODULE_3__/* .queryElements */ .a5)({ element, selector: args });
+            if (!qResults) {
+                targetElements = [];
+            } else {
+                targetElements = isList(qResults) ? Array.from(qResults) : [qResults];
+            }
+            if (!targetElements.length) return undefined;
+        }
+    }
+
+    let value = processValues(targetElements, operator, args, parent, objectRegistry);
+    return value;
+}
+
+// A conservative lexical plan for independent references in plain text.
+// Keep the general matcher for calls, quoting, escapes and special tokens.
+function plainReferencePlan(value, registry) {
+    if (/[()'"`\\]|ObjectId|__OBJ_|__UNRESOLVED_|\$\$/.test(value)) return;
+    const pattern = /(?:^|[^\w$])(\$[\w-]+)((?:\.[\w$-]+|\[\d+\])*)/g;
+    const matches = [];
+    let match, end = 0;
+    while ((match = pattern.exec(value))) {
+        const root = match[1];
+        const start = match.index + match[0].length - root.length - match[2].length;
+        if (value.slice(end, start).includes("$") || customOperators.has(root) ||
+            (!registry.has(root) && !registry.has(root.slice(1)))) return;
+        const fullMatch = root + match[2];
+        matches.push({ operator: root, scoped: true, start, fullMatch });
+        end = pattern.lastIndex;
+    }
+    if (value.slice(end).includes("$") || matches.length < 2) return;
+    return matches;
+}
+
+function processOperators(element, value, exclude = [], parent, params = [], objectRegistry = new Map()) {
+    if (typeof value !== "string" || (!value.includes("$") && !value.includes("ObjectId()") && !value.includes("`"))) return value;
+    // Only nested expressions need this extra preflight; direct math validates itself.
+    if (/\$\s*\(/.test(value) && /\$[\s\S]*\$|\$[\s\S]*`|ObjectId\(/.test(value)) {
+        const invalid = invalidNestedMath(value, objectRegistry);
+        if (invalid) return "";
+    }
+    let processedValue = value, hasPromise = false, unresolvedTokens;
+    const firstDollar = value.indexOf("$");
+    let plan = firstDollar !== -1 && value.indexOf("$", firstDollar + 1) !== -1
+        ? plainReferencePlan(value, objectRegistry) : undefined;
+
+    while (typeof processedValue === "string" && (processedValue.includes("$") || processedValue.includes("ObjectId()") || processedValue.includes("`"))) {
+        const next = plan?.[plan.length - 1];
+        if (next && (customOperators.has(next.operator) ||
+            (!objectRegistry.has(next.operator) && !objectRegistry.has(next.operator.slice(1))))) plan = undefined;
+        const { operator, args, rawContent, fullMatch, stringLiteral, layers, start, scoped, lazyMath } = plan ? (plan.pop() || {}) : findInnermostOperator(processedValue, objectRegistry);
+        if ((!operator && !stringLiteral) || (operator === "$param" && !args)) break;
+
+        const textToReplace = fullMatch || rawContent;
+        const replaceMatch = replacement =>
+            processedValue.slice(0, start) + replacement + processedValue.slice(start + textToReplace.length);
+        if (exclude.includes(operator)) {
+            unresolvedTokens ??= new Map();
+            const token = `__UNRESOLVED_${unresolvedTokens.size}__`;
+            unresolvedTokens.set(token, textToReplace);
+            processedValue = replaceMatch(token);
+            continue;
+        }
+
+        let resolvedValue;
+        let foundReference = false;
+        if (lazyMath) {
+            resolvedValue = evaluateConditionalMath(args, element, objectRegistry, exclude, params);
+        } else if (scoped) {
+            const reference = resolveReference(textToReplace, objectRegistry);
+            foundReference = reference.found;
+            resolvedValue = reference.value;
+        } else if (stringLiteral && layers > 1) {
+            const delimiter = "`".repeat(layers - 1);
+            resolvedValue = delimiter + args + delimiter;
+        } else if (stringLiteral) {
+            const scope = Object.assign(
+                Object.create(isBrowser ? _browserGlobals_js__WEBPACK_IMPORTED_MODULE_4__/* .browserGlobalsScope */ .B : _sharedGlobals_js__WEBPACK_IMPORTED_MODULE_5__/* .sharedGlobalsScope */ .p),
+                { element }
+            );
+            const result = getValue(args, { node: element, registry: objectRegistry, sandbox: scope });
+            resolvedValue = result instanceof Promise ? result.then(String) : String(result);
+        } else {
+            resolvedValue = resolveOperator(element, operator, args, parent, params, objectRegistry, exclude);
+        }
+        if (resolvedValue === undefined && !foundReference) {
+            if (operator === "$undefined" && processedValue.trim() === operator)
+                return undefined;
+            unresolvedTokens ??= new Map();
+            const token = `__UNRESOLVED_${unresolvedTokens.size}__`;
+            unresolvedTokens.set(token, textToReplace);
+            processedValue = replaceMatch(token);
+            continue;
+        }
+        if (resolvedValue === null && operator === "$null" && processedValue.trim() === operator) {
+            return null;
+        }
+        if (resolvedValue instanceof Promise) {
+            const paramIndex = params.length;
+            params.push(resolvedValue);
+            processedValue = replaceMatch(`$$PARAM_${paramIndex}$$`);
+            hasPromise = true;
+            break;
+        }
+        if (params.some((p) => p instanceof Promise)) { hasPromise = true; break; }
+
+        if (foundReference && processedValue === textToReplace) return resolvedValue;
+        let replacement = "";
+        if (operator === "$param") params.push(resolvedValue);
+        else if (resolvedValue !== null && (typeof resolvedValue === "object" || typeof resolvedValue === "function" || typeof resolvedValue === "string")) {
+            const token = `__OBJ_${objectRegistry.size}__`;
+            objectRegistry.set(token, resolvedValue);
+            replacement = token;
+        } else replacement = resolvedValue ?? "";
+
+        if (processedValue === textToReplace) { processedValue = replacement; break; }
+        processedValue = replaceMatch(replacement);
+    }
+
+    if (typeof processedValue === "string") {
+        if (unresolvedTokens) {
+            const keys = Array.from(unresolvedTokens.keys()).reverse();
+            for (const token of keys) {
+                processedValue = processedValue.replaceAll(token, unresolvedTokens.get(token));
+            }
+        }
+        if (!hasPromise && !parent) processedValue = unpackTokens(processedValue, objectRegistry);
+    }
+
+    if (hasPromise) return { value: processedValue, params, objectRegistry };
+    return processedValue;
+}
+
+async function processOperatorsAsync(element, value, exclude = [], parent, params = [], objectRegistry = new Map()) {
+    let result = processOperators(element, value, exclude, parent, params, objectRegistry);
+    const pending = result?.params === params ? params.filter(p => p instanceof Promise) : [];
+    try { return await resumeOperators(element, result, exclude, parent, objectRegistry); }
+    finally { for (const promise of pending) { const index = params.indexOf(promise); if (index !== -1) params.splice(index, 1); } }
+}
+
+async function resumeOperators(element, result, exclude, parent, objectRegistry, collected) {
+    while (result && typeof result === "object" && result.params) {
+        const resolvedParams = await Promise.all(result.params);
+        objectRegistry = result.objectRegistry || objectRegistry;
+        const resumedValue = result.value.replace(/\$\$PARAM_(\d+)\$\$/g, (_, index) => {
+            const token = `__OBJ_${objectRegistry.size}__`;
+            objectRegistry.set(token, resolvedParams[Number(index)]);
+            return token;
+        });
+        const nextParams = [];
+        result = processOperators(element, resumedValue, exclude, parent, nextParams, objectRegistry);
+        if (collected && !(result && typeof result === "object" && result.params)) collected.push(...nextParams);
+    }
+    return parent ? result : unpackTokens(result, objectRegistry);
+}
+
+// Shared AST reference lookup. Operation keys may resolve registered operators
+// and missing assignment destinations; plain references do not.
+function resolveReference(expression, registry, sandbox, operation = false) {
+    if (typeof expression !== "string" || (operation ? !expression.startsWith("$") : !/^\$[\w$-]+(?:\.[\w$-]+|\[\d+\])*$/.test(expression))) {
+        return { found: false, value: undefined };
+    }
+    const path = (expression.includes("[") ? expression.replace(/\[(\d+)\]/g, ".$1") : expression).split(".");
+    const root = path.shift();
+    const bare = root.slice(1);
+    let value;
+    if (registry?.has(root)) value = registry.get(root);
+    else if (registry?.has(bare)) value = registry.get(bare);
+    else if (sandbox && root in Object(sandbox)) value = sandbox[root];
+    else if (sandbox && bare in Object(sandbox)) value = sandbox[bare];
+    else if (operation && customOperators.has(root)) value = customOperators.get(root);
+    else if (operation && customOperators.has(bare)) value = customOperators.get(bare);
+    else return { found: false, value: undefined };
+    const assignmentScope = operation && path.length && value !== null &&
+        (typeof value === "object" || typeof value === "function") ? { [root]: value } : undefined;
+    const resolved = readPath(value, path);
+    if (operation && resolved.owner && typeof resolved.value === "function") {
+        resolved.value = resolved.value.bind(resolved.owner);
+    }
+    return { ...resolved, assignmentScope };
+}
+
+function getValue(expression, { node, registry = new Map(), sandbox, async = false } = {}) {
+    if (typeof expression !== "string") return expression;
+    const scoped = resolveReference(expression, registry, sandbox);
+    if (scoped.found) {
+        // Literal global operators are values in a leaf expression, not function references.
+        if (["$true", "$false", "$null", "$undefined"].includes(expression) &&
+            scoped.value === customOperators.get(expression)) return invoke(scoped.value, { element: node, registry }, []);
+        return scoped.value;
+    }
+    // Direct callers may supply a sandbox without constructing a registry.
+    if (sandbox && !(sandbox instanceof Map) && registry.size === 0) {
+        for (const key of Object.keys(sandbox)) {
+            if (!registry.has(key) && !registry.has(key.startsWith("$") ? key.slice(1) : "$" + key)) {
+                registry.set(key, sandbox[key]);
+            }
+        }
+    }
+    if (async) return processOperatorsAsync(node || null, expression, [], null, [], registry)
+        .then(value => unpackTokens(value, registry));
+    return unpackTokens(processOperators(node || null, expression, [], null, [], registry), registry);
+}
+
+function isClassLike(func) {
+    if (typeof func !== "function") return false;
+
+    const source = Function.prototype.toString.call(func);
+    if (/^class\s|^class{/.test(source)) return true;
+
+    return !!func.prototype && Object.getOwnPropertyNames(func.prototype)
+        .some(member => member !== "constructor");
+}
+
+
+function invokeStructured(key, { value, assignmentScope }, parameter, { node, registry, async = false }) {
+    if (assignmentScope && typeof value !== "function") {
+        (0,_helpers_dotNotationToObject_js__WEBPACK_IMPORTED_MODULE_0__/* .dotNotationToObject */ .O)({ [key]: parameter }, assignmentScope);
+        return parameter;
+    }
+    if (typeof value !== "function") return value;
+    const args = argumentList(parameter);
+    if (isClassLike(value)) return invoke(value, undefined, args, true);
+    const fallback = error => {
+        if (error instanceof TypeError && /cannot be invoked without 'new'|class constructor/i.test(error.message)) return invoke(value, undefined, args, true);
+        throw error;
+    };
+    try {
+        const result = invoke(value, { element: node, registry }, args);
+        return async ? Promise.resolve(result).catch(fallback) : result;
+    } catch (error) { return fallback(error); }
+}
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "Jd", 0, /* binding */ customOperators,
+/* harmony export */   "kg", 0, /* binding */ globalOperatorNames
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 8076
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Ts: () => (/* binding */ init),
+/* harmony export */   mv: () => (/* binding */ evaluateAsync)
+/* harmony export */ });
+/* unused harmony export evaluateSync */
+/* unused harmony import specifier */ var evaluateSyncBase;
+/* harmony import */ var _index_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(847);
+/* harmony import */ var _serverGlobals_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8222);
+
+
+
+(0,_index_js__WEBPACK_IMPORTED_MODULE_0__/* .registerASTGlobals */ .KY)(_serverGlobals_js__WEBPACK_IMPORTED_MODULE_1__/* .serverGlobalsScope */ .Q);
+
+// Keep registration with the server entry when bundlers follow these exports.
+function evaluateSync(options) {
+    return evaluateSyncBase(options);
+}
+
+async function evaluateAsync(options) {
+    return await (0,_index_js__WEBPACK_IMPORTED_MODULE_0__/* .evaluateAsync */ .mv)(options);
+}
+
+/**
+ * Binds the trusted server context as the default `$server` evaluator root.
+ * @param {Object} server - The initialized server context.
+ * @returns {typeof evaluateAsync} The server evaluator.
+ */
+function init(server) {
+    if (!server || typeof server !== "object") {
+        throw new TypeError("Evaluate.init requires a server context object");
+    }
+    ;(0,_index_js__WEBPACK_IMPORTED_MODULE_0__/* .registerASTGlobals */ .KY)({ $server: server });
+    return evaluateAsync;
+}
+
+
+
+/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (evaluateSync)));
+
+
+/***/ },
+
+/***/ 8222
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* unused harmony export serverModules */
+/* harmony import */ var node_process__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7721);
+/* harmony import */ var node_buffer__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1786);
+
+
+
+// Non-deprecated top-level Node modules. Keep inactive entries beside the active list
+// so runtime availability is visible without loading every module at startup.
+const serverModules = [
+    "assert", // Check invariants and compare expected results.
+    "async_hooks", // Track asynchronous resources and execution context.
+    "buffer", // Binary byte buffers and encoding utilities.
+    "child_process", // Start subprocesses and exchange data with them.
+    "cluster", // Run Node processes that can share server ports.
+    "console", // Log messages and inspect values.
+    "crypto", // Native hashing, signing, encryption, and key generation.
+    // "dgram", // UDP datagram sockets; not needed currently.
+    "diagnostics_channel", // Publish and subscribe to diagnostic events.
+    "dns", // Resolve domain names and query DNS records.
+    "events", // EventEmitter and event subscription utilities.
+    // "ffi", // Call native libraries; unavailable in the current Node 24 runtime.
+    "fs", // Read, write, watch, and manage files and directories.
+    "http", // HTTP/1 clients and servers.
+    "http2", // HTTP/2 clients, servers, and multiplexed streams.
+    "https", // HTTP over encrypted TLS connections.
+    "inspector", // Connect to V8 debugging and profiling tools.
+    "module", // Inspect and customize Node module loading.
+    "net", // TCP servers, client sockets, and local IPC connections.
+    "os", // Operating-system, CPU, memory, and network information.
+    "path", // Join, normalize, and inspect filesystem paths.
+    "perf_hooks", // Measure performance and observe timing events.
+    "process", // Process arguments, environment, lifecycle, and resource usage.
+    "querystring", // Parse and format URL query strings.
+    "readline", // Read text streams one line at a time.
+    // "repl", // Interactive read-eval-print loop; not needed currently.
+    "sea", // Access assets embedded in a Node single-executable application.
+    // "sqlite", // Embedded SQLite database; not needed currently.
+    "stream", // Process data incrementally with backpressure.
+    "string_decoder", // Decode byte chunks without splitting text characters.
+    "test", // Define and run Node's built-in tests.
+    "timers", // Schedule and cancel callbacks; includes promise-based timers.
+    "tls", // Create encrypted TLS connections and servers.
+    "trace_events", // Enable tracing of Node and V8 runtime activity.
+    "tty", // Detect and work with terminal input/output streams.
+    "url", // Parse, construct, and convert URLs and file URLs.
+    "util", // Promisify callbacks, inspect values, and access utility APIs.
+    "v8", // Inspect V8 heap data and serialize JavaScript values.
+    "vm", // Compile and run JavaScript in contexts in the current thread.
+    "wasi", // Provide operating-system interfaces to WebAssembly programs.
+    "worker_threads", // Run JavaScript in parallel threads in one process.
+    "zlib" // Compress and decompress data, including gzip and Brotli.
+];
+
+const serverGlobalsScope = {
+    $global: globalThis, // Node global object; also available as shared $globalThis.
+    $Buffer: node_buffer__WEBPACK_IMPORTED_MODULE_1__.Buffer, // Native binary buffer constructor.
+    $setImmediate: globalThis.setImmediate, // Schedule a callback for the check phase.
+    $clearImmediate: globalThis.clearImmediate // Cancel a scheduled immediate callback.
+};
+
+for (const name of serverModules) {
+    const key = `$${name}`;
+    Object.defineProperty(serverGlobalsScope, key, {
+        enumerable: true,
+        configurable: true,
+        get() { return (0,node_process__WEBPACK_IMPORTED_MODULE_0__.getBuiltinModule)(`node:${name}`); },
+        set(value) {
+            Object.defineProperty(this, key, {
+                value, writable: true, configurable: true, enumerable: true
+            });
+        }
+    });
+}
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "Q", 0, /* binding */ serverGlobalsScope
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 7816
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony import */ var _helpers_mathematics_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4456);
+/* harmony import */ var _helpers_ObjectId_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9027);
+/* harmony import */ var _helpers_uuid_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8582);
+/* harmony import */ var _helpers_file_index_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5724);
+
+
+
+
+
+function concatValues(values) {
+    return values
+        .flat()
+        .map((value) =>
+            typeof value === "object"
+                ? JSON.stringify(value)
+                : value
+        )
+        .join("");
+}
+
+function numericValue(value) {
+    if (value && typeof value === "object" && "value" in value) {
+        value = value.value;
+    }
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+}
+
+const sharedGlobals = {
+    $Math: Math,
+    $Statistics: _helpers_mathematics_js__WEBPACK_IMPORTED_MODULE_0__/* .Statistics */ .K$,
+    $Vector: _helpers_mathematics_js__WEBPACK_IMPORTED_MODULE_0__/* .Vector */ .Mi,
+    $Spatial: _helpers_mathematics_js__WEBPACK_IMPORTED_MODULE_0__/* .Spatial */ .Hm,
+    $Density: _helpers_mathematics_js__WEBPACK_IMPORTED_MODULE_0__/* .Density */ .Vd,
+    $Number: Number,
+    $String: String,
+    $Boolean: Boolean,
+    $Date: Date,
+    $JSON: JSON,
+    $Array: Array,
+    $Object: Object,
+    $encodeContent: _helpers_file_index_js__WEBPACK_IMPORTED_MODULE_3__/* .encodeContent */ .sv,
+    $decodeContent: _helpers_file_index_js__WEBPACK_IMPORTED_MODULE_3__/* .decodeContent */ .KU,
+    $getContentType: _helpers_file_index_js__WEBPACK_IMPORTED_MODULE_3__/* .getContentType */ .gt,
+    $getExtension: _helpers_file_index_js__WEBPACK_IMPORTED_MODULE_3__/* .getExtension */ .uQ,
+    $getExtensions: _helpers_file_index_js__WEBPACK_IMPORTED_MODULE_3__/* .getExtensions */ .v5,
+    $isTextContentType: _helpers_file_index_js__WEBPACK_IMPORTED_MODULE_3__/* .isTextContentType */ .tl,
+    $parseInt: parseInt,
+    $parseFloat: parseFloat,
+    $encodeURIComponent: encodeURIComponent,
+    $decodeURIComponent: decodeURIComponent,
+    $throw: (message) => {
+        throw new Error(String(message));
+    },
+    $error: function (error) {
+        const registry = this?.registry;
+        const payload = registry?.get?.("payload") ?? registry?.get?.("$payload");
+        if (!payload || typeof payload !== "object") return;
+
+        if (!Array.isArray(payload.error)) {
+            payload.error = payload.error == null ? [] : [payload.error];
+        }
+
+        if (Array.isArray(error)) payload.error.push(...error);
+        else payload.error.push(error);
+
+        return payload.error;
+    },
+    $btoa: (str) => {
+        if (typeof btoa === "function") return btoa(String(str));
+        return Buffer.from(String(str)).toString("base64");
+    },
+    $atob: (b64) => {
+        if (typeof atob === "function") return atob(b64);
+        return Buffer.from(String(b64), "base64").toString("utf-8");
+    },
+    $true: () => true,
+    $false: () => false,
+    $null: () => null,
+    $undefined: () => undefined,
+    $numberFormat: function (...args) {
+        const locale = args[0] || undefined;
+        const options = args[1] || {};
+        const numCandidate = args[2] !== undefined ? args[2] : args[0];
+        const number = parseFloat(numCandidate);
+        if (isNaN(number)) return String(numCandidate ?? "");
+        return new Intl.NumberFormat(locale, options).format(number);
+    },
+    $add: (...values) =>
+        values.flat(Infinity).reduce((sum, item) => sum + numericValue(item), 0),
+    $multiply: (...values) =>
+        values.flat(Infinity).reduce((product, item) => product * numericValue(item), 1),
+    $round: (value, precision = 0) => {
+        const factor = 10 ** Number(precision);
+        return Math.round((numericValue(value) + Number.EPSILON) * factor) / factor;
+    },
+    $concat: (value) =>
+        Array.isArray(value)
+            ? concatValues(value)
+            : String(value ?? ""),
+    get $object_id() { return (0,_helpers_ObjectId_js__WEBPACK_IMPORTED_MODULE_1__/* .ObjectId */ .V)().toString(); },
+    $uuid: () => (0,_helpers_uuid_js__WEBPACK_IMPORTED_MODULE_2__/* .uuid */ .u)(),
+    $uid: (length) => (0,_helpers_uuid_js__WEBPACK_IMPORTED_MODULE_2__/* .uid */ .L)(length),
+    $randomColor: () => `hsla(${Math.floor(Math.random() * 360)}, 75%, 58%, 1)`,
+    $parse: (value = "") => {
+        try {
+            return JSON.parse(value);
+        } catch {
+            return value;
+        }
+    },
+    $await: {
+        all: async (promises) => {
+            if (promises && typeof promises === "object" && !Array.isArray(promises)) {
+                const keys = Object.keys(promises);
+                const results = await Promise.all(keys.map((key) => promises[key]));
+                return Object.fromEntries(keys.map((key, index) => [key, results[index]]));
+            }
+            return Promise.all(Array.isArray(promises) ? promises : [promises]);
+        },
+        any: async (promises) => {
+            if (promises && typeof promises === "object" && !Array.isArray(promises)) {
+                return Promise.any(Object.values(promises));
+            }
+            return Promise.any(Array.isArray(promises) ? promises : [promises]);
+        },
+        race: async (promises) => {
+            if (promises && typeof promises === "object" && !Array.isArray(promises)) {
+                return Promise.race(Object.values(promises));
+            }
+            return Promise.race(Array.isArray(promises) ? promises : [promises]);
+        },
+        allSettled: async (promises) => {
+            if (promises && typeof promises === "object" && !Array.isArray(promises)) {
+                const keys = Object.keys(promises);
+                const results = await Promise.allSettled(keys.map((key) => promises[key]));
+                return Object.fromEntries(keys.map((key, index) => [key, results[index]]));
+            }
+            return Promise.allSettled(Array.isArray(promises) ? promises : [promises]);
+        },
+        delay: (ms) => new Promise((resolve) => setTimeout(resolve, Number(ms) || 0))
+    }
+};
+
+// Standard JavaScript and Web API roots shared by browsers and Node.
+// Getters preserve native objects and leave unavailable APIs undefined.
+const nativeGlobals = [
+    "globalThis", "Function", "Promise", "RegExp", "Map", "Set", "WeakMap", "WeakSet", "WeakRef",
+    "FinalizationRegistry", "Symbol", "BigInt", "Intl", "Reflect", "Proxy",
+    "ArrayBuffer", "SharedArrayBuffer", "DataView", "Atomics",
+    "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array",
+    "Int32Array", "Uint32Array", "Float16Array", "Float32Array", "Float64Array",
+    "BigInt64Array", "BigUint64Array",
+    "Error", "AggregateError", "EvalError", "RangeError", "ReferenceError",
+    "SyntaxError", "TypeError", "URIError", "DOMException",
+    "fetch", "Request", "Response", "Headers", "FormData", "Blob", "File",
+    "console", "crypto", "Crypto", "CryptoKey", "SubtleCrypto", "performance", "navigator",
+    "URL", "URLSearchParams", "URLPattern", "TextEncoder", "TextDecoder",
+    "TextEncoderStream", "TextDecoderStream",
+    "AbortController", "AbortSignal", "Event", "EventTarget", "CustomEvent",
+    "BroadcastChannel", "MessageChannel", "MessagePort", "MessageEvent", "EventSource",
+    "ReadableStream", "ReadableStreamDefaultReader", "ReadableStreamBYOBReader",
+    "ReadableStreamBYOBRequest", "ReadableByteStreamController",
+    "ReadableStreamDefaultController", "WritableStream", "WritableStreamDefaultWriter",
+    "WritableStreamDefaultController", "TransformStream", "TransformStreamDefaultController",
+    "ByteLengthQueuingStrategy", "CountQueuingStrategy", "CompressionStream",
+    "DecompressionStream", "WebAssembly", "WebSocket",
+    "setTimeout", "clearTimeout", "setInterval", "clearInterval",
+    "queueMicrotask", "structuredClone", "isNaN", "isFinite", "encodeURI", "decodeURI"
+];
+
+// Global functions keep their native global receiver when called by AST.
+const nativeGlobalFunctions = new Set([
+    "fetch", "setTimeout", "clearTimeout", "setInterval", "clearInterval",
+    "queueMicrotask", "structuredClone"
+]);
+
+for (const name of nativeGlobals) {
+    const key = `$${name}`;
+    Object.defineProperty(sharedGlobals, key, {
+        enumerable: true,
+        configurable: true,
+        get() {
+            const value = globalThis[name];
+            return typeof value === "function" && nativeGlobalFunctions.has(name)
+                ? value.bind(globalThis)
+                : value;
+        },
+        set(value) {
+            Object.defineProperty(this, key, {
+                value, writable: true, configurable: true, enumerable: true
+            });
+        }
+    });
+}
+
+const sharedGlobalsScope = sharedGlobals;
+
+const sharedGlobalOperators = new Map(
+    Object.entries(Object.getOwnPropertyDescriptors(sharedGlobals))
+        .map(([name, descriptor]) => [
+            name,
+            descriptor.get
+                ? function (...args) {
+                    const value = descriptor.get.call(this);
+                    return typeof value === "function"
+                        ? value.apply(this, args)
+                        : value;
+                }
+                : descriptor.value
+        ])
+);
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "I", 0, /* binding */ sharedGlobalOperators,
+/* harmony export */   "p", 0, /* binding */ sharedGlobalsScope
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 9027
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   V: () => (/* binding */ ObjectId)
+/* harmony export */ });
+/* harmony import */ var _getClockOffset_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8584);
+/********************************************************************************
+ * Copyright (C) 2026 CoCreate and Contributors.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+
+
+let counter = 0;
+
+function ObjectId(inputId) {
+    if (inputId && /^[0-9a-fA-F]{24}$/.test(inputId)) {
+        return {
+            timestamp: inputId.substring(0, 8),
+            processId: inputId.substring(8, 20),
+            counter: inputId.substring(20),
+            toString: function () {
+                return this.timestamp + this.processId + this.counter;
+            }
+        };
+    } else if (inputId) {
+        throw new Error("Invalid ObjectId provided.");
+    }
+
+    const now = Date.now() + (0,_getClockOffset_js__WEBPACK_IMPORTED_MODULE_0__/* .getClockOffset */ .C)();
+    const timestampHex = Math.floor(now / 1000)
+        .toString(16)
+        .padStart(8, "0");
+
+    const processIdHex = Math.floor(Math.random() * 0x100000000000)
+        .toString(16)
+        .padStart(12, "0");
+
+    counter = (counter + 1) % 10000;
+    if (counter < 2) {
+        counter = Math.floor(Math.random() * (5000 - 100 + 1)) + 100;
+    }
+
+    const counterHex = counter.toString(16).padStart(4, "0");
+
+    return {
+        timestamp: timestampHex,
+        processId: processIdHex,
+        counter: counterHex,
+        toString: function () {
+            return this.timestamp + this.processId + this.counter;
+        }
+    };
+}
+
+/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = ((/* unused pure expression or super */ null && (ObjectId)));
+
+/***/ },
+
+/***/ 3569
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   VR: () => (/* binding */ queryData)
+/* harmony export */ });
+/* unused harmony exports isEqualArray, isEqualObject, searchData, sortData */
+/* unused harmony import specifier */ var getValueFromObject;
+
+
+function isEqualArray(arr1, arr2) {
+	if (!Array.isArray(arr1) || !Array.isArray(arr2)) {
+		return false;
+	}
+	if (arr1.length !== arr2.length) {
+		return false;
+	}
+	for (let i = 0; i < arr1.length; i++) {
+		if (!isEqualValue(arr1[i], arr2[i])) {
+			return false;
+		}
+	}
+	return true;
+}
+
+function isEqualObject(obj1, obj2) {
+	if (Object.is(obj1, obj2)) return true;
+	if (!obj1 || !obj2 || typeof obj1 !== "object" || typeof obj2 !== "object") {
+		return false;
+	}
+	if (obj1 instanceof Date || obj2 instanceof Date) {
+		return obj1 instanceof Date &&
+			obj2 instanceof Date &&
+			obj1.getTime() === obj2.getTime();
+	}
+	if (Array.isArray(obj1) || Array.isArray(obj2)) {
+		return isEqualArray(obj1, obj2);
+	}
+
+	const keys1 = Object.keys(obj1);
+	const keys2 = Object.keys(obj2);
+
+	if (keys1.length !== keys2.length) {
+		return false;
+	}
+
+	for (const key of keys1) {
+		if (!Object.prototype.hasOwnProperty.call(obj2, key) || !isEqualValue(obj1[key], obj2[key])) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+function isEqualValue(value1, value2) {
+	if (Object.is(value1, value2)) return true;
+	if (Array.isArray(value1) || Array.isArray(value2)) {
+		return isEqualArray(value1, value2);
+	}
+	if (
+		value1 &&
+		value2 &&
+		typeof value1 === "object" &&
+		typeof value2 === "object"
+	) {
+		return isEqualObject(value1, value2);
+	}
+	return false;
+}
+
+function pathResult(data, path) {
+	// Most CRUD predicates address a direct property; avoid path parsing and
+	// recursive visitor allocation on that common path.
+	if (!path.includes(".") && !path.includes("[")) {
+		const exists = data !== null && typeof data === "object" && Object.hasOwn(data, path);
+		return { exists, values: exists ? [data[path]] : [] };
+	}
+	const keys = String(path).replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean);
+	const visit = (value, index) => {
+		if (index === keys.length) return { exists: true, values: [value] };
+		if (Array.isArray(value) && !/^\d+$/.test(keys[index])) {
+			const result = { exists: false, values: [] };
+			for (const item of value) {
+				const child = visit(item, index);
+				result.exists ||= child.exists;
+				for (const leaf of child.values) result.values.push(leaf);
+			}
+			return result;
+		}
+		if (value === null || typeof value !== "object" || !Object.hasOwn(value, keys[index]))
+			return { exists: false, values: [] };
+		return visit(value[keys[index]], index + 1);
+	};
+	return visit(data, 0);
+}
+
+function queryType(value) {
+	if (value === null) return "null";
+	if (Array.isArray(value)) return "array";
+	if (value instanceof Date) return "date";
+	return typeof value;
+}
+
+function equalQueryValue(value, expected) {
+	if (Array.isArray(value)) {
+		if (Array.isArray(expected) && isEqualArray(value, expected)) return true;
+		return value.some(item => isEqualValue(item, expected));
+	}
+	return isEqualValue(value, expected);
+}
+
+function compareQueryValue(value, expected, operator) {
+	switch (operator) {
+		case "$lt": return value < expected;
+		case "$lte": return value <= expected;
+		case "$gt": return value > expected;
+		case "$gte": return value >= expected;
+		default: return false;
+	}
+}
+
+function matchFieldValue(value, exists, condition, document, key) {
+	if (condition === null || typeof condition !== "object" || condition instanceof Date || condition instanceof RegExp)
+		return exists ? equalQueryValue(value, condition) : condition === undefined;
+	if (Array.isArray(condition))
+		return exists && Array.isArray(value) && isEqualArray(value, condition);
+
+	const keys = Object.keys(condition);
+	const operatorKeys = keys.filter(name => name.startsWith("$"));
+	if (!operatorKeys.length)
+		return exists && value !== null && typeof value === "object" && queryData(value, condition);
+
+	for (const operator of operatorKeys) {
+		const expected = condition[operator];
+		if (operator === "$options") continue;
+		let result = false;
+		switch (operator) {
+			case "$eq":
+				result = exists ? equalQueryValue(value, expected) : expected === undefined;
+				break;
+			case "$ne":
+				result = !matchFieldValue(value, exists, { $eq: expected }, document, key);
+				break;
+			case "$not":
+				result = !matchFieldValue(value, exists, expected, document, key);
+				break;
+			case "$lt": case "$lte": case "$gt": case "$gte":
+				result = exists && (Array.isArray(value) ? value.some(item => compareQueryValue(item, expected, operator)) : compareQueryValue(value, expected, operator));
+				break;
+			case "$in": case "$nin": {
+				const choices = Array.isArray(expected) ? expected : [expected];
+				const matched = exists
+					? (Array.isArray(value) ? value.some(item => choices.some(choice => equalQueryValue(item, choice))) : choices.some(choice => equalQueryValue(value, choice)))
+					: choices.includes(undefined);
+				result = operator === "$in" ? matched : !matched;
+				break;
+			}
+			case "$all":
+				result = Array.isArray(value) && Array.isArray(expected) && expected.every(item => value.some(entry => isEqualValue(entry, item)));
+				break;
+			case "$elemMatch":
+				result = Array.isArray(value) && value.some(item => {
+					if (expected && typeof expected === "object" && !Array.isArray(expected) && Object.keys(expected).every(name => name.startsWith("$")))
+						return matchFieldValue(item, true, expected, item, key);
+					return queryData(item, expected);
+				});
+				break;
+			case "$size":
+				result = Array.isArray(value) && value.length === expected;
+				break;
+			case "$exists":
+				result = Boolean(expected) === exists;
+				break;
+			case "$regex": {
+				const expression = expected instanceof RegExp
+					? new RegExp(expected.source, expected.flags)
+					: new RegExp(expected, condition.$options || "");
+				const values = Array.isArray(value) ? value : [value];
+				result = exists && values.some(item => {
+					if (typeof item !== "string") return false;
+					expression.lastIndex = 0;
+					return expression.test(item);
+				});
+				break;
+			}
+			case "$type": {
+				const aliases = { bool: "boolean", int: "number", long: "number", double: "number", decimal: "number" };
+				const actual = queryType(value);
+				const expectedTypes = Array.isArray(expected) ? expected : [expected];
+				result = exists && expectedTypes.some(type => (aliases[type] || type) === actual);
+				break;
+			}
+			case "$mod":
+				result = exists && Array.isArray(expected) && expected.length === 2 && expected[0] !== 0 &&
+					(Array.isArray(value) ? value.some(item => typeof item === "number" && item % expected[0] === expected[1]) : typeof value === "number" && value % expected[0] === expected[1]);
+				break;
+			case "$where":
+				result = typeof expected === "function" && Boolean(expected.call(document));
+				break;
+			default:
+				return false;
+		}
+		if (!result) return false;
+	}
+	return true;
+}
+
+// Dotted traversal can reach several actual values. Keep those values
+// separate: their container is not a stored array for $type/$size/$all.
+function matchPathResult(result, condition, document, key) {
+	if (result.values.length <= 1)
+		return matchFieldValue(result.values[0], result.exists, condition, document, key);
+
+	const operators = condition && typeof condition === "object" && !Array.isArray(condition)
+		? Object.keys(condition).filter(name => name.startsWith("$")) : [];
+	if (!operators.length)
+		return result.values.some(value => matchFieldValue(value, true, condition, document, key));
+
+	for (const operator of operators) {
+		if (operator === "$options") continue;
+		const expected = condition[operator];
+		if (operator === "$not") {
+			if (matchPathResult(result, expected, document, key)) return false;
+			continue;
+		}
+		const negative = operator === "$ne" || operator === "$nin";
+		const positive = operator === "$ne" ? "$eq" : operator === "$nin" ? "$in" : operator;
+		const predicate = { [positive]: expected };
+		if (operator === "$regex" && condition.$options) predicate.$options = condition.$options;
+		const matched = result.values.some(value => matchFieldValue(value, true, predicate, document, key));
+		if (negative ? matched : !matched) return false;
+	}
+	return true;
+}
+
+function queryData(data, query) {
+	if (query === undefined || query === null) return true;
+	if (Array.isArray(query)) return query.every(condition => queryData(data, condition));
+	if (typeof query !== "object") return false;
+
+	for (const [key, condition] of Object.entries(query)) {
+		if (key === "$and") {
+			if (!Array.isArray(condition) || !condition.every(part => queryData(data, part))) return false;
+		} else if (key === "$or") {
+			if (!Array.isArray(condition) || !condition.some(part => queryData(data, part))) return false;
+		} else if (key === "$nor") {
+			if (!Array.isArray(condition) || condition.some(part => queryData(data, part))) return false;
+		} else if (key === "$where") {
+			if (typeof condition !== "function" || !condition.call(data)) return false;
+		} else if (key.startsWith("$")) {
+			return false;
+		} else {
+			const result = pathResult(data, key);
+			if (!matchPathResult(result, condition, data, key)) return false;
+		}
+	}
+	return true;
+}
+
+function searchData(data, search) {
+	if (!search) return true;
+	if (!Array.isArray(search)) search = [search];
+	for (let i = 0; i < search.length; i++) {
+		let searchValue = search[i].value;
+		if (!Array.isArray(searchValue)) searchValue = [searchValue];
+		const caseSensitive =
+			search[i].caseSensitive === true ||
+			search[i].caseSensitive === "true";
+		searchValue = searchValue.map((value) => {
+			const text = String(value ?? "");
+			return caseSensitive ? text : text.toLowerCase();
+		});
+		for (let key in data) {
+			let value = data[key];
+			let status = false;
+			if (value === null || value === undefined) value = "";
+			switch (typeof value) {
+				case "number":
+				case "boolean":
+				case "bigint":
+				case "symbol":
+					value = value.toString();
+					break;
+				case "object":
+					value = JSON.stringify(value) || "";
+					break;
+				case "function":
+					value = value.toString();
+					break;
+			}
+			if (!caseSensitive) value = value.toLowerCase();
+
+			for (let j = 0; j < searchValue.length; j++) {
+				const searchString = searchValue[j];
+
+				if (searchString === "" && search[i].operator === "and") {
+					if (value !== "") return false;
+				}
+
+				if (value.indexOf(searchString) > -1) status = true;
+
+				if (status) return true;
+				else if (search[i].operator == "and") return false;
+			}
+		}
+		if (
+			searchValue.some((value) => value.length > 0) &&
+			search[i].operator === "or"
+		) return false;
+	}
+	return true;
+}
+
+function getMongoTypeOrder(value) {
+	if (value?._bsontype === "MinKey") return 0;
+	if (value == null) return 1;
+	if (typeof value === "number" || typeof value === "bigint") return 2;
+	if (typeof value === "string" || typeof value === "symbol") return 3;
+	if (Array.isArray(value)) return value.length ? 5 : 0.5;
+	if (value instanceof Uint8Array || value instanceof ArrayBuffer) return 6;
+	if (value?._bsontype === "ObjectId" || value?.constructor?.name === "ObjectId")
+		return 7;
+	if (typeof value === "boolean") return 8;
+	if (value instanceof Date) return 9;
+	if (value?._bsontype === "Timestamp") return 10;
+	if (value instanceof RegExp) return 11;
+	if (typeof value === "function") return 12;
+	if (value?._bsontype === "MaxKey") return 14;
+	if (typeof value === "object") return 4;
+	return 13;
+}
+
+function compareStrings(a, b) {
+	const aString = String(a);
+	const bString = String(b);
+	if (aString === bString) return 0;
+	return aString < bString ? -1 : 1;
+}
+
+function compareMongoObjects(a, b) {
+	const aEntries = Object.entries(a);
+	const bEntries = Object.entries(b);
+	const length = Math.min(aEntries.length, bEntries.length);
+	for (let index = 0; index < length; index++) {
+		const [aKey, aValue] = aEntries[index];
+		const [bKey, bValue] = bEntries[index];
+		const typeComparison = getMongoTypeOrder(aValue) - getMongoTypeOrder(bValue);
+		if (typeComparison) return Math.sign(typeComparison);
+		const keyComparison = compareStrings(aKey, bKey);
+		if (keyComparison) return keyComparison;
+		const valueComparison = compareMongoValues(aValue, bValue);
+		if (valueComparison) return valueComparison;
+	}
+	return Math.sign(aEntries.length - bEntries.length);
+}
+
+function getArraySortValue(value, direction) {
+	if (!value.length) return value;
+	const sorted = [...value].sort(compareMongoValues);
+	return direction === "desc" ? sorted[sorted.length - 1] : sorted[0];
+}
+
+function compareMongoValues(a, b, direction = "asc") {
+	if (Array.isArray(a)) a = getArraySortValue(a, direction);
+	if (Array.isArray(b)) b = getArraySortValue(b, direction);
+	if (Object.is(a, b) || (a == null && b == null)) return 0;
+
+	const typeComparison = getMongoTypeOrder(a) - getMongoTypeOrder(b);
+	if (typeComparison) return Math.sign(typeComparison);
+	if (a == null || b == null) return a == null ? -1 : 1;
+
+	if (typeof a === "number" || typeof a === "bigint")
+		return a < b ? -1 : a > b ? 1 : 0;
+	if (typeof a === "string" || typeof a === "symbol")
+		return compareStrings(a, b);
+	if (typeof a === "boolean") return Number(a) - Number(b);
+	if (a instanceof Date) return Math.sign(a.getTime() - b.getTime());
+	if (a instanceof RegExp) return compareStrings(a.toString(), b.toString());
+	if (typeof a === "object") return compareMongoObjects(a, b);
+	return compareStrings(a, b);
+}
+
+function sortData(data, sort) {
+	return data.sort((a, b) => {
+		for (let i = 0; i < sort.length; i++) {
+			const key = sort[i].key;
+			const direction = sort[i].direction === "desc" ? "desc" : "asc";
+			const aValue = getValueFromObject(a, key);
+			const bValue = getValueFromObject(b, key);
+			const comparison = compareMongoValues(aValue, bValue, direction);
+			if (comparison) return direction === "desc" ? -comparison : comparison;
+		}
+		return 0;
+	});
+}
+
+
+/***/ },
+
+/***/ 1362
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   O: () => (/* binding */ dotNotationToObject)
+/* harmony export */ });
+function dotNotationToObject(data = {}, obj = {}) {
+	try {
+		data ??= {};
+		obj ??= {};
+		let arrayGroup = {};
+
+		for (const key of Object.keys(data)) {
+			let value = data[key];
+			let newObject = obj;
+			let oldObject = new Object(obj);
+			let keys = key.split(".");
+			let length = keys.length - 1;
+
+			for (let i = 0; i < keys.length; i++) {
+				if (keys[i].endsWith("]")) {
+					if (keys[i].endsWith("[]")) {
+						let baseKey = keys[i].slice(0, -2);
+
+						if (!Array.isArray(newObject[baseKey])) {
+							newObject[baseKey] = [];
+						}
+
+						if (length == i) {
+							if (Array.isArray(value)) {
+								newObject[baseKey].push(...value);
+							} else {
+								newObject[baseKey].push(value);
+							}
+						}
+					} else if (/\[([0-9]+)\]/g.test(keys[i])) {
+						let [k, index] = keys[i].split("[");
+						index = index.slice(0, -1);
+
+						if (!Array.isArray(newObject[k])) {
+							newObject[k] = [];
+						}
+
+						if (length == i) {
+							if (value === undefined) {
+								newObject[k].splice(index, 1);
+							} else {
+								newObject[k][index] = value;
+							}
+						} else {
+							newObject[k][index] = oldObject[k][index] || {};
+							newObject = newObject[k][index];
+							oldObject = oldObject[k][index];
+						}
+					} else if (/\[\w\]/g.test(keys[i])) {
+						let [k, group] = keys[i].split("[");
+						group = group.slice(0, -1);
+
+						if (!Array.isArray(newObject[k])) {
+							newObject[k] = [];
+						}
+
+						let index;
+						if (arrayGroup[keys.slice(0, i + 1).join(".")]) {
+							index = arrayGroup[keys.slice(0, i + 1).join(".")];
+						} else {
+							index = newObject[k].length;
+							arrayGroup[keys.slice(0, i + 1).join(".")] = index;
+							newObject[k][index] = {};
+						}
+
+						if (length == i) {
+							newObject[k][index] = value;
+						} else {
+							newObject = newObject[k][index];
+						}
+					}
+				} else {
+					if (length == i) {
+						if (value === undefined) {
+							delete newObject[keys[i]];
+						} else {
+							newObject[keys[i]] = value;
+						}
+					} else {
+						newObject[keys[i]] = oldObject[keys[i]] || {};
+						newObject = newObject[keys[i]];
+						oldObject = oldObject[keys[i]];
+					}
+				}
+			}
+		}
+		return obj;
+	} catch (error) {
+		console.log("Error converting dot notation to object", error);
+		return false;
+	}
+}
+
+
+/***/ },
+
+/***/ 2481
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   K: () => (/* binding */ decodeContent),
+/* harmony export */   s: () => (/* binding */ encodeContent)
+/* harmony export */ });
+/* harmony import */ var _contentType_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7233);
+
+
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
+
+function decodeBase64(value) {
+    const normalized = value.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    if (typeof Buffer !== "undefined") {
+        const buffer = Buffer.from(normalized, "base64");
+        return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+    }
+    // Match the existing server Buffer decoder: tolerate whitespace, ignored
+    // characters, missing padding, and an incomplete final Base64 sextet.
+    let compact = normalized.split("=", 1)[0].replace(/[^A-Za-z0-9+/]/g, "");
+    if (compact.length % 4 === 1) compact = compact.slice(0, -1);
+    const binary = atob(compact);
+    return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+function binaryString(bytes) {
+    // Limit spread size so large files do not exceed function argument limits.
+    const chunks = [];
+    for (let index = 0; index < bytes.length; index += 32768) {
+        chunks.push(String.fromCharCode(...bytes.subarray(index, index + 32768)));
+    }
+    return chunks.join("");
+}
+
+function encodeBase64(bytes) {
+    if (typeof Buffer !== "undefined") {
+        return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
+    }
+    return btoa(binaryString(bytes));
+}
+
+function textContent(bytes, charset = "utf-8", fatal = false, mediaType = "") {
+    if (charset !== "auto") {
+        return charset === "utf-8" && !fatal ? textDecoder.decode(bytes)
+            : new TextDecoder(charset, { ignoreBOM: true, fatal }).decode(bytes);
+    }
+    // Match FileReader's BOM detection when reading a Blob/File as text.
+    const parameter = /(?:^|;)\s*charset\s*=\s*(?:"([^"]*)"|([^;\s]+))/i.exec(mediaType);
+    let fallback = parameter?.[1] || parameter?.[2] || "utf-8";
+    try { fallback = new TextDecoder(fallback).encoding; } catch { fallback = "utf-8"; }
+    const type = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le"
+        : bytes[0] === 254 && bytes[1] === 255 ? "utf-16be"
+        : bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191 ? "utf-8" : fallback;
+    return new TextDecoder(type, { fatal }).decode(bytes);
+}
+
+function decodeDataURL(value) {
+    if (!/^data:/i.test(value)) throw new TypeError("Invalid data URL: missing data: prefix.");
+    const comma = value.indexOf(",");
+    if (comma < 0) throw new TypeError("Invalid data URL: missing comma.");
+    const metadata = value.slice(5, comma);
+    const content = value.slice(comma + 1);
+    if (/;base64(?:;|$)/i.test(metadata)) {
+        return decodeBase64(content);
+    }
+    if (/%(?![\da-f]{2})/i.test(content)) throw new TypeError("Invalid data URL percent escape.");
+    // Percent escapes represent bytes, including non-UTF-8 binary content.
+    const parts = content.split(/(%[\da-f]{2})/gi).map(part =>
+        /^%[\da-f]{2}$/i.test(part)
+            ? Uint8Array.of(parseInt(part.slice(1), 16))
+            : textEncoder.encode(part));
+    const bytes = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+    let offset = 0;
+    for (const part of parts) {
+        bytes.set(part, offset);
+        offset += part.length;
+    }
+    return bytes;
+}
+
+function asBytes(value, contentType, encoding) {
+    if (value instanceof ArrayBuffer) return new Uint8Array(value);
+    // Includes Buffer, DataView, and typed arrays. Preserve view offsets/lengths.
+    if (ArrayBuffer.isView(value)) {
+        return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    }
+    if (value?._bsontype === "Binary" && typeof value.value === "function") {
+        return asBytes(value.value(true), contentType, encoding);
+    }
+    if (value && typeof value === "object" && Array.isArray(value.data)) {
+        return asBytes(value.data, contentType, encoding);
+    }
+    if (Array.isArray(value)) {
+        if (!value.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255)) {
+            throw new TypeError("Byte arrays must contain integers from 0 to 255.");
+        }
+        return Uint8Array.from(value);
+    }
+    if (typeof value !== "string") {
+        throw new TypeError("Content must be text, a data URL, or binary bytes.");
+    }
+    if (!encoding || encoding === "auto") {
+        if (/^data:/i.test(value.trim())) return decodeDataURL(value.trim());
+        if ((0,_contentType_js__WEBPACK_IMPORTED_MODULE_0__/* .isTextContentType */ .tl)(contentType)) return textEncoder.encode(value);
+        // Match existing bare Base64 detection for binary MIME types.
+        const compact = value.replace(/\s+/g, "");
+        if (compact && compact.length % 4 === 0 && /^[A-Za-z0-9+/\-_]*={0,2}$/.test(compact)) {
+            return decodeBase64(compact);
+        }
+        encoding = "binary";
+    }
+    if (encoding === "base64") return decodeBase64(value);
+    if (encoding === "data-url") return decodeDataURL(value);
+    if (encoding === "utf8" || encoding === "utf-8" || encoding === "text") {
+        return textEncoder.encode(value);
+    }
+    if (encoding === "binary" || encoding === "latin1") {
+        const bytes = new Uint8Array(value.length);
+        for (let index = 0; index < value.length; index++) bytes[index] = value.charCodeAt(index);
+        return bytes;
+    }
+    throw new TypeError(`Unsupported content encoding: ${encoding}`);
+}
+
+function convert(options, transform) {
+    const { value, contentType, pathname, encoding = "auto" } = options;
+    const type = (0,_contentType_js__WEBPACK_IMPORTED_MODULE_0__/* .getContentType */ .gt)({
+        contentType, value, pathname,
+        fallback: typeof value === "string" ? "text/plain" : "application/octet-stream"
+    });
+    const isBlob = typeof Blob !== "undefined" && value instanceof Blob;
+    const header = typeof value === "string" && /^data:/i.test(value.trim())
+        ? value.trim().slice(5, value.trim().indexOf(",")).replace(/;base64\b/i, "") : "";
+    const mediaType = String(contentType || header || (isBlob && value.type) || type).trim();
+    if (isBlob) {
+        const read = typeof value.arrayBuffer === "function" ? value.arrayBuffer()
+            : new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error || new Error("Could not read file content."));
+                reader.onabort = () => reject(new Error("File content read was aborted."));
+                reader.readAsArrayBuffer(value);
+            });
+        return read.then(buffer => transform(new Uint8Array(buffer), type, mediaType));
+    }
+    return transform(asBytes(value, type, encoding), type, mediaType);
+}
+
+/**
+ * Prepare content for JSON socket envelopes or text-based storage.
+ * Auto format preserves UTF-8 text and encodes binary as a Base64 data URL.
+ * Explicit formats: text, binary, base64, data-url. Blob/File input returns a Promise.
+ * `encoding` describes the input string, while `format` selects the output.
+ */
+function encodeContent({ format = "auto", charset = "utf-8", fatal = false, ...options } = {}) {
+    return convert(options, (bytes, contentType, mediaType) => {
+        if (format === "text" || (format === "auto" && (0,_contentType_js__WEBPACK_IMPORTED_MODULE_0__/* .isTextContentType */ .tl)(contentType))) {
+            return textContent(bytes, charset, fatal, mediaType);
+        }
+        if (format === "binary") return binaryString(bytes);
+        if (format === "base64") return encodeBase64(bytes);
+        if (format === "auto" || format === "data-url") {
+            return `data:${mediaType};base64,${encodeBase64(bytes)}`;
+        }
+        throw new TypeError(`Unsupported encoded content format: ${format}`);
+    });
+}
+
+/**
+ * Restore content for HTTP responses, filesystem writes, or binary storage.
+ * Auto format returns UTF-8 text for textual MIME types and Uint8Array otherwise.
+ * Explicit formats: text, binary, bytes, arraybuffer. Blob/File input returns a Promise.
+ */
+function decodeContent({ format = "auto", charset = "utf-8", fatal = false, ...options } = {}) {
+    return convert(options, (bytes, contentType, mediaType) => {
+        if (format === "text" || (format === "auto" && (0,_contentType_js__WEBPACK_IMPORTED_MODULE_0__/* .isTextContentType */ .tl)(contentType))) {
+            return textContent(bytes, charset, fatal, mediaType);
+        }
+        if (format === "binary") return binaryString(bytes);
+        if (format === "bytes" || format === "auto") return bytes;
+        if (format === "arraybuffer") {
+            return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        }
+        throw new TypeError(`Unsupported decoded content format: ${format}`);
+    });
+}
+
+
+/***/ },
+
+/***/ 7233
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   gt: () => (/* binding */ getContentType),
+/* harmony export */   tl: () => (/* binding */ isTextContentType),
+/* harmony export */   uQ: () => (/* binding */ getExtension),
+/* harmony export */   v5: () => (/* binding */ getExtensions)
+/* harmony export */ });
+/* unused harmony export mimeTypes */
+/* harmony import */ var _contentTypes_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9572);
+
+
+const contentTypeIndex = new Map(_contentTypes_js__WEBPACK_IMPORTED_MODULE_0__/* .contentTypes */ .f.map(record => [record.contentType, record]));
+
+// Retain the existing extension-to-MIME lookup API for current consumers.
+const mimeTypes = Object.freeze(Object.fromEntries(_contentTypes_js__WEBPACK_IMPORTED_MODULE_0__/* .contentTypes */ .f.flatMap(record =>
+    record.extensions.map(extension => [extension, record.contentType]))));
+
+function normalizeContentType(value) {
+    return String(value || "").split(";", 1)[0].trim().toLowerCase();
+}
+
+function normalizeExtension(value) {
+    const extension = String(value || "").trim().toLowerCase();
+    return extension && !extension.startsWith(".") ? `.${extension}` : extension;
+}
+
+/** Resolve an explicit MIME type, data URL, Blob/File type, extension, or pathname. */
+function getContentType({ contentType, value, extension, pathname, fallback = "application/octet-stream" } = {}) {
+    if (contentType) return normalizeContentType(contentType);
+    if (typeof value === "string" && /^data:/i.test(value.trim())) {
+        return normalizeContentType(value.trim().slice(5).split(/[;,]/, 1)[0]) || "text/plain";
+    }
+    if (typeof Blob !== "undefined" && value instanceof Blob && value.type) {
+        return normalizeContentType(value.type);
+    }
+    const filename = String(pathname || value?.name || "").split(/[?#]/, 1)[0];
+    const suffix = extension || /\.[^./\\]+$/.exec(filename)?.[0];
+    return mimeTypes[normalizeExtension(suffix)] || fallback;
+}
+
+/** Return every known extension for a MIME type; the preferred extension is first. */
+function getExtensions({ contentType } = {}) {
+    return [...(contentTypeIndex.get(normalizeContentType(contentType))?.extensions || [])];
+}
+
+/** Return the preferred extension for a MIME type, or the caller's fallback. */
+function getExtension({ contentType, fallback = "" } = {}) {
+    return contentTypeIndex.get(normalizeContentType(contentType))?.extensions[0] ?? fallback;
+}
+
+/** Classify textual content, including MIME families not explicitly in the registry. */
+function isTextContentType(contentType = "") {
+    const type = normalizeContentType(contentType);
+    return contentTypeIndex.get(type)?.text ??
+        (type.startsWith("text/") || /[+](json|xml)$/.test(type));
+}
+
+
+/***/ },
+
+/***/ 9572
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/** MIME records maintained here; forward and reverse indexes are derived once. */
+const contentTypes = Object.freeze([
+    { contentType: "audio/aac", extensions: [".aac"], text: false },
+    { contentType: "application/x-abiword", extensions: [".abw"], text: false },
+    { contentType: "application/x-freearc", extensions: [".arc"], text: false },
+    { contentType: "video/x-msvideo", extensions: [".avi"], text: false },
+    { contentType: "application/vnd.amazon.ebook", extensions: [".azw"], text: false },
+    { contentType: "application/octet-stream", extensions: [".bin"], text: false },
+    { contentType: "image/bmp", extensions: [".bmp"], text: false },
+    { contentType: "application/x-bzip", extensions: [".bz"], text: false },
+    { contentType: "application/x-bzip2", extensions: [".bz2"], text: false },
+    { contentType: "application/x-csh", extensions: [".csh"], text: false },
+    { contentType: "text/css", extensions: [".css"], text: true },
+    { contentType: "text/csv", extensions: [".csv"], text: true },
+    { contentType: "application/msword", extensions: [".doc"], text: false },
+    { contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", extensions: [".docx"], text: false },
+    { contentType: "application/vnd.ms-fontobject", extensions: [".eot"], text: false },
+    { contentType: "application/epub+zip", extensions: [".epub"], text: false },
+    { contentType: "image/gif", extensions: [".gif"], text: false },
+    { contentType: "text/html", extensions: [".html", ".htm"], text: true },
+    { contentType: "image/x-icon", extensions: [".ico"], text: false },
+    { contentType: "text/calendar", extensions: [".ics"], text: true },
+    { contentType: "application/java-archive", extensions: [".jar"], text: false },
+    { contentType: "image/jpeg", extensions: [".jpg", ".jpeg"], text: false },
+    { contentType: "text/javascript", extensions: [".js", ".mjs"], text: true },
+    { contentType: "application/json", extensions: [".json"], text: true },
+    { contentType: "application/ld+json", extensions: [".jsonld"], text: true },
+    { contentType: "audio/midi", extensions: [".mid", ".midi"], text: false },
+    { contentType: "audio/mpeg", extensions: [".mp3"], text: false },
+    { contentType: "video/mp4", extensions: [".mp4"], text: false },
+    { contentType: "video/mpeg", extensions: [".mpeg"], text: false },
+    { contentType: "application/vnd.apple.installer+xml", extensions: [".mpkg"], text: true },
+    { contentType: "application/vnd.oasis.opendocument.presentation", extensions: [".odp"], text: false },
+    { contentType: "application/vnd.oasis.opendocument.spreadsheet", extensions: [".ods"], text: false },
+    { contentType: "application/vnd.oasis.opendocument.text", extensions: [".odt"], text: false },
+    { contentType: "audio/ogg", extensions: [".oga"], text: false },
+    { contentType: "video/ogg", extensions: [".ogv"], text: false },
+    { contentType: "application/ogg", extensions: [".ogx"], text: false },
+    { contentType: "font/otf", extensions: [".otf"], text: false },
+    { contentType: "image/png", extensions: [".png"], text: false },
+    { contentType: "application/pdf", extensions: [".pdf"], text: false },
+    { contentType: "application/vnd.ms-powerpoint", extensions: [".ppt"], text: false },
+    { contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", extensions: [".pptx"], text: false },
+    { contentType: "application/x-rar-compressed", extensions: [".rar"], text: false },
+    { contentType: "application/rtf", extensions: [".rtf"], text: false },
+    { contentType: "application/x-sh", extensions: [".sh"], text: false },
+    { contentType: "image/svg+xml", extensions: [".svg"], text: true },
+    { contentType: "application/x-shockwave-flash", extensions: [".swf"], text: false },
+    { contentType: "application/x-tar", extensions: [".tar"], text: false },
+    { contentType: "image/tiff", extensions: [".tif", ".tiff"], text: false },
+    { contentType: "video/mp2t", extensions: [".ts"], text: false },
+    { contentType: "font/ttf", extensions: [".ttf"], text: false },
+    { contentType: "text/plain", extensions: [".txt"], text: true },
+    { contentType: "application/vnd.visio", extensions: [".vsd"], text: false },
+    { contentType: "audio/wav", extensions: [".wav"], text: false },
+    { contentType: "audio/webm", extensions: [".weba"], text: false },
+    { contentType: "video/webm", extensions: [".webm"], text: false },
+    { contentType: "application/manifest+json", extensions: [".webmanifest"], text: true },
+    { contentType: "image/webp", extensions: [".webp"], text: false },
+    { contentType: "font/woff", extensions: [".woff"], text: false },
+    { contentType: "font/woff2", extensions: [".woff2"], text: false },
+    { contentType: "application/xhtml+xml", extensions: [".xhtml"], text: true },
+    { contentType: "application/vnd.ms-excel", extensions: [".xls"], text: false },
+    { contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", extensions: [".xlsx"], text: false },
+    { contentType: "application/xml", extensions: [".xml"], text: true },
+    { contentType: "application/vnd.mozilla.xul+xml", extensions: [".xul"], text: true },
+    { contentType: "application/zip", extensions: [".zip"], text: false },
+    { contentType: "video/3gpp", extensions: [".3gp"], text: false },
+    { contentType: "video/3gpp2", extensions: [".3g2"], text: false },
+    { contentType: "application/x-7z-compressed", extensions: [".7z"], text: false },
+    { contentType: "application/javascript", extensions: [], text: true },
+    { contentType: "application/ecmascript", extensions: [], text: true },
+    { contentType: "application/graphql", extensions: [], text: true },
+    { contentType: "application/x-www-form-urlencoded", extensions: [], text: true },
+].map(record => Object.freeze({
+    ...record, extensions: Object.freeze(record.extensions)
+})));
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "f", 0, /* binding */ contentTypes
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 5724
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   KU: () => (/* reexport safe */ _content_js__WEBPACK_IMPORTED_MODULE_0__.K),
+/* harmony export */   gt: () => (/* reexport safe */ _contentType_js__WEBPACK_IMPORTED_MODULE_1__.gt),
+/* harmony export */   sv: () => (/* reexport safe */ _content_js__WEBPACK_IMPORTED_MODULE_0__.s),
+/* harmony export */   tl: () => (/* reexport safe */ _contentType_js__WEBPACK_IMPORTED_MODULE_1__.tl),
+/* harmony export */   uQ: () => (/* reexport safe */ _contentType_js__WEBPACK_IMPORTED_MODULE_1__.uQ),
+/* harmony export */   v5: () => (/* reexport safe */ _contentType_js__WEBPACK_IMPORTED_MODULE_1__.v5)
+/* harmony export */ });
+/* harmony import */ var _content_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2481);
+/* harmony import */ var _contentType_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7233);
+/* harmony import */ var _contentTypes_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9572);
+
+
+
+
+
+/***/ },
+
+/***/ 8584
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   C: () => (/* binding */ getClockOffset)
+/* harmony export */ });
+/********************************************************************************
+ * Copyright (C) 2026 CoCreate and Contributors.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+let clockOffset = 0;
+const isBrowser = typeof window !== 'undefined' && typeof window.document !== 'undefined';
+
+// Runs EXACTLY ONCE across your entire app load
+if (isBrowser) {
+  const t0 = Date.now();
+  fetch('/api/ping', { method: 'HEAD' })
+    .then((res) => {
+      const serverDateStr = res.headers.get('date');
+      if (serverDateStr) {
+        const t1 = Date.now();
+        const tServer = new Date(serverDateStr).getTime();
+        const latency = Math.floor((t1 - t0) / 2);
+        clockOffset = tServer - (t0 + latency);
+      }
+    })
+    .catch(() => {
+      clockOffset = 0;
+    });
+}
+
+/**
+ * Returns the cached time offset in milliseconds.
+ * Always 0 on the server (NTP-managed) or fallback.
+ */
+function getClockOffset() {
+  return clockOffset;
+}
+
+/***/ },
+
+/***/ 3228
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   r: () => (/* binding */ getValueFromObject)
+/* harmony export */ });
+function getValueFromObject(object = {}, path = "", throwError = false) {
+	try {
+		if ((!Array.isArray(object) && !Object.keys(object).length) || !path) {
+			if (throwError) throw new Error("Invalid input to getValueFromObject");
+			return;
+		}
+
+		path = path.replace(/\[(\d+)\]/g, ".$1").replace(/^\./, "");
+
+		let data = object,
+			subpath = path.split(".");
+
+		for (let i = 0; i < subpath.length; i++) {
+			if (throwError && !(subpath[i] in data))
+				throw new Error("Key not found in object: " + subpath[i]);
+
+			data = data[subpath[i]];
+			if (!data) break;
+		}
+
+		return data;
+	} catch (error) {
+		if (throwError) throw error;
+	}
+}
+
+
+/***/ },
+
+/***/ 4456
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* unused harmony exports statistics, createCentroidAccumulator */
+// Pure numerical helpers; no evaluator or database dependencies.
+function number(x) {
+    if (!Number.isFinite(x)) throw new TypeError('Expected a finite number');
+    return x;
+}
+function vector(a) {
+    if (!Array.isArray(a) && !(ArrayBuffer.isView(a) && typeof a.length === 'number')) throw new TypeError('Expected numeric array');
+    return a;
+}
+function pair(a,b) {
+    vector(a); vector(b);
+    if (a.length !== b.length) throw new RangeError('Dimension mismatch');
+}
+function finite(x) { if (!Number.isFinite(x)) throw new RangeError('Numerical overflow'); return x; }
+function statistics(a, sample = false) {
+    vector(a); let sum=0, mean=0, m2=0, min=Infinity, max=-Infinity;
+    for(let i=0;i<a.length;i++) {
+        const x=number(a[i]); sum+=x; const delta=x-mean; mean+=delta/(i+1); m2+=delta*(x-mean); min=Math.min(min,x); max=Math.max(max,x);
+    }
+    const count=a.length, divisor=count-(sample?1:0);
+    const variance=divisor>0?finite(Math.max(0,m2/divisor)):null;
+    return {count,sum:finite(sum),mean:count?finite(mean):null,min:count?min:null,max:count?max:null,variance,standardDeviation:variance===null?null:Math.sqrt(variance)};
+}
+function weighted(a,w) {
+    pair(a,w); let sum=0,total=0;
+    for(let i=0;i<a.length;i++){const x=number(a[i]), k=number(w[i]); if(k<0)throw new RangeError('Negative weight');sum+=x*k;total+=k;}
+    return [finite(sum),finite(total)];
+}
+const Statistics=Object.freeze({statistics,mean:a=>statistics(a).mean,variance:(a,s)=>statistics(a,s).variance,standardDeviation:(a,s)=>statistics(a,s).standardDeviation,weightedSum:(a,w)=>weighted(a,w)[0],weightedMean:(a,w)=>{const [s,t]=weighted(a,w);return t?finite(s/t):null;}});
+function combine(a,b,sign){pair(a,b);const out=new Array(a.length);for(let i=0;i<a.length;i++)out[i]=finite(number(a[i])+sign*number(b[i]));return out;}
+function scale(a,k){vector(a);number(k);const out=new Array(a.length);for(let i=0;i<a.length;i++)out[i]=finite(number(a[i])*k);return out;}
+function magnitude(a){vector(a);let max=0,s=0;for(let i=0;i<a.length;i++){const x=Math.abs(number(a[i]));if(x>max){s=1+s*(max/x)**2;max=x;}else if(x)s+=(x/max)**2;}return finite(max*Math.sqrt(s));}
+function dot(a,b){pair(a,b);let s=0;for(let i=0;i<a.length;i++)s+=number(a[i])*number(b[i]);return finite(s);}
+function euclidean(a,b){pair(a,b);let max=0,s=0;for(let i=0;i<a.length;i++){const x=Math.abs(finite(number(a[i])-number(b[i])));if(x>max){s=1+s*(max/x)**2;max=x;}else if(x)s+=(x/max)**2;}return finite(max*Math.sqrt(s));}
+function manhattan(a,b){pair(a,b);let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(number(a[i])-number(b[i]));return finite(s);}
+function cosineSimilarity(a,b){pair(a,b);const x=magnitude(a),y=magnitude(b);if(!x||!y)return null;let s=0;for(let i=0;i<a.length;i++)s+=(a[i]/x)*(b[i]/y);return Math.max(-1,Math.min(1,s));}
+function centroid(points,weights){vector(points);if(weights!==undefined)pair(points,weights);if(!points.length)return null;const out=new Array(vector(points[0]).length).fill(0);let total=0;for(let i=0;i<points.length;i++){const p=points[i];pair(out,p);const w=weights===undefined?1:number(weights[i]);if(w<0)throw new RangeError('Negative weight');total+=w;for(let j=0;j<out.length;j++)out[j]+=number(p[j])*w;}finite(total);return total?out.map(x=>finite(x/total)):null;}
+const Vector=Object.freeze({add:(a,b)=>combine(a,b,1),subtract:(a,b)=>combine(a,b,-1),scale,dot,magnitude,normalize:a=>{const m=magnitude(a);return m?Array.from(a,x=>x/m):null;},euclidean,manhattan,cosineSimilarity,cosineDistance:(a,b)=>{const s=cosineSimilarity(a,b);return s===null?null:1-s;},centroid});
+const radians=x=>number(x)*Math.PI/180, degrees=x=>number(x)*180/Math.PI;
+// Match Utils coordinate representations; retain Evaluate's strict error contract.
+function coordinates(p){
+    let lat,lon;
+    if(Array.isArray(p)&&p.length>=2)[lon,lat]=p;
+    else if(p&&typeof p==='object'){
+        if(p.type==='Point')return coordinates(p.coordinates);
+        lat=p.latitude??p.lat;lon=p.longitude??p.lng??p.lon;
+    }
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new RangeError('Invalid coordinates');
+    return [radians(lat),radians(lon)];
+}
+// Same great-circle formula and mean Earth radius as Utils; meters remain public.
+function distance(a,b,radius=6371008.8){const [p,l]=coordinates(a),[q,m]=coordinates(b);if(number(radius)<=0)throw new RangeError('Invalid radius');const h=Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin((m-l)/2)**2;return finite(2*radius*Math.atan2(Math.sqrt(Math.min(1,h)),Math.sqrt(Math.max(0,1-h))));}
+function sphericalCentroid(points,weights){vector(points);if(weights!==undefined)pair(points,weights);let x=0,y=0,z=0,totalWeight=0;for(let i=0;i<points.length;i++){const [p,l]=coordinates(points[i]);const w=weights===undefined?1:number(weights[i]);if(w<0)throw new RangeError('Negative weight');x+=w*Math.cos(p)*Math.cos(l);y+=w*Math.cos(p)*Math.sin(l);z+=w*Math.sin(p);totalWeight+=w;}finite(totalWeight);if(!totalWeight||Math.hypot(x,y,z)<=totalWeight*1e-15)return null;return {latitude:degrees(Math.atan2(z,Math.hypot(x,y))),longitude:degrees(Math.atan2(y,x)),totalWeight};}
+const Spatial=Object.freeze({radians,degrees,distance,centroid:sphericalCentroid});
+
+// Exact neighborhood analysis. No index, DB, or evaluator dependency.
+const metrics = Object.freeze({euclidean, manhattan, cosine: Vector.cosineDistance, spherical: distance});
+function neighborhood(points, options = {}) {
+    if (!Array.isArray(points)) throw new TypeError('Expected points array');
+    const {metric = 'euclidean', radius, weights, minPoints = 1} = options;
+    if (!Object.hasOwn(metrics, metric)) throw new RangeError('Unknown metric');
+    if (number(radius) < 0) throw new RangeError('Negative radius');
+    if (!Number.isSafeInteger(minPoints) || minPoints < 1) throw new RangeError('Invalid minPoints');
+    if (weights !== undefined) pair(points, weights);
+    const measure = metrics[metric], n = points.length;
+    const counts = new Array(n).fill(1), totals = new Array(n), w = new Array(n);
+    for (let i=0;i<n;i++) {
+        w[i] = weights === undefined ? 1 : number(weights[i]);
+        if (w[i]<0) throw new RangeError('Negative weight');
+        if (measure(points[i],points[i]) === null) throw new RangeError('Undefined distance');
+        if (i && metric !== 'spherical') pair(points[0],points[i]);
+        totals[i]=w[i];
+    }
+    for (let i=0;i<n;i++) for(let j=i+1;j<n;j++) {
+        const d=measure(points[i],points[j]);
+        if(d===null) throw new RangeError('Undefined distance');
+        if(d<=radius){counts[i]++;counts[j]++;totals[i]+=w[j];totals[j]+=w[i];}
+    }
+    const result=new Array(n);
+    for(let i=0;i<n;i++) result[i]={index:i,count:counts[i],weight:finite(totals[i]),core:counts[i]>=minPoints};
+    return result;
+}
+function peak(points, options) {
+    const rows=neighborhood(points,options); let best=null;
+    for(const row of rows) if(row.core && (!best || row.weight>best.weight)) best=row;
+    return best;
+}
+const Density=Object.freeze({neighborhood,peak,cluster});
+
+// Request-local streaming accumulation, with no retained input collection.
+function createCentroidAccumulator(metric='euclidean') {
+    if(metric!=='euclidean' && metric!=='spherical') throw new RangeError('Unknown centroid geometry');
+    let sums=null,scratch=null,totalWeight=0,count=0;
+    return {
+        add(point, weight=1) {
+            number(weight); if(weight<0)throw new RangeError('Negative weight');
+            let p=point;
+            if(metric==='spherical'){const [lat,lon]=coordinates(point);p=[Math.cos(lat)*Math.cos(lon),Math.cos(lat)*Math.sin(lon),Math.sin(lat)];}
+            vector(p); if(sums)pair(sums,p);
+            const next=scratch || new Array(p.length);
+            for(let i=0;i<p.length;i++)next[i]=finite((sums?.[i]??0)+number(p[i])*weight);
+            const total=finite(totalWeight+weight);
+            scratch=sums; sums=next;totalWeight=total;count++;
+        },
+        result() {
+            let center=null;
+            if(totalWeight && metric==='euclidean')center=sums.map(x=>finite(x/totalWeight));
+            if(totalWeight && metric==='spherical' && Math.hypot(...sums)>totalWeight*1e-15)center={latitude:degrees(Math.atan2(sums[2],Math.hypot(sums[0],sums[1]))),longitude:degrees(Math.atan2(sums[1],sums[0]))};
+            return {count,totalWeight,centroid:center};
+        }
+    };
+}
+
+// Exact DBSCAN with linear auxiliary storage; neighborhoods are scanned on demand.
+function cluster(points, options = {}) {
+    const rows = neighborhood(points, options);
+    const measure = metrics[options.metric ?? 'euclidean'];
+    const radius = options.radius;
+    const labels = new Array(points.length).fill(-1);
+    let count = 0;
+    for (let i = 0; i < points.length; i++) {
+        if (!rows[i].core || labels[i] !== -1) continue;
+        const queue = [i];
+        labels[i] = count;
+        for (let k = 0; k < queue.length; k++) {
+            const a = queue[k];
+            for (let j = 0; j < points.length; j++) {
+                if (labels[j] !== -1 || measure(points[a], points[j]) > radius) continue;
+                labels[j] = count;
+                if (rows[j].core) queue.push(j);
+            }
+        }
+        count++;
+    }
+    return {labels, count};
+}
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "Hm", 0, /* binding */ Spatial,
+/* harmony export */   "K$", 0, /* binding */ Statistics,
+/* harmony export */   "Mi", 0, /* binding */ Vector,
+/* harmony export */   "Vd", 0, /* binding */ Density
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ 4940
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   H3: () => (/* binding */ queryElementsAll),
+/* harmony export */   a5: () => (/* binding */ queryElements)
+/* harmony export */ });
+/* unused harmony export checkMediaQueries */
+const queryTypes = [
+	"$closest",
+	"$matches",
+	"$parent",
+	"$next",
+	"$previous",
+	"$document",
+	"$frame",
+	"$contentDocument",
+	"$activeElement",
+	"$clickedElement",
+	"$hoveredElement",
+	"$top"
+];
+
+const regexPatternString = `(?:${queryTypes
+	.map((type) => type.replace("$", "\\$"))
+	.join("|")})`;
+
+const queryTypesRegex = new RegExp(regexPatternString);
+
+const mediaRanges = {
+	xs: [0, 575],
+	sm: [576, 768],
+	md: [769, 992],
+	lg: [993, 1200],
+	xl: [1201, 0]
+};
+
+function checkMediaQueries(selector) {
+	if (selector && selector.includes("@")) {
+		const viewportWidth = window.innerWidth;
+		let mediaViewport = false;
+
+		let screenSizes = selector.split("@");
+		selector = screenSizes.shift();
+
+		for (let screenSize of screenSizes) {
+			if (mediaRanges.hasOwnProperty(screenSize)) {
+				const [minWidth, maxWidth] = mediaRanges[screenSize];
+				if (viewportWidth >= minWidth && viewportWidth <= maxWidth) {
+					mediaViewport = true;
+					break;
+				}
+			}
+		}
+		if (!mediaViewport) return false;
+	}
+
+	return selector;
+}
+
+function queryType(element, type) {
+	if (!element) return null;
+
+	switch (type) {
+		case "$top":
+			return (element.nodeType === 9
+				? element.defaultView
+				: element.ownerDocument?.defaultView
+			)?.top.document;
+		case "$frame":
+			if (element.nodeType === 9) return element.defaultView?.frameElement;
+			return element;
+		case "$contentDocument":
+			return element.contentDocument;
+		case "$activeElement": {
+			const doc = element.nodeType === 9 ? element : element.document || element.ownerDocument;
+			return doc?.activeElement;
+		}
+		case "$clickedElement": {
+			if (element.tagName === "IFRAME") {
+				const doc = element.contentDocument;
+				return element.clickedElement ?? doc?.clickedElement;
+			}
+			const doc = element.nodeType === 9 ? element : element.document || element.ownerDocument;
+			return doc?.clickedElement;
+		}
+		case "$hoveredElement": {
+			if (element.tagName === "IFRAME") {
+				const doc = element.contentDocument;
+				return element.hoveredElement ?? doc?.hoveredElement;
+			}
+			const doc = element.nodeType === 9 ? element : element.document || element.ownerDocument;
+			return doc?.hoveredElement;
+		}
+		case "$document":
+			return element.nodeType === 9 ? element : element.document || element.ownerDocument;
+		case "$closest":
+			return element.nodeType === 9 ? element : element.ownerDocument;
+		case "$parent":
+			if (element.nodeType === 9) {
+				return element.defaultView !== window.top
+					? element.defaultView.parent.document
+					: null;
+			}
+			return element.parentElement;
+		case "$next":
+			return element.nextElementSibling;
+		case "$previous":
+			return element.previousElementSibling;
+		default:
+			return null;
+	}
+}
+
+function querySelector(element, selector) {
+	if (!element) return null;
+	// Permit a Window context to query its document when supplied directly.
+	if (element.document) element = element.document;
+	const queryAll = selector.endsWith("[]");
+	const actualSelector = queryAll ? selector.slice(0, -2) : selector;
+	return queryAll
+		? element.querySelectorAll(actualSelector)
+		: element.querySelector(actualSelector);
+}
+
+// Split only outside CSS brackets, parentheses, strings, and escapes.
+function splitSelector(selector, separator, firstOnly = false) {
+	const parts = [];
+	let start = 0;
+	let depth = 0;
+	let quote = "";
+	for (let i = 0; i < selector.length; i++) {
+		const char = selector[i];
+		if (char === "\\") {
+			i++;
+			continue;
+		}
+		if (quote) {
+			if (char === quote) quote = "";
+		} else if (char === '"' || char === "'") {
+			quote = char;
+		} else if (char === "[" || char === "(") {
+			depth++;
+		} else if (char === "]" || char === ")") {
+			depth--;
+		} else if (!depth && separator.test(char)) {
+			parts.push(selector.slice(start, i).trim());
+			if (firstOnly) return [...parts, selector.slice(i).trim()];
+			start = i + 1;
+		}
+	}
+	return firstOnly ? [selector, ""] : [...parts, selector.slice(start).trim()];
+}
+
+function queryElements({ element, prefix, selector } = {}) {
+	try {
+		if (!element) return [];
+
+		let elements = new Set();
+
+		if (!selector && element.nodeType === 1) {
+			const queryName = prefix ? `${prefix}-query` : null;
+			// Query expressions such as "$closest form" are syntax for this
+			// parser, not values for the AST-aware getAttribute override.
+			if (!queryName || !element.hasAttribute(queryName)) return [];
+			selector = element.attributes.getNamedItem(queryName)?.value;
+		}
+
+		let selectors = splitSelector(selector, /,/);
+		for (let i = 0; i < selectors.length; i++) {
+			if (!selectors[i]) continue;
+
+			let queriedElement = element;
+
+			if (selectors[i].includes("@")) {
+				selectors[i] = checkMediaQueries(selectors[i]);
+				if (selectors[i] === false) continue;
+			}
+
+			let remainingSelector = selectors[i].trim();
+			// $this is a leading guard, not a traversal operator.
+			if (remainingSelector.startsWith("$this")) {
+				const [selfSelector, remaining] = splitSelector(remainingSelector.slice(5), /\s/, true);
+				if (selfSelector && !queriedElement.matches?.(selfSelector)) continue;
+				remainingSelector = remaining;
+			}
+			let match;
+
+			while ((match = queryTypesRegex.exec(remainingSelector)) !== null) {
+				const matchIndex = match.index;
+				const operator = match[0];
+
+				const part = remainingSelector
+					.substring(0, matchIndex)
+					.trim()
+					.replace(/,$/, "");
+				if (part) {
+					queriedElement = querySelector(queriedElement, part);
+					if (!queriedElement) break;
+				}
+
+				remainingSelector = remainingSelector
+					.substring(matchIndex + operator.length)
+					.trim();
+
+				if (operator === "$closest") {
+					let [closest, remaining] = splitSelector(remainingSelector, /\s/, true);
+					queriedElement = queriedElement.closest(closest);
+					remainingSelector = remaining;
+				} else if (operator === "$matches") {
+					const [matchSelector, remaining] = splitSelector(remainingSelector, /\s/, true);
+					if (!matchSelector || !queriedElement.matches?.(matchSelector)) {
+						queriedElement = null;
+					}
+					remainingSelector = remaining;
+				} else {
+					queriedElement = queryType(queriedElement, operator);
+				}
+
+				if (!queriedElement) break;
+			}
+
+			if (!queriedElement) continue;
+
+			if (remainingSelector) {
+				queriedElement = querySelector(queriedElement, remainingSelector);
+			}
+
+			// nodeType checks work across iframe realms, where Element, NodeList,
+			// and HTMLCollection constructors differ from the parent window's.
+			if (queriedElement?.nodeType === 1) {
+				elements.add(queriedElement);
+			} else if (queriedElement && typeof queriedElement[Symbol.iterator] === "function") {
+				for (const el of queriedElement) {
+					if (el?.nodeType === 1) elements.add(el);
+				}
+			}
+		}
+
+		return Array.from(elements);
+	} catch (e) {
+		console.error(
+			`CoCreate: Error in queryElements with selector: "${selector}".`,
+			e
+		);
+		return [];
+	}
+}
+
+function queryElementsAll({ element, prefix, selector } = {}) {
+	if (!element) return [];
+
+	if (!selector && element?.nodeType === 1) {
+		const queryName = prefix ? `${prefix}-query` : null;
+		if (!queryName || !element.hasAttribute(queryName)) return [];
+		selector = element.attributes.getNamedItem(queryName)?.value;
+	}
+
+	if (typeof selector !== "string" || !selector.trim()) return [];
+
+	const allSelectors = splitSelector(selector, /,/)
+		.map((item) => item.trim())
+		.map((item) => item && (item.endsWith("[]") ? item : `${item}[]`))
+		.join(", ");
+
+	return queryElements({ element, prefix, selector: allSelectors });
+}
+
+
+/***/ },
+
+/***/ 8582
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   L: () => (/* binding */ uid),
+/* harmony export */   u: () => (/* binding */ uuid)
+/* harmony export */ });
+const isBrowser = typeof window !== "undefined" && typeof window.document !== "undefined";
+
+function randomBytes(length) {
+    const bytes = new Uint8Array(length);
+    const cryptoObj = isBrowser ? (window.crypto || window.msCrypto) : globalThis.crypto;
+
+    if (cryptoObj && cryptoObj.getRandomValues) {
+        cryptoObj.getRandomValues(bytes);
+    } else {
+        for (let i = 0; i < bytes.length; i++) {
+            bytes[i] = Math.floor(Math.random() * 256);
+        }
+    }
+
+    return bytes;
+}
+
+/** Generates a full UUIDv7 with a millisecond Unix timestamp prefix. */
+function uuid() {
+    const bytes = randomBytes(16);
+    let timestamp = Date.now();
+
+    for (let i = 5; i >= 0; i--) {
+        bytes[i] = timestamp & 0xff;
+        timestamp = Math.floor(timestamp / 256);
+    }
+
+    bytes[6] = (bytes[6] & 0x0f) | 0x70;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+    const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** Generates a random hexadecimal UID of the requested length. */
+function uid(length = 8) {
+    const targetLength = Math.max(0, Math.min(Math.floor(Number(length) || 0), 36));
+    return Array.from(randomBytes(Math.ceil(targetLength / 2)), byte => byte.toString(16).padStart(2, "0"))
+        .join("")
+        .substring(0, targetLength);
+}
+
+
+/***/ },
+
+/***/ 6814
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   mv: () => (/* reexport safe */ _modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__.mv)
+/* harmony export */ });
+/* harmony import */ var _modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8076);
+/* harmony import */ var _modules_evaluate_index_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(847);
+/* harmony import */ var _modules_evaluate_operators_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(1550);
+
+
+
+
+
+/* unused harmony default export */ var __WEBPACK_DEFAULT_EXPORT__ = (Object.assign(_modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__/* .evaluateAsync */ .mv, { init: _modules_evaluate_server_js__WEBPACK_IMPORTED_MODULE_0__/* .init */ .Ts }));
+
+
+/***/ },
+
 /***/ 5670
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -18141,7 +22811,7 @@ function uid(length = 8) {
 /* harmony export */   AU: () => (/* binding */ off),
 /* harmony export */   Ic: () => (/* binding */ emit)
 /* harmony export */ });
-/* harmony import */ var _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7512);
+/* harmony import */ var _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6814);
 
 
 // One registry pair per loaded copy of this package in each JS runtime.
@@ -26826,7 +31496,7 @@ function buildSitemapXml(files = [], domain = "") {
 
 /***/ },
 
-/***/ 4456
+/***/ 9694
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -27314,7 +31984,7 @@ function parseMime(object, { utils, maxDepth = 20, maxParts = 1000 } = {}) {
 /* unused harmony exports verifySpf, verifyDmarc */
 /* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8299);
 /* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3538);
-/* harmony import */ var _authentication_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4456);
+/* harmony import */ var _authentication_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9694);
 
 
 
@@ -27865,7 +32535,7 @@ async function init(server) {
 /* harmony export */ });
 /* harmony import */ var node_net__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8299);
 /* harmony import */ var node_tls__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7893);
-/* harmony import */ var _core_authentication_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4456);
+/* harmony import */ var _core_authentication_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9694);
 /* harmony import */ var node_dns_promises__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3538);
 /* harmony import */ var _core_message_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3585);
 
@@ -39983,6 +44653,32 @@ function uuid() {
 }
 
 /**
+ * Extracts the UTC Unix timestamp from a UUIDv7.
+ *
+ * Accepts the standard dashed form or its 32-character dashless form.
+ *
+ * @param {string} value - A UUIDv7 string.
+ * @returns {number} The Unix timestamp in milliseconds.
+ * @throws {TypeError} If value is not a valid UUIDv7 string.
+ */
+function decodeUuid(value) {
+    const dashed = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const dashless = /^[0-9a-f]{32}$/i;
+    if (typeof value !== "string" || (!dashed.test(value) && !dashless.test(value))) {
+        throw new TypeError("A dashed or dashless UUIDv7 is required.");
+    }
+
+    const hex = value.replaceAll("-", "");
+    if (hex[12].toLowerCase() !== "7" || !/[89ab]/i.test(hex[16])) {
+        throw new TypeError("A valid UUIDv7 is required.");
+    }
+    return Number.parseInt(hex.slice(0, 12), 16);
+}
+
+/** Decode a UUIDv7 to its Unix timestamp in milliseconds. */
+uuid.decode = decodeUuid;
+
+/**
  * Generates a random hexadecimal unique identifier.
  *
  * @param {number} [length=8] - The desired identifier length (maximum 36).
@@ -40307,11 +45003,13 @@ function getValueFromObject(object = {}, path = "", throwError = false) {
 /* harmony export */   LT: () => (/* binding */ sortData),
 /* harmony export */   Nw: () => (/* binding */ searchData),
 /* harmony export */   VR: () => (/* binding */ queryData),
+/* harmony export */   YM: () => (/* binding */ compileQuery),
 /* harmony export */   kh: () => (/* binding */ isEqualArray),
 /* harmony export */   ob: () => (/* binding */ isEqualObject)
 /* harmony export */ });
-/* unused harmony export compileQuery */
 /* harmony import */ var _geo_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8756);
+/* harmony import */ var _vector_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(4542);
+
 
 
 // Equality
@@ -40450,6 +45148,25 @@ function matchesRegex(value, expression) {
     return Array.isArray(value) ? value.some(matches) : matches(value);
 }
 
+function compileDistance(expected, similarity = false) {
+    if (!expected || typeof expected !== "object" || Array.isArray(expected) ||
+        !Object.hasOwn(expected, "center")) return () => false;
+    const comparisons = Object.keys(expected).filter(key => key !== "center" && key !== "metric");
+    if (!comparisons.length || comparisons.some(key =>
+        !["$eq", "$ne", "$lt", "$lte", "$gt", "$gte"].includes(key) ||
+        !Number.isFinite(expected[key]))) return () => false;
+    const distance = (similarity ? _vector_js__WEBPACK_IMPORTED_MODULE_1__/* .prepareSimilarity */ .N3 : _vector_js__WEBPACK_IMPORTED_MODULE_1__/* .prepareDistance */ .Jl)(expected.center, expected.metric);
+    const conditions = comparisons.map(key => [key, expected[key]]);
+    return value => {
+        const result = distance(value);
+        if (!Number.isFinite(result)) return false;
+        for (const [key, threshold] of conditions) {
+            if (!matchQueryOperator(result, key, threshold)) return false;
+        }
+        return true;
+    };
+}
+
 function matchQueryOperator(value, operator, expected, options, document) {
     switch (operator) {
         case "$eq": return isEqualValue(value, expected);
@@ -40491,6 +45208,8 @@ function matchQueryOperator(value, operator, expected, options, document) {
                 (Array.isArray(value)
                     ? value.some(item => typeof item === "number" && item % expected[0] === expected[1])
                     : typeof value === "number" && value % expected[0] === expected[1]);
+        case "$distance": return compileDistance(expected)(value);
+        case "$similarity": return compileDistance(expected, true)(value);
         case "$geoWithin": {
             if (!expected || typeof expected !== "object") return false;
             const shapes = ["$box", "$polygon", "$radius"].filter(shape => Object.hasOwn(expected, shape))
@@ -40568,6 +45287,8 @@ function compileField(condition) {
             const options = condition.$options;
             let expression;
             conditions.push(value => matchesRegex(value, expression ??= createQueryRegex(expected, options)));
+        } else if (operator === "$distance" || operator === "$similarity") {
+            conditions.push(compileDistance(expected, operator === "$similarity"));
         } else if (!operator.startsWith("$")) {
             const read = prepareQueryPath(operator);
             const matches = compileField(expected);
@@ -40838,16 +45559,19 @@ function sortValueReader(key) {
 function sortData(data, sort) {
     if (data.length < 2) return data.sort();
 
-    const fields = Array.from(sort, ({ key, direction, near }) => {
+    const fields = Array.from(sort, ({ key, direction, near, metric, similarity }) => {
+        const measure = near !== undefined ? (similarity === true || metric === "dot"
+            ? (0,_vector_js__WEBPACK_IMPORTED_MODULE_1__/* .prepareSimilarity */ .N3)(near, metric)
+            : (0,_vector_js__WEBPACK_IMPORTED_MODULE_1__/* .prepareDistance */ .Jl)(near, metric === undefined ? "haversine" : metric)) : undefined
         const distances = near !== undefined ? new WeakMap() : undefined
         const distance = near !== undefined ? (record, value) => {
-            if (record === null || typeof record !== "object") return (0,_geo_js__WEBPACK_IMPORTED_MODULE_0__/* .geoDistance */ .Je)(value, near)
-            if (!distances.has(record)) distances.set(record, (0,_geo_js__WEBPACK_IMPORTED_MODULE_0__/* .geoDistance */ .Je)(value, near))
+            if (record === null || typeof record !== "object") return measure(value)
+            if (!distances.has(record)) distances.set(record, measure(value))
             return distances.get(record)
         } : undefined
         return {
             read: sortValueReader(key),
-            direction: direction === "desc" ? "desc" : "asc",
+            direction: direction === "desc" || (direction === undefined && near !== undefined && (similarity === true || metric === "dot")) ? "desc" : "asc",
             arrayKeys: new WeakMap(),
             distance
         }
@@ -41271,6 +45995,87 @@ async function applyUpdate(object, input, { apply = createUpdate } = {}) {
             ...(by !== undefined ? { "updated.by": by } : {})
         })
     };
+}
+
+
+/***/ },
+
+/***/ 4542
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Jl: () => (/* binding */ prepareDistance),
+/* harmony export */   N3: () => (/* binding */ prepareSimilarity)
+/* harmony export */ });
+/* unused harmony export vectorDistance */
+/* harmony import */ var _geo_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8756);
+// Pairwise distance primitives. Invalid inputs return NaN.
+
+
+function prepareMeasure(center, metric) {
+    if (metric === "haversine") return value => (0,_geo_js__WEBPACK_IMPORTED_MODULE_0__/* .geoDistance */ .Je)(value, center);
+    if (!["euclidean", "manhattan", "cosine", "chebyshev", "dot"].includes(metric) ||
+        !Array.isArray(center) || !center.length) return () => NaN;
+    const reference = center.slice();
+    let scale = 0;
+    for (let i = 0; i < reference.length; i++) {
+        if (!Number.isFinite(reference[i])) return () => NaN;
+        scale = Math.max(scale, Math.abs(reference[i]));
+    }
+    let norm = 0;
+    if (metric === "cosine") {
+        if (!scale) return () => NaN;
+        for (let i = 0; i < reference.length; i++) {
+            reference[i] /= scale;
+            norm += reference[i] * reference[i];
+        }
+        norm = Math.sqrt(norm);
+    }
+    return value => {
+        if (!Array.isArray(value) || value.length !== reference.length) return NaN;
+        let sum = 0, magnitude = 0, valueScale = 0;
+        for (let i = 0; i < value.length; i++) {
+            if (!Number.isFinite(value[i])) return NaN;
+            if (metric === "dot") sum += value[i] * reference[i];
+            else if (metric === "cosine") valueScale = Math.max(valueScale, Math.abs(value[i]));
+            else {
+                const delta = Math.abs(value[i] - reference[i]);
+                if (metric === "manhattan") sum += delta;
+                else if (metric === "chebyshev") sum = Math.max(sum, delta);
+                else sum += delta * delta;
+            }
+        }
+        if (metric === "euclidean") {
+            if (Number.isFinite(sum) && sum > 0) return Math.sqrt(sum);
+            // Recover from overflow or underflow in squared differences.
+            let distance = 0;
+            for (let i = 0; i < value.length; i++) distance = Math.hypot(distance, value[i] - reference[i]);
+            return distance;
+        }
+        if (metric !== "cosine") return Number.isFinite(sum) ? sum : NaN;
+        if (!valueScale) return NaN;
+        for (let i = 0; i < value.length; i++) {
+            const component = value[i] / valueScale;
+            sum += component * reference[i];
+            magnitude += component * component;
+        }
+        return 1 - Math.max(-1, Math.min(1, sum / (Math.sqrt(magnitude) * norm)));
+    };
+}
+
+function prepareDistance(center, metric = "euclidean") {
+    return metric === "dot" ? () => NaN : prepareMeasure(center, metric);
+}
+
+function vectorDistance(value, center, metric = "euclidean") {
+    return prepareDistance(center, metric)(value);
+}
+
+// Similarity scores increase with relevance; distance decreases.
+function prepareSimilarity(center, metric = "cosine") {
+    if (metric !== "cosine" && metric !== "dot") return () => NaN;
+    const measure = prepareMeasure(center, metric);
+    return metric === "dot" ? measure : value => 1 - measure(value);
 }
 
 
@@ -42598,25 +47403,22 @@ const Workflow = { init, execute };
 (__webpack_module__, __unused_webpack___webpack_exports__, __webpack_require__) {
 
 __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependencies__, __webpack_async_result__) => { try {
-/* harmony import */ var node_fs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9627);
-/* harmony import */ var node_path__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5663);
-/* harmony import */ var node_url__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9061);
-/* harmony import */ var _cocreate_fetch__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(2487);
-/* harmony import */ var _cocreate_send__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(7243);
-/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(9683);
-/* harmony import */ var _cocreate_events__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(5670);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(882);
-/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(6628);
-/* harmony import */ var _cocreate_db__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(6192);
-/* harmony import */ var _cocreate_kms__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(6864);
-/* harmony import */ var _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(9481);
-/* harmony import */ var _cocreate_authorize__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(2029);
-/* harmony import */ var _cocreate_api__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(8195);
-/* harmony import */ var _cocreate_workflow__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(9978);
-/* harmony import */ var _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(7512);
-/* harmony import */ var _cocreate_log__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(9241);
-/* harmony import */ var _cocreate_worker__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(2979);
-/* harmony import */ var _cocreate_state__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(652);
+/* harmony import */ var _cocreate_fetch__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2487);
+/* harmony import */ var _cocreate_send__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7243);
+/* harmony import */ var _cocreate_config__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(9683);
+/* harmony import */ var _cocreate_events__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5670);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(882);
+/* harmony import */ var _cocreate_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(6628);
+/* harmony import */ var _cocreate_db__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(6192);
+/* harmony import */ var _cocreate_kms__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(6864);
+/* harmony import */ var _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(9481);
+/* harmony import */ var _cocreate_authorize__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(2029);
+/* harmony import */ var _cocreate_api__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(8195);
+/* harmony import */ var _cocreate_workflow__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(9978);
+/* harmony import */ var _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(7512);
+/* harmony import */ var _cocreate_log__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(9241);
+/* harmony import */ var _cocreate_worker__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(2979);
+/* harmony import */ var _cocreate_state__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(652);
 /********************************************************************************
  * Copyright (C) 2026 CoCreate and Contributors.
  *
@@ -42651,53 +47453,43 @@ __webpack_require__.a(__webpack_module__, async (__webpack_handle_async_dependen
 
 
 
-
-
-
 const server = {};
 
 try {
-    Object.assign(server, _cocreate_events__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .Ay);
-    server.config = await _cocreate_config__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A.init(server);
+    Object.assign(server, _cocreate_events__WEBPACK_IMPORTED_MODULE_3__/* ["default"] */ .Ay);
+    server.config = await _cocreate_config__WEBPACK_IMPORTED_MODULE_2__/* ["default"] */ .A.init(server);
 
     const { host, organizationId } = await server.config.prompt({
         organizationId: '',
         host: ''
     });
 
-    server.worker = await _cocreate_worker__WEBPACK_IMPORTED_MODULE_17__/* ["default"].init */ .Ay.init(server);
-    server.id = server.config.get('serverId') || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_8__/* .uuid */ .uR)();
+    server.worker = await _cocreate_worker__WEBPACK_IMPORTED_MODULE_14__/* ["default"].init */ .Ay.init(server);
+    server.id = server.config.get('serverId') || (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_5__/* .uuid */ .uR)();
     server.config.set('serverId', server.id);
     server.clusterId = server.config.get('clusterId');
     server.host = host || null;
     server.organizationId = organizationId || null;
 
-    server.deployment = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_7__/* .getDeployment */ .i)(server.id);
+    server.deployment = await (0,_cocreate_utils__WEBPACK_IMPORTED_MODULE_4__/* .getDeployment */ .i)(server.id);
     server.ip = server.deployment.location.ip;
 
-    server.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_3__/* ["default"] */ .A;
-    server.send = await _cocreate_send__WEBPACK_IMPORTED_MODULE_4__/* ["default"].init */ .Ay.init(server);
+    server.fetch = _cocreate_fetch__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .A;
+    server.send = await _cocreate_send__WEBPACK_IMPORTED_MODULE_1__/* ["default"].init */ .Ay.init(server);
     server.apiKey = server.config.get('apiKey');
 
-    const entryDirectory = (0,node_path__WEBPACK_IMPORTED_MODULE_1__.dirname)((0,node_path__WEBPACK_IMPORTED_MODULE_1__.resolve)(process.argv[1]));
-    const startupPath = (0,node_path__WEBPACK_IMPORTED_MODULE_1__.resolve)(entryDirectory, 'startup.js');
-    const { default: startup } = await import(/* webpackIgnore: true */ (0,node_url__WEBPACK_IMPORTED_MODULE_2__.pathToFileURL)(
-        (0,node_fs__WEBPACK_IMPORTED_MODULE_0__.existsSync)(startupPath) ? startupPath : (0,node_path__WEBPACK_IMPORTED_MODULE_1__.resolve)(entryDirectory, '../startup.js')
-    ).href);
-    await startup(server);
+    server.evaluate = _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .Ay.init(server);
+    server.db = await _cocreate_db__WEBPACK_IMPORTED_MODULE_6__/* ["default"] */ .A.init(server);
 
-    server.evaluate = _cocreate_evaluate__WEBPACK_IMPORTED_MODULE_15__/* ["default"].init */ .Ay.init(server);
-    server.db = await _cocreate_db__WEBPACK_IMPORTED_MODULE_9__/* ["default"] */ .A.init(server);
+    server.log = await _cocreate_log__WEBPACK_IMPORTED_MODULE_13__/* ["default"].init */ .Ay.init(server);
+    server.kms = await _cocreate_kms__WEBPACK_IMPORTED_MODULE_7__/* ["default"].init */ .Ay.init(server);
 
-    server.log = await _cocreate_log__WEBPACK_IMPORTED_MODULE_16__/* ["default"].init */ .Ay.init(server);
-    server.kms = await _cocreate_kms__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(server);
-
-    server.authenticate = _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_11__/* ["default"] */ .A.init(server);
-    server.authorize = _cocreate_authorize__WEBPACK_IMPORTED_MODULE_12__/* ["default"].init */ .Ay.init(server);
-    server.api = await _cocreate_api__WEBPACK_IMPORTED_MODULE_13__/* ["default"].init */ .Ay.init(server);
-    server.workflow = await _cocreate_workflow__WEBPACK_IMPORTED_MODULE_14__/* ["default"].init */ .Ay.init(server);
+    server.authenticate = _cocreate_authenticate__WEBPACK_IMPORTED_MODULE_8__/* ["default"] */ .A.init(server);
+    server.authorize = _cocreate_authorize__WEBPACK_IMPORTED_MODULE_9__/* ["default"].init */ .Ay.init(server);
+    server.api = await _cocreate_api__WEBPACK_IMPORTED_MODULE_10__/* ["default"].init */ .Ay.init(server);
+    server.workflow = await _cocreate_workflow__WEBPACK_IMPORTED_MODULE_11__/* ["default"].init */ .Ay.init(server);
     server.socket = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7177)))).SocketServer.init(server);
-    server.state = await _cocreate_state__WEBPACK_IMPORTED_MODULE_18__/* ["default"].init */ .Ay.init(server);
+    server.state = await _cocreate_state__WEBPACK_IMPORTED_MODULE_15__/* ["default"].init */ .Ay.init(server);
 
     if (server.isPrimary) {
         server.autoscaler = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(7995)))).default.init(server);
@@ -42716,7 +47508,7 @@ try {
         server.usage = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3989)))).default.init(server);
         server.notification = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(2675)))).default.init(server);
         server.agent = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(5148)))).default.init(server);
-        server.cron = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(8076)))).default.init(server);
+        server.cron = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(5695)))).default.init(server);
         server.mcp = await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(3735)))).default.init(server);
         await (await Promise.resolve(/* import() */).then(() => (__webpack_require__(8215)))).init(server);
     }
