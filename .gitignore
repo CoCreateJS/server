@@ -2,15 +2,6 @@
 # 1. Core Dependency Folders
 # ==============================================================================
 .certificates/
-/scripts/*
-!/scripts/build-storages.js
-!/scripts/build-plugins.js
-!/scripts/verify-plugins.js
-!/scripts/verify-storages.js
-!/scripts/verify-application.js
-!/scripts/verify-application-artifact.js
-!/scripts/package-application-archive.sh
-!/scripts/install-node-runtime.sh
 node_modules/
 jspm_packages/
 .pnp/
@@ -61,10 +52,9 @@ lerna-debug.log*
 # 3. Build Outputs & Bundlers (Rollup, Vite, Webpack, etc.)
 # ==============================================================================
 dist/*
-!dist/application/
-dist/application/*
-!dist/application/**
-build/
+!dist/server/
+dist/server/*
+!dist/server/**
 out/
 .next/
 .nuxt/
