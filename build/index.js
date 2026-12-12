@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const cwd = fileURLToPath(new URL("../", import.meta.url));
@@ -12,6 +13,7 @@ function run(command, args) {
 if (args.includes("--plugins")) {
     run(process.execPath, ["build/plugins.js"]);
 }
+rmSync(new URL("../dist/", import.meta.url), { recursive: true, force: true });
 run(process.execPath, ["node_modules/webpack/bin/webpack.js", "--config", "build/webpack.config.js"]);
 run(process.execPath, ["build/verify.js"]);
 run(process.execPath, ["build/verify-artifact.js"]);
