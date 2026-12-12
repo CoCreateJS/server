@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync, unlinkSync, chmodSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync, chmodSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -37,12 +37,12 @@ function saveConfig(path, config) {
     renameSync(path + '.tmp', path);
 }
 
-export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json') {
-    const bootstrap = JSON.parse(readFileSync(bootstrapPath, 'utf8'));
-    const { startup, node: _node, application, ...config } = bootstrap;
+export async function provision() {
     const directory = join(homedir(), '.cocreate');
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     const path = join(directory, 'config.js');
+    const source = JSON.parse(readFileSync(path, 'utf8').trim().replace(/^export\s+default\s+/, '').replace(/;$/, ''));
+    const { startup, node: _node, application, ...config } = source;
     if (process.getuid() !== 0 || !/^ID=ubuntu$/m.test(readFileSync('/etc/os-release', 'utf8')))
         throw new Error('Host provisioning requires Ubuntu and root.');
     if (!existsSync('/opt/cocreatews/index.js')) throw new Error('Application distribution missing.');
@@ -61,17 +61,13 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     if (!run('getcap', [process.execPath], true).includes('cap_net_bind_service=ep'))
         throw new Error('Node capability verification failed.');
 
-    const existing = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8').trim().replace(/^export\s+default\s+/, '').replace(/;$/, '')) : {};
-    if (existing.apiKey) {
-        if (existing.organizationId !== config.organizationId || existing.host !== config.host)
-            throw new Error('Existing configuration belongs to another deployment.');
-        Object.assign(config, existing);
-    } else if (!config.apiKey) {
+    if (!config.apiKey) {
         if (!config.token) throw new Error('Provisioning token required.');
         config.apiKey = await connect(config);
     }
     delete config.token;
-    saveConfig(path, config);
+    // Persist the exchanged key while retaining provisioning settings for retries.
+    saveConfig(path, { ...config, startup });
 
     // Dedicated provisioned host: replace existing UFW rules with the whitelist.
     run('ufw', ['--force', 'reset']);
@@ -95,7 +91,7 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     }
     writeFileSync('/etc/systemd/system/cocreatews.service', [
         '[Unit]', 'Description=CoCreate Server', 'After=network-online.target', 'Wants=network-online.target',
-        '[Service]', 'Type=simple', 'User=root', 'WorkingDirectory=/root',
+        '[Service]', 'Type=simple', 'User=root', 'WorkingDirectory=' + homedir(),
         'ExecStart=/opt/cocreate-node/current/bin/node' + quicFlag + ' --max-old-space-size-percentage=75 /opt/cocreatews/index.js',
         'Restart=on-failure', 'RestartSec=5', 'KillSignal=SIGTERM', 'TimeoutStopSec=110',
         'StandardOutput=journal+console', 'StandardError=journal+console',
@@ -105,12 +101,12 @@ export async function provision(bootstrapPath = '/root/.cocreate/bootstrap.json'
     run('systemctl', ['enable', '--now', 'cocreatews.service']);
     // Application modules own listener binding and readiness.
     run('systemctl', ['is-active', '--quiet', 'cocreatews.service']);
-    unlinkSync(bootstrapPath);
+    saveConfig(path, config);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     try {
-        await provision(process.argv[2]);
+        await provision();
     } catch {
         console.error('[@cocreate/server] Provisioning failed.');
         process.exitCode = 1;
