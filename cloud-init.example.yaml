@@ -30,5 +30,5 @@ runcmd:
       curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' "https://raw.githubusercontent.com/CoCreateJS/server/dev/install/$script.sh" -o "$INSTALLER/$script.sh"
     done
     bash "$INSTALLER/node.sh" 'https://github.com/CoCreateJS/nodejs/releases/download/v26.15.0-quic/node-v26.15.0-linux-x64.tar.gz' /opt/cocreate/node
-    bash "$INSTALLER/server.sh" 'https://distribution.example.com/cocreate-server-application.tar.gz' /opt/cocreate/server
+    bash "$INSTALLER/server.sh" 'https://distribution.example.com/cocreate-server.tar.gz' /opt/cocreate/server
     /opt/cocreate/node/current/bin/node /opt/cocreate/server/install/startup.js

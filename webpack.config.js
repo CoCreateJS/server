@@ -37,7 +37,7 @@ export default {
         fullySpecified: false
     },
     output: {
-        path: path.resolve(__dirname, "dist/application"),
+        path: path.resolve(__dirname, "dist/server"),
         filename: "index.js",
         library: { type: "module" },
         clean: true,

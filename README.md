@@ -1545,3 +1545,7 @@ Developed by **CoCreate**.
 Provisioning and the service must use the same account. Persistent data must not depend on the application installation directory or current working directory. Downloaded installers and archives are temporary; application upgrades must preserve global configuration and persistent data. Development source may reside anywhere.
 
 Installation entry points: `install/node.sh NODE_URL INSTALL_ROOT`, `install/server.sh APPLICATION_URL INSTALL_ROOT`, and `install/startup.js` (host provisioning). Build tooling remains in `scripts/`. The application archive includes `install/startup.js`, not a Node installer.
+
+## Build distribution
+
+Run `yarn build` to bundle, verify and package CoCreate Server into `dist/cocreate-server.tar.gz` and its `.sha256` checksum. Run `yarn build --plugins` to rebuild and verify configured plugins before bundling the server. The default build does not rebuild plugins. Existing build command aliases remain temporarily for automation compatibility.

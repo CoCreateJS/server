@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const directory = path.join(root, "dist/application");
+const directory = path.join(root, "dist/server");
 const storageSourceRoot = `${path.resolve(root, "../storages")}${path.sep}`;
 const packageManifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const { default: config } = await import(pathToFileURL(path.join(root, "CoCreate.config.js")));
