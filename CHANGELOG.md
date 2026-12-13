@@ -1,3 +1,15 @@
+# [3.1.0](https://github.com/CoCreateJS/server/compare/v3.0.0...v3.1.0) (2026-12-13)
+
+### Bug Fixes
+
+* correct import casing for Send module ([7313e53](https://github.com/CoCreateJS/server/commit/7313e53b7a10eedcf437d9b3b26ecfe49aea9316))
+* update dependencies to latest versions ([27e625f](https://github.com/CoCreateJS/server/commit/27e625f33c42083b6adab92e7c9f7a7ae320d880))
+* use published CoCreate Send npm package ([ed9452b](https://github.com/CoCreateJS/server/commit/ed9452b103dff6290fa4793251e5d88602f413ca))
+
+### Features
+
+* initialize shared state in server bootstrap ([26603f6](https://github.com/CoCreateJS/server/commit/26603f6c99ed686228ca1aa9ddc679be7ed901ef))
+
 # [3.0.0](https://github.com/CoCreateJS/server/compare/v2.0.0...v3.0.0) (2026-12-10)
 
 * feat!: use camelCase identity fields ([5d908aa](https://github.com/CoCreateJS/server/commit/5d908aa68adadaea46a98b97db18d04bac52e1c8))
