@@ -635,11 +635,12 @@ async function init(server) {
         let filtered = payload;
         try {
             delete payload.authorize;
-            filtered = await server.authorize.request({
+            const authPayload = {
                 ...request.authOperation, ...request.identity, ...request.scope, callId: request.callId,
                 data: payload.data, error: payload.error, status: payload.status
-            });
-            if (filtered.authorize !== true) throw new Error('Agent result is not authorized.');
+            };
+            if (!await server.authorize.request(authPayload)) throw new Error('Agent result is not authorized.');
+            filtered = authPayload;
         } catch (error) {
             filtered = { status: 'error', error: [error.message] };
         }
@@ -673,15 +674,16 @@ async function init(server) {
             request.timer.unref?.();
         });
         browserRequests.set(request.id, request);
-        Promise.resolve(server.authorize.request({
+        const authOperation = {
             ...trustedIdentity, ...trustedScope, action: 'execute', runtime: 'client', clientId, frameId,
             execute: operation.execute, path: operation.path || call.path || operation.execute
-        })).then(authorized => {
-            if (authorized.authorize !== true) throw new Error('Agent browser operation is not authorized.');
+        };
+        Promise.resolve(server.authorize.request(authOperation)).then(authorized => {
+            if (authorized !== true) throw new Error('Agent browser operation is not authorized.');
             return server.send({
                 ...trustedIdentity, ...trustedScope, clientId, frameId,
                 execute: 'agent.runtime.execute', uuid: request.id, executionId: request.id,
-                call: { id: call.id, path: operation.path || call.path || operation.execute, arguments: operation.arguments ?? call.arguments }
+                call: { id: call.id, path: authOperation.path, arguments: operation.arguments ?? call.arguments }
             });
         }).catch(error => {
             browserRequests.delete(request.id);
@@ -718,8 +720,7 @@ async function init(server) {
         };
         delete operation.authorize;
 
-        operation = await server.authorize.request(operation);
-        if (operation.authorize !== true) throw new Error('Agent operation is not authorized.');
+        if (!await server.authorize.request(operation)) throw new Error('Agent operation is not authorized.');
 
         const response = await server.db.execute(operation);
 
@@ -1199,11 +1200,11 @@ async function init(server) {
             return payload;
         }
         const runtime = server;
-        const authorized = await server.authorize.request({
+        const authPayload = {
             ...identity(payload), ...scope(payload), execute: 'agent.introspect', path: payload.path || '', action: 'introspect'
-        });
-        if (authorized.authorize !== true) throw new Error('Agent introspection is not authorized.');
-        payload.data = (0,_core_js__WEBPACK_IMPORTED_MODULE_0__/* .introspect */ .qb)(runtime, authorized.path);
+        };
+        if (!await server.authorize.request(authPayload)) throw new Error('Agent introspection is not authorized.');
+        payload.data = (0,_core_js__WEBPACK_IMPORTED_MODULE_0__/* .introspect */ .qb)(runtime, authPayload.path);
         return payload;
     }
 
@@ -1288,8 +1289,7 @@ async function init(server) {
                                 // actual AST target to the
                                 // authorized operation.
 
-                                operation = await server.authorize.request(operation);
-                                if (operation.authorize !== true) throw new Error('Agent operation is not authorized.');
+                                if (!await server.authorize.request(operation)) throw new Error('Agent operation is not authorized.');
 
                                 const operationScope = {
                                     execute: operation.execute,
@@ -1313,11 +1313,11 @@ async function init(server) {
                                     if (!result || typeof result !== 'object')
                                         throw new Error('Invalid operation response.');
                                     delete result.authorize;
-                                    result = await server.authorize.request({
+                                    const authResult = {
                                         ...result, ...operationScope, ...trustedScope, ...trustedIdentity
-                                    });
-                                    if (result.authorize !== true) throw new Error('Agent result is not authorized.');
-                                    return { callId: call.id, status: result.error?.length ? 'error' : 'completed', data: result.data, error: result.error };
+                                    };
+                                    if (!await server.authorize.request(authResult)) throw new Error('Agent result is not authorized.');
+                                    return { callId: call.id, status: authResult.error?.length ? 'error' : 'completed', data: authResult.data, error: authResult.error };
                                 })();
 
                                 if (call.await === false) {
@@ -2357,8 +2357,8 @@ async function readKeys(data, userId) {
 }
 
 /**
- * Loads the applicable key records and passes their ASTs to Evaluate in order.
- * Returns the same payload after every applicable AST has run.
+ * Loads applicable records and evaluates their ASTs in order. Boolean results
+ * grant additively; Evaluate may also mutate the shared payload.
  */
 async function request(data) {
     if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -2369,12 +2369,14 @@ async function request(data) {
     if (typeof server?.evaluate !== "function") throw new Error("Authorization requires Evaluate initialization");
 
     const keys = await readKeys(data, data.userId);
+    let authorized = false;
     for (const key of keys) {
         if (key.authorize === undefined) continue;
-        await server.evaluate({ executeAST: key.authorize, payload: data });
+        const result = await server.evaluate({ executeAST: key.authorize, payload: data });
+        if (result === true) authorized = true;
     }
 
-    return data;
+    return authorized;
 }
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({ init, request });
@@ -7175,6 +7177,12 @@ class DB {
                 (!uuid || String(uuid) === String(this.#platformOrganizationUuid))
             if (isPlatformHost) {
                 uuid = this.#platformOrganizationUuid
+                const resident = this.trees.organizations.get(uuid)
+                const hostMappings = resident?.organization?.host
+                if (!Array.isArray(hostMappings) ||
+                    !hostMappings.some(entry => matchesHostname(entry?.name, host))) {
+                    record = await this.#readPlatformOrganization({ uuid })
+                }
             } else {
                 record = await this.#readPlatformOrganization({ host })
                 if (!record || uuid && String(record.uuid) !== String(uuid))
@@ -7234,13 +7242,13 @@ class DB {
     async #readPlatformOrganization({ uuid, host } = {}) {
         const platform = await this.#getOrganization(this.#platformOrganizationUuid)
         const hostnamePattern = host && `^${host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
-        const query = host
-            ? { host: { $elemMatch: { name: { $regex: hostnamePattern, $options: 'i' } } } }
-            : { uuid }
+        const selection = host
+            ? { filter: { query: { host: { $elemMatch: { name: { $regex: hostnamePattern, $options: 'i' } } } }, limit: 1 } }
+            : { object: { uuid } }
         const result = await this.trees.executeRequest(platform, {
             execute: 'object.read', organizationId: platform.uuid,
             ...this.#platformScope(), array: 'organizations',
-            filter: { query, limit: 1 }
+            ...selection
         })
         if (!result.success) throw new Error(result.error?.join('; ') || 'Unable to resolve organization from the platform')
         return result.object?.find(organization => host
@@ -7250,8 +7258,8 @@ class DB {
 
     #platformScope() {
         return {
-            storage: 'production',
-            database: 'app'
+            storage: this.initialConfig.storage ?? 'production',
+            database: this.initialConfig.database ?? 'app'
         }
     }
 
@@ -7364,9 +7372,9 @@ class DB {
 
             const isConfiguredPlatformHost = organizationId === this.#platformOrganizationUuid &&
                 host && matchesHostname(host, this.#server.host)
-            const selector = host && !isConfiguredPlatformHost
-                ? { ...(organizationId ? { organizationId: organizationId } : {}), host }
-                : organizationId ?? { host }
+            const selector = host
+                ? { ...(organizationId ? { organizationId } : {}), host }
+                : organizationId
             const entry = await this.#getOrganization(selector)
             const { organization } = entry
             request.organizationId = organization.uuid
@@ -23371,9 +23379,9 @@ async function resolveFile({ pathname, hostname, organizationId, db, session, re
             } catch {
                 permission = null;
             }
-            if (!permission || permission.authorize !== true) statusCode = 403;
+            if (permission !== true) statusCode = 403;
             else {
-                const result = await activeDb.execute(permission);
+                const result = await activeDb.execute(authorizationRequest);
                 const allowed = !result?.error && result?.object?.find(item => String(item.uuid) === String(file.uuid));
                 // A projection that excludes content must not trigger an unrestricted second read.
                 if (!allowed || allowed.src == null) statusCode = 403;
@@ -24551,9 +24559,11 @@ async function handleTransport(server, req, res) {
         if (userId) authorizationPayload.userId = userId;
         else delete authorizationPayload.userId;
 
-        const request = await server.authorize.request(authorizationPayload);
-        if (request.authorize !== true)
+        const authorized = await server.authorize.request(authorizationPayload);
+        delete authorizationPayload.apiKey;
+        if (authorized !== true)
             throw Object.assign(new Error('Operation is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
+        const request = authorizationPayload;
         request.uuid = payload.uuid;
 
         if (res.destroyed || res.writableEnded || req.signal?.aborted) return;
@@ -24838,10 +24848,10 @@ function init(server) {
             api: 'kms', execute: `kms.${action}`, key: input.uuid ?? input.identifier
         });
         delete input.authorize;
-        const authorization = await server.authorize.request(input);
-        if (authorization.authorize !== true)
+        const authorized = await server.authorize.request(input);
+        if (authorized !== true)
             throw Object.assign(error('Operation is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
-        return authorization;
+        return input;
     }
 
     function isManaged(record) {
@@ -27770,15 +27780,15 @@ async function normalizeAgentCall(server, message, context, options) {
     let normalized;
 
     if (typeof server.workflow?.execute === 'function') {
-        const workflowRequest = await server.authorize.request({
+        const workflowRequest = {
             execute: 'workflow.mcp',
             organizationId: context.organizationId,
             host: context.host,
             ...(context.userId && { userId: context.userId }),
             ...(context.apiKey && { apiKey: context.apiKey }),
             mcp: [{ provider, request: message, callId }]
-        });
-        if (workflowRequest.authorize !== true) throw Object.assign(new Error('MCP workflow is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
+        };
+        if (!await server.authorize.request(workflowRequest)) throw Object.assign(new Error('MCP workflow is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
         normalized = await server.workflow.execute(workflowRequest, { send: false });
     } else {
         // Keep compatibility with deployments before the mcp workflow is seeded.
@@ -27910,14 +27920,14 @@ function init(server, options = {}) {
                 context = await authenticateApiKey(server, req);
 
             if (context?.apiKey) {
-                const connectRequest = await server.authorize.request({
+                const connectRequest = {
                     execute: 'mcp.connect',
                     organizationId: context.organizationId,
                     host: context.host,
                     ...(context.userId && { userId: context.userId }),
                     apiKey: context.apiKey
-                });
-                if (connectRequest.authorize !== true) throw Object.assign(new Error('MCP connection is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
+                };
+                if (!await server.authorize.request(connectRequest)) throw Object.assign(new Error('MCP connection is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
             } else if (!context && !bootstrap) {
                 const metadata = new URL(`/.well-known/oauth-protected-resource${path}`, `https://${req.headers.host}`).toString();
                 if (message.method === 'tools/call') {
@@ -28205,8 +28215,8 @@ async function createNotifications(server, data, { broadcastOrganizationId } = {
     const broadcast = broadcastOrganizationId === organizationId;
     if (broadcast) {
         if (!server.authorize?.request) throw new Error('Broadcast authorization is unavailable.');
-        const authorization = await server.authorize.request({ ...scope, userId: actorUserId, execute: 'notification.broadcast' });
-        if (authorization.authorize !== true) throw Object.assign(new Error('Broadcast is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
+        const authorization = { ...scope, userId: actorUserId, execute: 'notification.broadcast' };
+        if (!await server.authorize.request(authorization)) throw Object.assign(new Error('Broadcast is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
     }
     const query = broadcast ? {} : candidateQuery(data);
     if (!query) return [];
@@ -28565,9 +28575,9 @@ async function authorizedRead(server, scope, userId, array, uuid) {
         filter: { query: uuid ? { uuid } : {}, limit: 1 }
     };
     const authorized = await server.authorize.request(request);
-    if (authorized.authorize !== true || authorized.storage !== scope.storage || authorized.database !== scope.database)
+    if (authorized !== true || request.storage !== scope.storage || request.database !== scope.database)
         return { allowed: false };
-    const filter = authorized.filter;
+    const filter = request.filter;
     if (!uuid) return { allowed: !Object.keys(filter?.query ?? {}).length && !filter?.search };
     const [record] = await (0,_database_js__WEBPACK_IMPORTED_MODULE_0__.db)(server, scope, array, 'read', {
         filter: { ...filter, isFilter: true, query: { $and: [{ uuid }, filter?.query ?? {}] }, limit: 1 }
@@ -32199,8 +32209,8 @@ function createServer(server, { port = 25, hostname, authorizeRecipient, accept,
         if (!organization || organization.error || typeof organization.uuid !== 'string' || !organization.uuid ||
             context.organizationId && context.organizationId !== organization.uuid) return false;
         const request = { organizationId: organization.uuid, host, api: 'smtp', execute: 'smtp.recipient', recipient: address, from: context.from ?? null };
-        const result = await server.authorize.request(request);
-        if (result?.authorize !== true || result.organizationId !== request.organizationId || result.host !== request.host || result.recipient !== address)
+        const authorized = await server.authorize.request(request);
+        if (authorized !== true || request.organizationId !== organization.uuid || request.host !== host || request.recipient !== address)
             return false;
         return context.organizationId ? true : { organizationId: organization.uuid };
     };
@@ -32445,11 +32455,13 @@ async function authorize(server, request) {
     if (typeof server.authorize?.request !== 'function') throw new Error('CoCreate Authorize is required for SMTP sending.');
     if (typeof request.organizationId !== 'string' || !request.organizationId || typeof request.host !== 'string' || !request.host)
         throw new TypeError('Trusted SMTP authorization scope is required.');
-    const result = await server.authorize.request(request);
-    if (result?.authorize !== true) throw Object.assign(new Error('SMTP operation is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
-    for (const key of ['organizationId','host','from','recipients','signingDomain','signingSelector','signingKeyId','signingAlgorithm'])
-        if (JSON.stringify(result[key]) !== JSON.stringify(request[key])) throw new Error(`SMTP authorization changed ${key}.`);
-    return result;
+    const fields = ['organizationId','host','from','recipients','signingDomain','signingSelector','signingKeyId','signingAlgorithm'];
+    const trustedFields = Object.fromEntries(fields.map(key => [key, structuredClone(request[key])]));
+    const authorized = await server.authorize.request(request);
+    if (authorized !== true) throw Object.assign(new Error('SMTP operation is not authorized.'), { code: 'AUTHORIZATION_DENIED' });
+    for (const key of fields)
+        if (JSON.stringify(request[key]) !== JSON.stringify(trustedFields[key])) throw new Error(`SMTP authorization changed ${key}.`);
+    return request;
 }
 
 async function init(server) {
@@ -36242,8 +36254,6 @@ class SocketServer {
             this.pendingRequests ||= new Map();
             const organizationId = socket.organizationId;
             const isServerPeer = socket.clientInfo?.type === 'server';
-            const authenticatedApiKey = socket.apiKey || data.apiKey;
-            delete data.apiKey;
             delete data.authenticated;
             const peerData = { ...data };
 
@@ -36303,18 +36313,9 @@ class SocketServer {
                     }
                 }
 
-                let authorized;
-                try {
-                    authorized = await authorizeService.request({
-                        ...data,
-                        ...(authenticatedApiKey ? { apiKey: authenticatedApiKey } : {})
-                    });
-                } catch (error) {
-                    data.error = error.message || "authorization failed";
-                    return this._safeSend(socket, data);
-                }
-
-                if (authorized.authorize !== true) {
+                if (!data.apiKey && socket.apiKey) data.apiKey = socket.apiKey;
+                const authorized = await authorizeService.request(data);
+                if (!authorized) {
                     data.error = "authorization failed";
                     return this._safeSend(socket, data);
                 }
@@ -36583,6 +36584,9 @@ class SocketServer {
         const localData = { ...data, awareness: undefined,
             ...(destinations.length || localClientIds.length ? { client: localClientIds } : {}) };
         const clients = this.getClients(localData);
+        const responseOrigin = data.response === true && data.uuid
+            ? this.sockets.get(data.socketId)
+            : undefined;
         let cleanData = { ...data };
         delete cleanData.apiKey;
         delete cleanData.authenticated;
@@ -36601,7 +36605,13 @@ class SocketServer {
 
             let finalDataObj = cleanData;
 
-            if (this.authorize) {
+            // A correlated response returns the result of a request that has
+            // already passed authorization. Re-checking it without the
+            // request's API key drops replies to writes that the key allowed.
+            const responseToOrigin = responseOrigin === sessionSocket &&
+                responseOrigin.organizationId === data.organizationId &&
+                responseOrigin.clientId === clientId;
+            if (this.authorize && !responseToOrigin) {
                 const authData = {
                     ...cleanData,
                     userId: sessionSocket.userId,
@@ -36609,14 +36619,14 @@ class SocketServer {
                 };
                 delete authData.authorize;
                 if (!sessionSocket.userId) delete authData.userId;
-                let authResult;
+                let authorized;
                 try {
-                    authResult = await this.authorize.request(authData);
+                    authorized = await this.authorize.request(authData);
                 } catch {
                     continue;
                 }
-                if (authResult.authorize !== true) continue;
-                finalDataObj = { ...authResult };
+                if (authorized !== true) continue;
+                finalDataObj = { ...authData };
             }
             delete finalDataObj.apiKey;
             delete finalDataObj.authenticated;
@@ -44609,15 +44619,15 @@ const isBrowser = typeof window !== 'undefined' && typeof window.document !== 'u
 const hexByte = Array.from({ length: 256 }, (_, byte) => byte.toString(16).padStart(2, "0"));
 
 /**
- * Generates an RFC 9562 compliant UUID Version 7 (Universally Unique Identifier).
+ * Generates a compact UUID Version 7 (Universally Unique Identifier) using RFC 9562 bit layout.
  * 
- * UUIDv7 stores the Unix timestamp in its most significant 48 bits, so standard
+ * UUIDv7 stores the Unix timestamp in its most significant 48 bits, so compact
  * UUID strings sort chronologically at millisecond resolution.
  *
- * @returns {string} A standard 36-character UUIDv7.
+ * @returns {string} A compact 32-character lowercase hexadecimal UUIDv7 without dashes.
  * 
  * @example
- * // Returns standard UUIDv7: "0194f6c0-7c00-7abc-8def-0123456789ab"
+ * // Returns compact UUIDv7: "0194f6c07c007abc8def0123456789ab"
  * uuid(); 
  * 
  */
@@ -44644,10 +44654,10 @@ function uuid() {
     bytes[6] = (bytes[6] & 0x0f) | 0x70;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
 
-    return hexByte[bytes[0]] + hexByte[bytes[1]] + hexByte[bytes[2]] + hexByte[bytes[3]] + "-" +
-        hexByte[bytes[4]] + hexByte[bytes[5]] + "-" +
-        hexByte[bytes[6]] + hexByte[bytes[7]] + "-" +
-        hexByte[bytes[8]] + hexByte[bytes[9]] + "-" +
+    return hexByte[bytes[0]] + hexByte[bytes[1]] + hexByte[bytes[2]] + hexByte[bytes[3]] +
+        hexByte[bytes[4]] + hexByte[bytes[5]] +
+        hexByte[bytes[6]] + hexByte[bytes[7]] +
+        hexByte[bytes[8]] + hexByte[bytes[9]] +
         hexByte[bytes[10]] + hexByte[bytes[11]] + hexByte[bytes[12]] +
         hexByte[bytes[13]] + hexByte[bytes[14]] + hexByte[bytes[15]];
 }
@@ -44682,7 +44692,7 @@ uuid.decode = decodeUuid;
  * Generates a random hexadecimal unique identifier.
  *
  * @param {number} [length=8] - The desired identifier length (maximum 36).
- * @returns {string} A random hexadecimal identifier.
+ * @returns {string} A random hexadecimal identifier without dashes.
  */
 function uid(length = 8) {
     const targetLength = Math.max(0, Math.min(Math.floor(Number(length) || 0), 36));

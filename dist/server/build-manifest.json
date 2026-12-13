@@ -1,8 +1,8 @@
 {
-  "builtAt": "2026-12-12T20:38:16.034Z",
+  "builtAt": "2026-12-13T04:00:49.678Z",
   "package": "@cocreate/server",
   "packageVersion": "3.0.0",
-  "commit": "621314ddbf8187936fd895f8bf215a107f6bc3eb",
+  "commit": "fe5002fa252b271788ab9631fec5f8be02d1f60d",
   "repositories": {
     "modules.state": {
       "package": "@cocreate/state",
@@ -42,7 +42,7 @@
     "modules.http": {
       "package": "@cocreate/http",
       "version": "1.0.2",
-      "commit": "88fb6c566b801675ac24f4464cb573f2eb43ba1d"
+      "commit": "91def7502e6d346f4c7a5d387c76d8de5c432207"
     },
     "modules.autoscaler": {
       "package": "@cocreate/autoscaler",
@@ -67,17 +67,17 @@
     "modules.authorize": {
       "package": "@cocreate/authorize",
       "version": "3.0.2",
-      "commit": "0190ab287627a62443bde584ba40982e36827a39"
+      "commit": "3b7e69a883b18902641e7a9cb0cdc0834d5688c2"
     },
     "modules.socket": {
       "package": "@cocreate/socket",
       "version": "4.1.1",
-      "commit": "5c5d68af005c228af7700def06633c45d2cbe47d"
+      "commit": "4ee8218200cbfa6999e189c29f4ed6107cffcfce"
     },
     "modules.file": {
       "package": "@cocreate/file",
       "version": "3.1.0",
-      "commit": "9f2fe5c86f2d4cf639b5d55202c08d7b8b75df39"
+      "commit": "ff7d14c5c28aa9894f6ceeecfc02e92a9bca76ec"
     },
     "modules.sitemap": {
       "package": "@cocreate/sitemap",
@@ -102,7 +102,7 @@
     "modules.db": {
       "package": "@cocreate/db",
       "version": "2.1.1",
-      "commit": "bba79e19acf6e8c9be98c20ab2a9c98f2397001e"
+      "commit": "56a922894c3682a4edd049717efd2c523ab0277e"
     },
     "modules.api": {
       "package": "@cocreate/api",
@@ -112,22 +112,22 @@
     "modules.agent": {
       "package": "@cocreate/agent",
       "version": "2.0.2",
-      "commit": "a7d0e407c5e3c368394e86956e5bd6ffea34a662"
+      "commit": "8749e01e5454b86e519e943ab01556217407e214"
     },
     "modules.mcp": {
       "package": "@cocreate/mcp",
       "version": "2.0.2",
-      "commit": "07d58951cc7d7d8bc923086db3cfc6577eb31146"
+      "commit": "bb2f2364a194ec7c17cecffea47680e7418523a5"
     },
     "modules.notification": {
       "package": "@cocreate/notification",
       "version": "3.0.2",
-      "commit": "ee72b8c94668434f47725f1fe32fe3d0b5481190"
+      "commit": "426f1fa399a5f7e43975a319177b0e76fc9c47a8"
     },
     "modules.smtp": {
       "package": "@cocreate/smtp",
       "version": "1.0.3",
-      "commit": "6ce1d749c7d6850f350b134b56857d16c4ec3755"
+      "commit": "690ff1bf910713c464d6c429d07e56fbd227856f"
     },
     "modules.users": {
       "package": "@cocreate/users",
@@ -147,12 +147,12 @@
     "modules.utils": {
       "package": "@cocreate/utils",
       "version": "3.1.1",
-      "commit": "2efb5dad1a155912689a47af3f7261c7bd6b13c3"
+      "commit": "2d5ef52cf8792133ce75a12fd863f7448d2f7fc6"
     },
     "modules.cli": {
       "package": "@cocreate/cli",
       "version": "3.1.1",
-      "commit": "27c12f50eb8e325f4b8815d5c0daec9137955770"
+      "commit": "f38d321725e34808787b872147418aaf313a3cb5"
     }
   },
   "files": {
@@ -161,8 +161,8 @@
       "sha256": "1055493a90d9a7b2e6de956ff9f88f9e7cfbd7209d32af534ee389adaed96a9d"
     },
     "index.js": {
-      "bytes": 2046325,
-      "sha256": "0e129295d31ba46e005685eb3335d2e38a49d350bbb9c1739b85fe9873339416"
+      "bytes": 2047023,
+      "sha256": "007e623f4c7d6f2b28ac2d84e1c3adbe1a6dde93d98930060ae1b2a6227eff86"
     },
     "install/startup.js": {
       "bytes": 5650,
