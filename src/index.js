@@ -20,7 +20,7 @@ import fetch from '@cocreate/fetch';
 import send from '@cocreate/send';
 import config from '@cocreate/config';
 import events from '@cocreate/events';
-import { uuid, getDeployment } from '@cocreate/utils';
+import { uuid, getDeployment, getLocalIp } from '@cocreate/utils';
 import db from '@cocreate/db';
 import kms from '@cocreate/kms';
 import authenticate from '@cocreate/authenticate';
@@ -52,6 +52,7 @@ try {
 
     server.deployment = await getDeployment(server.id);
     server.ip = server.deployment.location.ip;
+    server.localIp = await getLocalIp();
 
     server.fetch = fetch;
     server.send = await send.init(server);
