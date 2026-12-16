@@ -42,25 +42,27 @@ try {
         organizationId: '',
         host: ''
     });
+    server.organizationId = organizationId || null;
+    server.host = host || null;
+    server.apiKey = server.config.get('apiKey');
+    server.clusterId = server.config.get('clusterId');
 
-    server.worker = await worker.init(server);
     server.id = server.config.get('serverId') || uuid();
     server.config.set('serverId', server.id);
-    server.clusterId = server.config.get('clusterId');
-    server.host = host || null;
-    server.organizationId = organizationId || null;
 
-    server.deployment = await getDeployment(server.id);
+    server.deployment = server.config.get('deployment') || await getDeployment(server.id);
+    server.config.set('deployment', server.deployment);
     server.ip = server.deployment.location.ip;
-    server.localIp = await getLocalIp();
 
+    server.localIp = server.config.get('localIp') || await getLocalIp();
+    server.config.set('localIp', server.localIp);
+
+    server.worker = await worker.init(server);
     server.fetch = fetch;
     server.send = await send.init(server);
-    server.apiKey = server.config.get('apiKey');
 
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
-
     server.log = await log.init(server);
     server.kms = await kms.init(server);
 

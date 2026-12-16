@@ -2,6 +2,68 @@ export default {
     organizationId: "",
     apiKey: "",
     host: "",
+    ports: {
+        http: 80,
+        https: 443,
+        workerBase: 8000
+    },
+    tcp: {
+        proxy: [
+            {
+                execute: 'db.object.read',
+                array: 'servers',
+                filter: {
+                    query: {
+                        uuid: '$server.id',
+                        'state.isProxy': false,
+                        'primary.status': 'running'
+                    },
+                    limit: 1
+                }
+            },
+            {
+                execute: 'db.object.read',
+                array: 'servers',
+                filter: {
+                    query: {
+                        'state.isProxy': false,
+                        'state.isDNS': false,
+                        'primary.status': 'running'
+                    },
+                    sort: [{ key: 'uuid', direction: 'asc' }],
+                    limit: 0
+                }
+            }
+        ]
+    },
+    udp: {
+        proxy: [
+            {
+                execute: 'db.object.read',
+                array: 'servers',
+                filter: {
+                    query: {
+                        uuid: '$server.id',
+                        'state.isProxy': false,
+                        'primary.status': 'running'
+                    },
+                    limit: 1
+                }
+            },
+            {
+                execute: 'db.object.read',
+                array: 'servers',
+                filter: {
+                    query: {
+                        'state.isProxy': false,
+                        'primary.status': 'running'
+                    },
+                    sort: [{ key: 'uuid', direction: 'asc' }],
+                    limit: 0
+                }
+            }
+        ]
+    },
     worker: {
         forks: -0 // Number of worker processes
     },
