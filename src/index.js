@@ -46,6 +46,7 @@ try {
     server.host = host || null;
     server.apiKey = server.config.get('apiKey');
     server.clusterId = server.config.get('clusterId');
+    server.ports = server.config.get('ports');
 
     server.id = server.config.get('serverId') || uuid();
     server.config.set('serverId', server.id);
