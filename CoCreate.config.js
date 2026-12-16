@@ -64,6 +64,35 @@ export default {
             }
         ]
     },
+    quic: {
+        proxy: [
+            {
+                execute: 'db.object.read',
+                array: 'servers',
+                filter: {
+                    query: {
+                        uuid: '$server.id',
+                        'state.isProxy': false,
+                        'primary.status': 'running'
+                    },
+                    limit: 1
+                }
+            },
+            {
+                execute: 'db.object.read',
+                array: 'servers',
+                filter: {
+                    query: {
+                        'state.isProxy': false,
+                        'state.isDNS': false,
+                        'primary.status': 'running'
+                    },
+                    sort: [{ key: 'uuid', direction: 'asc' }],
+                    limit: 0
+                }
+            }
+        ]
+    },
     worker: {
         forks: -0 // Number of worker processes
     },
