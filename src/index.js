@@ -59,11 +59,12 @@ try {
 
     server.worker = await worker.init(server);
     server.fetch = fetch;
-    server.send = await send.init(server);
 
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
     server.log = await log.init(server);
+    // DB and logger bootstrap access persistence before Send can safely re-enter the DB.
+    server.send = await send.init(server);
     server.kms = await kms.init(server);
 
     server.authenticate = authenticate.init(server);
