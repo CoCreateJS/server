@@ -31,10 +31,9 @@ import log from '@cocreate/log';
 import worker from '@cocreate/worker';
 import state from '@cocreate/state';
 
-const server = {};
+const server = { on, once, off, emit };
 
 try {
-    Object.assign(server, { on, once, off, emit });
     server.config = await config.init(server);
 
     const { host, organizationId } = await server.config.prompt({
