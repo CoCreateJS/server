@@ -19,8 +19,7 @@
 import fetch from '@cocreate/fetch';
 import send from '@cocreate/send';
 import config from '@cocreate/config';
-import events from '@cocreate/events';
-import { uuid, getDeployment, getLocalIp } from '@cocreate/utils';
+import { uuid, getDeployment, getLocalIp, on, once, off, emit } from '@cocreate/utils';
 import db from '@cocreate/db';
 import kms from '@cocreate/kms';
 import authenticate from '@cocreate/authenticate';
@@ -35,7 +34,7 @@ import state from '@cocreate/state';
 const server = {};
 
 try {
-    Object.assign(server, events);
+    Object.assign(server, { on, once, off, emit });
     server.config = await config.init(server);
 
     const { host, organizationId } = await server.config.prompt({

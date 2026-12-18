@@ -55,7 +55,6 @@
     "@cocreate/authenticate": "^3.1.0",
     "@cocreate/authorize": "^3.0.2",
     "@cocreate/autoscaler": "^3.0.2",
-    "@cocreate/events": "^3.0.2",
     "@cocreate/fetch": "^1.0.0",
     "@cocreate/cron": "^3.0.1",
     "@cocreate/db": "^2.1.1",
@@ -79,7 +78,8 @@
     "@cocreate/users": "^3.1.1",
     "@cocreate/worker": "^2.0.2",
     "@cocreate/workflow": "^2.0.2",
-    "@cocreate/state": "^3.0.2"
+    "@cocreate/state": "^3.0.2",
+    "@cocreate/utils": "^3.2.0"
   },
   "devDependencies": {
     "@cocreate/cli": "^3.1.1",
