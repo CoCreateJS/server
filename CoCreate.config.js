@@ -7,6 +7,23 @@ export default {
         https: 443,
         workerBase: 8000
     },
+    "db": {
+        "externalPersistence": false,
+        "persistencePath": "/home/ubuntu/.cocreate/db",
+        "seeds": {
+            "storage": {},
+            "database": {
+                "parent": "storage"
+            },
+            "array": {
+                "parent": "database"
+            },
+            "object": {
+                "parent": "array"
+            }
+        },
+        "storage": []
+    },
     tcp: {
         proxy: [
             {
@@ -140,7 +157,7 @@ export default {
         },
         vertical: false // Vertical scaling not enabled
     },
-    ai: {
+    agent: {
 
     },
 
