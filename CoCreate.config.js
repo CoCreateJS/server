@@ -7,51 +7,42 @@ export default {
         https: 443,
         workerBase: 8000
     },
-    "db": {
-        "externalPersistence": false,
-        "persistencePath": "/home/ubuntu/.cocreate/db",
-        "seeds": {
-            "storage": {},
-            "database": {
-                "parent": "storage"
+    worker: {
+        forks: 2 // Number of worker processes
+    },
+    state: {
+        enabled: true,
+        proxy: { memory: { on: 75, off: 60 } },
+        cordon: { memory: { on: 90, off: 85 } }
+    },
+    socket: {
+        defer: {
+            memory: { on: 85, off: 80 },
+            duration: 3000
+        }
+    },
+    manager: {
+        organizationId: "", // Static CoCreate manager organization ID
+        host: "CoCreateJS.com", // Manager API host; manager.js sends requests to https://<host>/
+        enabled: true,
+        // apiKey is supplied through the startup/runtime config, never baked into the bundle.
+    },
+    db: {
+        externalPersistence: false,
+        persistencePath: "/home/ubuntu/.cocreate/db",
+        seeds: {
+            storage: {},
+            database: {
+                parent: "storage"
             },
-            "array": {
-                "parent": "database"
+            array: {
+                parent: "database"
             },
-            "object": {
-                "parent": "array"
+            object: {
+                parent: "array"
             }
         },
-        "storage": []
-    },
-    tcp: {
-        proxy: [
-            {
-                execute: 'db.object.read',
-                array: 'servers',
-                filter: {
-                    query: {
-                        uuid: '$server.id',
-                        'state.isProxy': false,
-                        'primary.status': 'running'
-                    },
-                    limit: 1
-                }
-            },
-            {
-                execute: 'db.object.read',
-                array: 'servers',
-                filter: {
-                    query: {
-                        'state.isProxy': false,
-                        'state.isDNS': false,
-                        'primary.status': 'running'
-                    },
-                    sort: [{ key: 'uuid', direction: 'asc' }],
-                    limit: 0
-                }
-            }
-        ]
+        storage: []
     },
     udp: {
         proxy: [
@@ -110,16 +101,35 @@ export default {
             }
         ]
     },
-    worker: {
-        forks: -0 // Number of worker processes
+    tcp: {
+        proxy: [
+            {
+                execute: 'db.object.read',
+                array: 'servers',
+                filter: {
+                    query: {
+                        uuid: '$server.id',
+                        'state.isProxy': false,
+                        'primary.status': 'running'
+                    },
+                    limit: 1
+                }
+            },
+            {
+                execute: 'db.object.read',
+                array: 'servers',
+                filter: {
+                    query: {
+                        'state.isProxy': false,
+                        'state.isDNS': false,
+                        'primary.status': 'running'
+                    },
+                    sort: [{ key: 'uuid', direction: 'asc' }],
+                    limit: 0
+                }
+            }
+        ]
     },
-    manager: {
-        organizationId: "", // Static CoCreate manager organization ID
-        host: "CoCreateJS.com", // Manager API host; manager.js sends requests to https://<host>/
-        enabled: true,
-        // apiKey is supplied through the startup/runtime config, never baked into the bundle.
-    },
-
     telemetry: {
         "enabled": true,
         "interval": 1000,
@@ -133,21 +143,6 @@ export default {
         },
         "retentionDays": 30
     },
-
-    socket: {
-        defer: {
-            memory: { on: 85, off: 80 },
-            duration: 3000
-        }
-    },
-
-    state: {
-        enabled: true,
-        proxy: { memory: { on: 75, off: 60 } },
-        cordon: { memory: { on: 90, off: 85 } }
-    },
-
-    // Horizontal scaling configuration
     autoscaler: {
         horizontal: {
             enabled: true, // Enable or disable horizontal scaling

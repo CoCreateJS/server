@@ -38,7 +38,8 @@ try {
 
     const { host, organizationId } = await server.config.prompt({
         organizationId: '',
-        host: ''
+        host: '',
+        apiKey: {}
     });
     server.organizationId = organizationId || null;
     server.host = host || null;
@@ -48,6 +49,7 @@ try {
 
     server.id = server.config.get('serverId') || uuid();
     server.config.set('serverId', server.id);
+    server.worker = await worker.init(server);
 
     server.deployment = server.config.get('deployment') || await getDeployment(server.id);
     server.config.set('deployment', server.deployment);
@@ -56,14 +58,13 @@ try {
     server.localIp = server.config.get('localIp') || await getLocalIp();
     server.config.set('localIp', server.localIp);
 
-    server.worker = await worker.init(server);
     server.fetch = fetch;
 
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
     server.log = await log.init(server);
-    // DB and logger bootstrap access persistence before Send can safely re-enter the DB.
     server.send = await send.init(server);
+    server.state = await state.init(server);
     server.kms = await kms.init(server);
 
     server.authenticate = authenticate.init(server);
@@ -71,7 +72,6 @@ try {
     server.api = await api.init(server);
     server.workflow = await workflow.init(server);
     server.socket = await (await import('@cocreate/socket')).SocketServer.init(server);
-    server.state = await state.init(server);
 
     if (server.isPrimary) {
         server.autoscaler = await (await import('@cocreate/autoscaler')).default.init(server);
