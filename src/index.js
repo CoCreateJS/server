@@ -62,16 +62,16 @@ try {
 
     server.evaluate = evaluate.init(server);
     server.db = await db.init(server);
-    server.log = await log.init(server);
+    server.authenticate = authenticate.init(server);
+    server.authorize = authorize.init(server);
+    server.socket = await (await import('@cocreate/socket')).SocketServer.init(server);
     server.send = await send.init(server);
+    server.log = await log.init(server);
     server.state = await state.init(server);
     server.kms = await kms.init(server);
 
-    server.authenticate = authenticate.init(server);
-    server.authorize = authorize.init(server);
     server.api = await api.init(server);
     server.workflow = await workflow.init(server);
-    server.socket = await (await import('@cocreate/socket')).SocketServer.init(server);
 
     if (server.isPrimary) {
         server.autoscaler = await (await import('@cocreate/autoscaler')).default.init(server);
