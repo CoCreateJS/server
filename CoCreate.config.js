@@ -8,7 +8,7 @@ export default {
         workerBase: 8000
     },
     worker: {
-        forks: -0 // Number of worker processes
+        forks: 2 // Number of worker processes
     },
     state: {
         enabled: true,
